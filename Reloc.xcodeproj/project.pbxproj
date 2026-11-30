@@ -42,6 +42,9 @@
 		ED6AE5132CEA42E9EA185A91 /* ProtocolLogsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9AF6E059385E81D275048E16 /* ProtocolLogsView.swift */; };
 		EE3F4FFBC38C820252370340 /* FreehandDrawingOverlay.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5582B9524B307A40EC9CFA51 /* FreehandDrawingOverlay.swift */; };
 		EF280A6D2B22747C6F0E3A68 /* Localization.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9DE1FD17CCE39595BFAA6FE0 /* Localization.swift */; };
+		A11C0DE10000000000000012 /* MFiCredentialLogic.swift in Sources */ = {isa = PBXBuildFile; fileRef = A11C0DE10000000000000011 /* MFiCredentialLogic.swift */; };
+		A11C0DE10000000000000014 /* MFiCredentialKeychain.swift in Sources */ = {isa = PBXBuildFile; fileRef = A11C0DE10000000000000013 /* MFiCredentialKeychain.swift */; };
+		A11C0DE10000000000000016 /* MFiCredentialSection.swift in Sources */ = {isa = PBXBuildFile; fileRef = A11C0DE10000000000000015 /* MFiCredentialSection.swift */; };
 		F3C52E6FF921DB3FA5A0B039 /* InfoPlist.strings in Resources */ = {isa = PBXBuildFile; fileRef = 29EED7363A6D049A5CE8120A /* InfoPlist.strings */; };
 		F42E982FD4227D9FFC57198E /* Security.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 5633FA5614D05E2D9EBD63D5 /* Security.framework */; };
 		F44CE75AD1959D9D8EE7A989 /* RelocAppIntents.swift in Sources */ = {isa = PBXBuildFile; fileRef = D74BA4BF4D70E11992C5D7B4 /* RelocAppIntents.swift */; };
@@ -89,6 +92,9 @@
 		9AF6E059385E81D275048E16 /* ProtocolLogsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProtocolLogsView.swift; sourceTree = "<group>"; };
 		9C59C32FC1BDE74B37605057 /* MapPickerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MapPickerView.swift; sourceTree = "<group>"; };
 		9DE1FD17CCE39595BFAA6FE0 /* Localization.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Localization.swift; sourceTree = "<group>"; };
+		A11C0DE10000000000000011 /* MFiCredentialLogic.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MFiCredentialLogic.swift; sourceTree = "<group>"; };
+		A11C0DE10000000000000013 /* MFiCredentialKeychain.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MFiCredentialKeychain.swift; sourceTree = "<group>"; };
+		A11C0DE10000000000000015 /* MFiCredentialSection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MFiCredentialSection.swift; sourceTree = "<group>"; };
 		A1701DAF0190CBDE4EAA10FC /* RLIAP2Wire.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = RLIAP2Wire.h; sourceTree = "<group>"; };
 		A29CCE588A1F93C53EFE95C3 /* en */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = en; path = en.lproj/Localizable.strings; sourceTree = "<group>"; };
 		A9BE099CD59D2525A39E28BF /* en */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = en; path = en.lproj/InfoPlist.strings; sourceTree = "<group>"; };
@@ -152,6 +158,8 @@
 				1C1ADF34515318AD11ECF92B /* AccessoryLocationSession.swift */,
 				50A0982D349BA617CD166AB5 /* BackgroundKeepAlive.swift */,
 				C228CB38BBF6624A23FCE122 /* CredentialStore.swift */,
+				A11C0DE10000000000000013 /* MFiCredentialKeychain.swift */,
+				A11C0DE10000000000000011 /* MFiCredentialLogic.swift */,
 				587A6FC76756AF6490EEF335 /* GPXCodec.swift */,
 				CB14CC02951EAC5F9F696222 /* IAP2Link.swift */,
 				80DCF9EA41D338FEEA646DE0 /* JoystickDriver.swift */,
@@ -231,6 +239,7 @@
 				5582B9524B307A40EC9CFA51 /* FreehandDrawingOverlay.swift */,
 				8A96B8728584B7F5E37D2ACB /* JoystickPadView.swift */,
 				9C59C32FC1BDE74B37605057 /* MapPickerView.swift */,
+				A11C0DE10000000000000015 /* MFiCredentialSection.swift */,
 				5146100BC29EEFE1D57A3AA1 /* PlacesSheet.swift */,
 				9AF6E059385E81D275048E16 /* ProtocolLogsView.swift */,
 				107C87E85734440925389836 /* RelocApp.swift */,
@@ -334,6 +343,9 @@
 				3F80055C1AD3DEA1CB8E561D /* JoystickPadView.swift in Sources */,
 				EB09B8A6EE1013A84AFD60D6 /* LiveCoreLocationMonitor.swift in Sources */,
 				EF280A6D2B22747C6F0E3A68 /* Localization.swift in Sources */,
+				A11C0DE10000000000000014 /* MFiCredentialKeychain.swift in Sources */,
+				A11C0DE10000000000000012 /* MFiCredentialLogic.swift in Sources */,
+				A11C0DE10000000000000016 /* MFiCredentialSection.swift in Sources */,
 				F7DB4FCAAAA968F4327888BB /* LocationRefreshPresenter.swift in Sources */,
 				4FD27B5C8B313D8C370335CD /* MapPickerView.swift in Sources */,
 				7BDDE8916EC3B3CD6FF11E2D /* NMEAGenerator.swift in Sources */,

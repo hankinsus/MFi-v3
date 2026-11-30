@@ -6,6 +6,7 @@ import UniformTypeIdentifiers
 enum DocumentImportKind: Sendable {
     case gpx
     case backupOrGPX
+    case mfiCredential
 
     var contentTypes: [UTType] {
         var types: [UTType] = []
@@ -26,6 +27,18 @@ enum DocumentImportKind: Sendable {
             appendUnique(UTType(filenameExtension: "gpx"))
             appendUnique(.xml)
             appendUnique(.data)
+        case .mfiCredential:
+            appendUnique(.item)
+            appendUnique(.data)
+            appendUnique(.zip)
+            appendUnique(UTType(filenameExtension: "p7b"))
+            appendUnique(UTType(filenameExtension: "p7c"))
+            appendUnique(UTType(filenameExtension: "cer"))
+            appendUnique(UTType(filenameExtension: "crt"))
+            appendUnique(UTType(filenameExtension: "der"))
+            appendUnique(UTType(filenameExtension: "pem"))
+            appendUnique(UTType(filenameExtension: "pk8"))
+            appendUnique(UTType(filenameExtension: "key"))
         }
         return types
     }

@@ -321,7 +321,7 @@
 "pip.finish.stopped.message" = "定位会话已停止";
 
 /* Errors */
-"error.mfi_unavailable" = "内置配件认证组件不可用，请重新安装应用。";
+"error.mfi_unavailable" = "还没有配件认证凭据。请打开「设置」，导入你的证书和私钥。";
 "error.virtual.no_framework" = "当前系统无法加载虚拟外设接口 CoreAccessories。";
 "error.virtual.no_client" = "当前系统没有兼容的 ACCTransportClient。";
 "error.virtual.incompatible_abi" = "虚拟外设接口不兼容：%@";
@@ -446,3 +446,52 @@
 "intent.start_coord.title" = "指定坐标定位";
 "intent.start_coord.desc" = "按自定义经纬度（支持 WGS-84 与 GCJ-02）启动虚拟外设定位，适合自动化与 NFC 联动。";
 "Locate at (${latitude}, ${longitude})" = "定位到坐标 (${latitude}, ${longitude})";
+
+/* 配件认证凭据 */
+"mfi.section" = "配件认证凭据";
+"mfi.source.label" = "当前来源";
+"mfi.source.imported" = "本机导入";
+"mfi.source.bundled" = "随构建附带";
+"mfi.source.none" = "尚未导入";
+"mfi.subject" = "主题";
+"mfi.serial" = "序列号";
+"mfi.validity" = "有效期（UTC）";
+"mfi.validity.range" = "%1$@ – %2$@";
+"mfi.validity.expired" = "已过期";
+"mfi.validity.not_yet" = "尚未生效";
+"mfi.subject.unknown" = "未知主题";
+"mfi.none.body" = "公开版本不附带配件认证凭据。请导入 PKCS#7 证书和未加密的 P-256 私钥。凭据只保存在本机钥匙串中，并优先于随构建附带的凭据。";
+"mfi.imported.body" = "凭据只保存在本机钥匙串中，应用不会导出。移除后，若此构建附带了凭据，将自动改回使用附带凭据。";
+"mfi.bundled.body" = "当前使用的是随构建附带的凭据。导入你自己的证书和私钥后，将优先使用导入的凭据，直到你移除它们。";
+"mfi.unusable.body" = "已保存的凭据无法使用。请重新导入证书和私钥，或移除它们以改用附带凭据。";
+"mfi.action.certificate" = "选择证书";
+"mfi.action.key" = "选择私钥";
+"mfi.action.bundle" = "导入 Zip 或 PEM";
+"mfi.action.paste" = "粘贴 PEM";
+"mfi.action.remove" = "移除已导入的凭据";
+"mfi.action.clear_pending" = "清除已选文件";
+"mfi.pending.certificate" = "已选择证书。请再选择与之匹配的私钥。";
+"mfi.pending.key" = "已选择私钥。请再选择与之匹配的证书。";
+"mfi.paste.title" = "粘贴 PEM";
+"mfi.paste.help" = "粘贴未加密的 PKCS#8 或 SEC1 私钥，以及证书或 PKCS#7。此页面不会导出任何内容。";
+"mfi.paste.import" = "导入";
+"mfi.import.success" = "凭据已保存在本机。";
+"mfi.remove.title" = "移除已导入的凭据？";
+"mfi.remove.message" = "钥匙串中的副本将被删除。仅当此构建附带证书时，才会改用附带凭据。";
+"mfi.remove.action" = "移除";
+"mfi.home.title" = "请导入配件认证凭据";
+"mfi.home.body" = "此安装没有证书和私钥。开始定位前，请打开「设置」并导入你自己的证书和私钥。";
+"mfi.home.unusable" = "已保存的凭据无法读取。请打开「设置」重新导入证书和私钥。";
+"mfi.home.action" = "前往设置";
+"mfi.error.empty" = "文件是空的。";
+"mfi.error.too_large" = "文件过大。证书和私钥各自不能超过 16 KB。";
+"mfi.error.unreadable" = "无法读取该文件。";
+"mfi.error.not_certificate" = "在该文件中找不到 PKCS#7 或 X.509 证书。";
+"mfi.error.no_leaf" = "没有找到非 CA 的 P-256 叶子证书。";
+"mfi.error.multiple" = "私钥匹配了多张叶子证书。";
+"mfi.error.not_p256" = "私钥必须是未加密的 P-256 密钥（PKCS#8 或 SEC1）。";
+"mfi.error.encrypted" = "不支持加密的私钥。请导出未加密的 PKCS#8 密钥。";
+"mfi.error.mismatch" = "私钥与证书中的公钥不匹配。";
+"mfi.error.incomplete" = "请同时提供证书和与之匹配的私钥。";
+"mfi.error.ambiguous" = "该打包文件里包含多份证书或私钥。";
+"mfi.error.keychain" = "无法把凭据保存到钥匙串。";

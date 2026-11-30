@@ -321,7 +321,7 @@
 "pip.finish.stopped.message" = "位置情報セッションを停止しました";
 
 /* Errors */
-"error.mfi_unavailable" = "内蔵のアクセサリ認証コンポーネントを利用できません。アプリを再インストールしてください。";
+"error.mfi_unavailable" = "アクセサリ認証情報がまだありません。設定を開いて証明書と秘密鍵を読み込んでください。";
 "error.virtual.no_framework" = "このiOSバージョンではCoreAccessoriesを読み込めません。";
 "error.virtual.no_client" = "このiOSバージョンでは互換性のあるACCTransportClientが見つかりません。";
 "error.virtual.incompatible_abi" = "仮想アクセサリのインターフェースに互換性がありません：%@";
@@ -446,3 +446,52 @@
 "intent.start_coord.title" = "座標を指定して位置を開始";
 "intent.start_coord.desc" = "指定した緯度・経度（WGS-84 / GCJ-02 対応）で仮想 GPS を開始します。";
 "Locate at (${latitude}, ${longitude})" = "座標 (${latitude}, ${longitude}) に位置を設定";
+
+/* アクセサリ認証情報 */
+"mfi.section" = "アクセサリ認証情報";
+"mfi.source.label" = "使用中の出典";
+"mfi.source.imported" = "このデバイスに読み込み済み";
+"mfi.source.bundled" = "ビルドに同梱";
+"mfi.source.none" = "未読み込み";
+"mfi.subject" = "サブジェクト";
+"mfi.serial" = "シリアル番号";
+"mfi.validity" = "有効期間（UTC）";
+"mfi.validity.range" = "%1$@ – %2$@";
+"mfi.validity.expired" = "期限切れ";
+"mfi.validity.not_yet" = "まだ有効ではありません";
+"mfi.subject.unknown" = "不明なサブジェクト";
+"mfi.none.body" = "公開ビルドにはアクセサリ認証情報は含まれません。PKCS#7 証明書と暗号化されていない P-256 秘密鍵を読み込んでください。認証情報はこのデバイスのキーチェーンにのみ保存され、同梱の認証情報より優先されます。";
+"mfi.imported.body" = "認証情報はこのデバイスのキーチェーンにのみ保存され、書き出されません。削除すると、ビルドに同梱されている場合はそちらの認証情報に戻ります。";
+"mfi.bundled.body" = "現在はビルドに同梱された認証情報を使用しています。自分の証明書と秘密鍵を読み込むと、削除するまでそちらが優先されます。";
+"mfi.unusable.body" = "保存済みの認証情報を使用できません。証明書と秘密鍵を読み込み直すか、削除して同梱の認証情報に戻してください。";
+"mfi.action.certificate" = "証明書を選択";
+"mfi.action.key" = "秘密鍵を選択";
+"mfi.action.bundle" = "Zip または PEM を読み込む";
+"mfi.action.paste" = "PEM を貼り付け";
+"mfi.action.remove" = "読み込んだ認証情報を削除";
+"mfi.action.clear_pending" = "選択をクリア";
+"mfi.pending.certificate" = "証明書を選択しました。対応する秘密鍵を選択してください。";
+"mfi.pending.key" = "秘密鍵を選択しました。対応する証明書を選択してください。";
+"mfi.paste.title" = "PEM を貼り付け";
+"mfi.paste.help" = "暗号化されていない PKCS#8 または SEC1 秘密鍵と、証明書または PKCS#7 を貼り付けてください。この画面から書き出されるものはありません。";
+"mfi.paste.import" = "読み込む";
+"mfi.import.success" = "認証情報をこのデバイスに保存しました。";
+"mfi.remove.title" = "読み込んだ認証情報を削除しますか？";
+"mfi.remove.message" = "キーチェーンのコピーを削除します。同梱の認証情報は、このビルドに含まれている場合にのみ使われます。";
+"mfi.remove.action" = "削除";
+"mfi.home.title" = "アクセサリ認証情報を読み込んでください";
+"mfi.home.body" = "このインストールには証明書も秘密鍵もありません。位置情報を開始する前に、設定で自分の証明書と秘密鍵を読み込んでください。";
+"mfi.home.unusable" = "保存済みの認証情報を読めませんでした。設定を開いて証明書と秘密鍵を読み込み直してください。";
+"mfi.home.action" = "設定を開く";
+"mfi.error.empty" = "ファイルが空です。";
+"mfi.error.too_large" = "ファイルが大きすぎます。証明書と秘密鍵はそれぞれ 16 KB 以下にしてください。";
+"mfi.error.unreadable" = "ファイルを読めませんでした。";
+"mfi.error.not_certificate" = "そのファイルから PKCS#7 または X.509 証明書を見つけられませんでした。";
+"mfi.error.no_leaf" = "CA ではない P-256 リーフ証明書が見つかりません。";
+"mfi.error.multiple" = "秘密鍵が複数のリーフ証明書に一致します。";
+"mfi.error.not_p256" = "秘密鍵は暗号化されていない P-256（PKCS#8 または SEC1）である必要があります。";
+"mfi.error.encrypted" = "暗号化された秘密鍵には対応していません。暗号化されていない PKCS#8 を書き出してください。";
+"mfi.error.mismatch" = "秘密鍵が証明書の公開鍵と一致しません。";
+"mfi.error.incomplete" = "証明書と、それに対応する秘密鍵の両方を指定してください。";
+"mfi.error.ambiguous" = "そのアーカイブには証明書または秘密鍵が複数含まれています。";
+"mfi.error.keychain" = "認証情報をキーチェーンに保存できませんでした。";

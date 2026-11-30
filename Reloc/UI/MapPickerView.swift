@@ -209,6 +209,9 @@ struct MapPickerView: View {
                     freehandDrawingBanner
                 } else {
                     searchBar
+                    if viewModel.mfiAvailability.source == .none && !hasSearchDropdown {
+                        mfiImportBanner
+                    }
                     if hasSearchDropdown {
                         searchDropdownCard
                     } else {
@@ -907,6 +910,43 @@ struct MapPickerView: View {
                 .allowsHitTesting(false)
         )
         .shadow(color: .black.opacity(0.14), radius: 12, y: 6)
+    }
+
+    private var mfiImportBanner: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 10) {
+                SettingsIconBadge(systemName: "lock.doc.fill", color: RelocTheme.amber)
+                Text(L10n.tr("mfi.home.title"))
+                    .font(.subheadline.weight(.bold))
+                    .foregroundStyle(.primary)
+            }
+            Text(
+                viewModel.mfiAvailability.importedStored
+                    ? L10n.tr("mfi.home.unusable")
+                    : L10n.tr("mfi.home.body")
+            )
+            .font(.caption)
+            .foregroundStyle(.secondary)
+            .fixedSize(horizontal: false, vertical: true)
+            Button {
+                RelocTheme.hapticLight()
+                switchToConfig()
+            } label: {
+                Text(L10n.tr("mfi.home.action"))
+                    .font(.caption.weight(.bold))
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 8)
+                    .background(RelocTheme.accent, in: Capsule())
+                    .foregroundStyle(.white)
+            }
+            .buttonStyle(.plain)
+        }
+        .padding(12)
+        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: 16, style: .continuous)
+                .strokeBorder(RelocTheme.amber.opacity(0.45), lineWidth: 0.8)
+        )
     }
 
     private func interruptedRecoveryBanner(_ record: InterruptedSessionRecord) -> some View {
