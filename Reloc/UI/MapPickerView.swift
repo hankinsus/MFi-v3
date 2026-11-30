@@ -286,6 +286,22 @@ struct MapPickerView: View {
                     .presentationDragIndicator(.visible)
             }
         }
+        .background {
+            Color.clear
+                .sheet(item: $viewModel.longJumpPrompt) { prompt in
+                    LongJumpChecklistSheet(
+                        prompt: prompt,
+                        onProceed: { viewModel.confirmLongJumpPrompt() },
+                        onClose: { viewModel.dismissLongJumpPrompt() },
+                        onProxyRules: {
+                            viewModel.dismissLongJumpPrompt()
+                            DispatchQueue.main.async {
+                                activeSheet = .proxyRules
+                            }
+                        }
+                    )
+                }
+        }
         .onAppear {
             if let coord = viewModel.pendingCameraFocus {
                 cameraTarget = coord
@@ -1170,7 +1186,7 @@ struct MapPickerView: View {
                             systemImage: "paperplane.fill",
                             gradient: RelocTheme.accentGradient
                         ) {
-                            viewModel.applyPendingLocationUpdate()
+                            viewModel.requestApplyPendingUpdate()
                         }
                     }
                     RelocPrimaryButton(
@@ -1187,7 +1203,7 @@ struct MapPickerView: View {
                         gradient: RelocTheme.accentGradient,
                         disabled: !viewModel.canStartSession
                     ) {
-                        viewModel.start(mode: .send)
+                        viewModel.requestStartFixed()
                     }
                 }
             }
@@ -1227,16 +1243,29 @@ struct MapPickerView: View {
                 .foregroundStyle(.primary)
                 .lineLimit(2)
             Spacer(minLength: 4)
-            Button(L10n.tr("map.distant.rules_button")) {
-                RelocTheme.hapticLight()
-                activeSheet = .proxyRules
+            VStack(alignment: .trailing, spacing: 6) {
+                Button(L10n.tr("longjump.banner.button")) {
+                    RelocTheme.hapticLight()
+                    viewModel.presentLongJumpChecklist()
+                }
+                .font(.caption2.weight(.bold))
+                .padding(.horizontal, 9)
+                .padding(.vertical, 5)
+                .background(RelocTheme.amber.opacity(0.18), in: Capsule())
+                .foregroundStyle(RelocTheme.amber)
+                .buttonStyle(.plain)
+
+                Button(L10n.tr("map.distant.rules_button")) {
+                    RelocTheme.hapticLight()
+                    activeSheet = .proxyRules
+                }
+                .font(.caption2.weight(.bold))
+                .padding(.horizontal, 9)
+                .padding(.vertical, 5)
+                .background(RelocTheme.amber.opacity(0.18), in: Capsule())
+                .foregroundStyle(RelocTheme.amber)
+                .buttonStyle(.plain)
             }
-            .font(.caption2.weight(.bold))
-            .padding(.horizontal, 9)
-            .padding(.vertical, 5)
-            .background(RelocTheme.amber.opacity(0.18), in: Capsule())
-            .foregroundStyle(RelocTheme.amber)
-            .buttonStyle(.plain)
         }
         .padding(9)
         .background(RelocTheme.amber.opacity(0.11), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
@@ -1376,7 +1405,7 @@ struct MapPickerView: View {
                         gradient: RelocTheme.accentGradient,
                         disabled: !viewModel.canStartSession
                     ) {
-                        viewModel.startJoystickSession()
+                        viewModel.requestStartJoystick()
                     }
                 }
             }
@@ -1880,7 +1909,7 @@ struct MapPickerView: View {
                         gradient: RelocTheme.emeraldGradient,
                         disabled: !viewModel.canStartRouteSession
                     ) {
-                        viewModel.startRouteSession()
+                        viewModel.requestStartRoute()
                     }
                 }
             }
@@ -2364,6 +2393,20 @@ struct MapPickerView: View {
                             .background(Color.secondary.opacity(0.14), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
                             .foregroundStyle(.primary)
                     }
+                }
+                if viewModel.isDistantFromRealLocation {
+                    Button {
+                        RelocTheme.hapticLight()
+                        viewModel.presentLongJumpChecklist()
+                    } label: {
+                        Text(L10n.tr("longjump.banner.button"))
+                            .font(.caption2.weight(.bold))
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 6)
+                            .background(RelocTheme.amber.opacity(0.18), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                            .foregroundStyle(RelocTheme.amber)
+                    }
+                    .buttonStyle(.plain)
                 }
             }
             .padding(10)

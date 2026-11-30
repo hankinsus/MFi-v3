@@ -495,3 +495,19 @@
 "mfi.error.incomplete" = "証明書と、それに対応する秘密鍵の両方を指定してください。";
 "mfi.error.ambiguous" = "そのアーカイブには証明書または秘密鍵が複数含まれています。";
 "mfi.error.keychain" = "認証情報をキーチェーンに保存できませんでした。";
+/* 遠距離テレポート */
+"longjump.title" = "遠距離テレポート";
+"longjump.subtitle" = "iOS は外部 GPS を近くの Wi-Fi と携帯基地局と照合します。約 15 km を超えると、これらのスキャンが動いているあいだは座標が拒否されるか、実位置へ戻されます。NMEA の文面だけでは実行中の Wi-Fi スキャンを上書きできません。";
+"longjump.rebound.title" = "位置が元に戻りました";
+"longjump.rebound.subtitle" = "システムの位置が実位置の近くに戻りました。Reloc は目標座標を送り直しています。設定で Wi-Fi を完全にオフにし、まだ戻る場合は位置情報サービスを更新してください。";
+"longjump.step.wifi" = "設定 → Wi-Fi で Wi-Fi を完全にオフにします。コントロールセンターは切断するだけで、スキャンは続きます。";
+"longjump.step.airplane" = "最も安定する方法: 機内モードをオンにし、設定 → Wi-Fi でも Wi-Fi がオフのままか確認します。";
+"longjump.step.gnss" = "屋内で窓から離れてください。屋外では端末自身の衛星測位が、遠い外部 GPS を打ち消すことがあります。";
+"longjump.step.refresh" = "座標が戻る場合は、Reloc の位置情報サービスの更新を使い、カウントダウンが終わるまでサービスをオフのままにします。";
+"longjump.step.proxy" = "ネットを維持するなら、プロキシでは gs-loc.apple.com と gs-loc-cn.apple.com だけを拒否してください。ls.apple.com 全体は遮断しないでください。";
+"longjump.action.proceed" = "Wi-Fi をオフにしたので続ける";
+"longjump.action.anyway" = "このまま続ける";
+"longjump.action.refresh" = "Wi-Fi をオフにしたので位置情報を更新";
+"longjump.action.got_it" = "了解";
+"longjump.action.rules" = "プロキシルール";
+"longjump.banner.button" = "チェックリスト";

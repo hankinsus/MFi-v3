@@ -495,3 +495,19 @@
 "mfi.error.incomplete" = "Choose both a certificate and the matching private key.";
 "mfi.error.ambiguous" = "That bundle contains more than one certificate or private key.";
 "mfi.error.keychain" = "Could not save the credentials in the Keychain.";
+/* Long-distance teleport */
+"longjump.title" = "Long-Distance Teleport";
+"longjump.subtitle" = "iOS checks accessory GPS against nearby Wi-Fi and cell towers. Beyond about 15 km the fix is rejected or snapped back while those scans are active. Changing the NMEA text cannot override a live Wi-Fi scan.";
+"longjump.rebound.title" = "Location Snapped Back";
+"longjump.rebound.subtitle" = "The system fix returned near your real position. Reloc is sending the target again. Turn Wi-Fi fully off, then refresh Location Services if it still will not hold.";
+"longjump.step.wifi" = "Settings → Wi-Fi: turn Wi-Fi completely OFF. Control Center only disconnects; the phone keeps scanning.";
+"longjump.step.airplane" = "Most reliable: turn Airplane Mode on, then confirm Wi-Fi is still off under Settings → Wi-Fi.";
+"longjump.step.gnss" = "Stay indoors, away from windows. The phone's own satellites can override a far accessory fix outdoors.";
+"longjump.step.refresh" = "If the pin snaps back, use Reloc's Location Services refresh and leave services off until the countdown ends.";
+"longjump.step.proxy" = "To stay online, reject only gs-loc.apple.com and gs-loc-cn.apple.com in your proxy. Do not block all of ls.apple.com.";
+"longjump.action.proceed" = "Wi-Fi Is Off — Continue";
+"longjump.action.anyway" = "Continue Anyway";
+"longjump.action.refresh" = "Wi-Fi Is Off — Refresh Location";
+"longjump.action.got_it" = "Got It";
+"longjump.action.rules" = "Proxy Rules";
+"longjump.banner.button" = "Checklist";
