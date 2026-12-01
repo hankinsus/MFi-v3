@@ -295,7 +295,7 @@
 "pip.step1.headline" = "① 位置情報サービスをオフ";
 "pip.step1.subtitle" = "オフにすると7秒カウントダウンが自動開始します";
 "pip.step1.subtitle_seconds" = "オフにすると %d 秒カウントダウンが自動開始します";
-"pip.step1.distant_subtitle_seconds" = "オフ後 %d 秒待機；15 km 超は設定で Wi-Fi も完全にオフ推奨";
+"pip.step1.distant_subtitle_seconds" = "先に機内モードをオン（アプリでは不可）。位置情報をオフにすると %d 秒カウントが始まります。";
 "pip.step1.restore.subtitle" = "アクセサリキャッシュを消去し、7秒カウントが自動開始します";
 "pip.step2.headline" = "② 位置情報キャッシュを消去中";
 "pip.step2.restore.headline" = "② アクセサリキャッシュを消去中";

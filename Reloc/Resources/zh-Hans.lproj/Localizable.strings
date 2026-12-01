@@ -295,7 +295,7 @@
 "pip.step1.headline" = "① 关闭系统「定位服务」";
 "pip.step1.subtitle" = "关闭后将自动开始 7 秒倒计时，无需手动计时";
 "pip.step1.subtitle_seconds" = "关闭后将自动开始 %d 秒倒计时，无需手动计时";
-"pip.step1.distant_subtitle_seconds" = "关闭后自动倒数 %d 秒；远距离请确认设置内 Wi-Fi 已彻底关闭";
+"pip.step1.distant_subtitle_seconds" = "请先打开飞行模式（应用无法代开）。再关闭定位服务，关闭后自动倒数 %d 秒。";
 "pip.step1.restore.subtitle" = "清空外设残留缓存，关闭后自动开始 7 秒倒计时";
 "pip.step2.headline" = "② 正在清空系统定位缓存";
 "pip.step2.restore.headline" = "② 正在清空外设残留缓存";

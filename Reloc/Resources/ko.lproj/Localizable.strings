@@ -295,7 +295,7 @@
 "pip.step1.headline" = "① 시스템 '위치 서비스' 끄기";
 "pip.step1.subtitle" = "끄면 카운트다운이 자동으로 시작됩니다";
 "pip.step1.subtitle_seconds" = "끄면 %d초 카운트다운이 자동으로 시작됩니다";
-"pip.step1.distant_subtitle_seconds" = "끄면 %d초 대기; 장거리는 설정에서 Wi-Fi도 완전히 꺼주세요";
+"pip.step1.distant_subtitle_seconds" = "먼저 비행기 모드를 켜세요(앱은 불가). 위치 서비스를 끄면 %d초 카운트가 시작됩니다.";
 "pip.step1.restore.subtitle" = "외장 캐시를 초기화하며 끄면 카운트다운이 자동 시작됩니다";
 "pip.step2.headline" = "② 시스템 위치 캐시 초기화 중";
 "pip.step2.restore.headline" = "② 외장 위치 캐시 초기화 중";
