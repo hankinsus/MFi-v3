@@ -34,14 +34,15 @@ struct ContentView: View {
     @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
-        Group {
-            switch viewModel.selectedTab {
-            case 1:
-                ProtocolLogsView(viewModel: viewModel)
-            case 2:
-                ConfigurationView(viewModel: viewModel)
-            default:
+        ZStack {
+            page(0) {
                 MapPickerView(viewModel: viewModel, switchToConfig: { viewModel.selectedTab = 2 })
+            }
+            page(1) {
+                ProtocolLogsView(viewModel: viewModel)
+            }
+            page(2) {
+                ConfigurationView(viewModel: viewModel)
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -69,6 +70,16 @@ struct ContentView: View {
         } message: {
             Text(viewModel.alertMessage ?? "")
         }
+    }
+
+    private func page<Content: View>(_ tag: Int, @ViewBuilder content: () -> Content) -> some View {
+        let active = viewModel.selectedTab == tag
+        return content()
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .opacity(active ? 1 : 0)
+            .allowsHitTesting(active)
+            .accessibilityHidden(!active)
+            .zIndex(active ? 1 : 0)
     }
 
     private var floatingTabBar: some View {
