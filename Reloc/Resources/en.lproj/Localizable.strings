@@ -91,7 +91,7 @@
 "map.status.auth_refresh" = "Authenticated · Refresh Needed";
 "map.status.auth_waking" = "Authenticated · Subscribing…";
 "map.status.connecting" = "Starting Location…";
-"map.status.idle" = "Ready · Pick a Point";
+"map.status.idle" = "Ready · Real Position";
 
 "map.altitude.resolving" = "Elevation…";
 "map.altitude.value" = "Alt %.1fm";
@@ -524,3 +524,4 @@
 "map.jump.retry" = "Try opening Location Services again";
 "map.locate.follow" = "Center and follow your real GPS position";
 "map.locate.waiting" = "Waiting for a real GPS fix…";
+"map.status.real_waiting" = "Waiting for real GPS";

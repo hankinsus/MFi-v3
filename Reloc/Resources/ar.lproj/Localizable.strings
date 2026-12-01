@@ -91,7 +91,7 @@
 "map.status.auth_refresh" = "تمت المصادقة · يلزم التحديث";
 "map.status.auth_waking" = "تمت المصادقة · جارٍ الاشتراك…";
 "map.status.connecting" = "جارٍ بدء الموقع…";
-"map.status.idle" = "جاهز · اختر نقطة";
+"map.status.idle" = "جاهز · الموقع الحقيقي";
 
 "map.altitude.resolving" = "جارٍ حساب الارتفاع…";
 "map.altitude.value" = "الارتفاع %.1f م";
@@ -524,3 +524,4 @@
 "map.jump.retry" = "حاول فتح خدمات الموقع مرة أخرى";
 "map.locate.follow" = "توسيط الموقع الحقيقي ومتابعته";
 "map.locate.waiting" = "جارٍ انتظار موقع GPS الحقيقي…";
+"map.status.real_waiting" = "بانتظار GPS الحقيقي";

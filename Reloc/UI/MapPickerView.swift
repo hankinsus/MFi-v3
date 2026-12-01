@@ -109,12 +109,12 @@ struct MapPickerView: View {
                     freehandHeadCoordinate: viewModel.freehandContinuationHeadMapCoordinate,
                     freehandTailCoordinate: viewModel.freehandContinuationTailMapCoordinate,
                     canDragRouteWaypoints: viewModel.canDragRouteWaypoints,
+                    userCoordinate: viewModel.snapshot.isRunning ? nil : viewModel.displayedUserMapCoordinate,
                     mapSource: viewModel.mapSource,
                     cameraTarget: $cameraTarget,
                     onTapCoordinate: { coord in
                         handleMapTap(coord)
                     },
-                    userCoordinate: viewModel.snapshot.isRunning ? nil : viewModel.displayedUserMapCoordinate,
                     onRegionChange: { region in
                         noteVisibleRegion(region)
                     },
@@ -144,12 +144,12 @@ struct MapPickerView: View {
                     freehandHeadCoordinate: viewModel.freehandContinuationHeadMapCoordinate,
                     freehandTailCoordinate: viewModel.freehandContinuationTailMapCoordinate,
                     canDragRouteWaypoints: viewModel.canDragRouteWaypoints,
+                    userCoordinate: viewModel.snapshot.isRunning ? nil : viewModel.displayedUserMapCoordinate,
                     mapStyle: viewModel.mapStyle,
                     cameraTarget: $cameraTarget,
                     onTapCoordinate: { coord in
                         handleMapTap(coord)
                     },
-                    userCoordinate: viewModel.snapshot.isRunning ? nil : viewModel.displayedUserMapCoordinate,
                     onRegionChange: { region in
                         noteVisibleRegion(region)
                     },
@@ -410,30 +410,49 @@ struct MapPickerView: View {
     }
 
     private var statusPillButton: some View {
-        Button(action: switchToConfig) {
-            HStack(spacing: 6) {
-                PulsingStatusDot(
-                    color: statusDotColor,
-                    isPulsing: viewModel.snapshot.isRunning
-                )
-                Text(statusPillTitle)
-                    .font(.caption.monospacedDigit().weight(.semibold))
-                    .foregroundStyle(Color.primary)
+        HStack(spacing: 6) {
+            PulsingStatusDot(
+                color: statusDotColor,
+                isPulsing: viewModel.snapshot.isRunning
+            )
+            Text(statusPillTitle)
+                .font(.caption.monospacedDigit().weight(.semibold))
+                .foregroundStyle(Color.primary)
+                .lineLimit(1)
+                .minimumScaleFactor(0.85)
+        }
+        .padding(.horizontal, 11)
+        .padding(.vertical, 6.5)
+        .background(.regularMaterial, in: Capsule())
+        .overlay(
+            Capsule().strokeBorder(Color.white.opacity(0.24), lineWidth: 0.7)
+        )
+        .shadow(color: .black.opacity(0.10), radius: 8, y: 3)
+        .accessibilityElement(children: .combine)
+    }
+
+    private var realCoordinateCapsule: some View {
+        HStack(spacing: 5) {
+            Image(systemName: "location.fill")
+                .font(.caption2)
+                .foregroundStyle(RelocTheme.emerald)
+            if let real = viewModel.realStatusFix {
+                Text(String(format: "%.4f, %.4f · %.0fm", real.latitude, real.longitude, real.altitude))
+                    .font(.system(size: 11, weight: .semibold, design: .monospaced))
                     .lineLimit(1)
                     .minimumScaleFactor(0.85)
-                Image(systemName: "chevron.forward")
-                    .font(.system(size: 10, weight: .bold))
-                    .foregroundStyle(Color.secondary)
+                    .environment(\.layoutDirection, .leftToRight)
+            } else {
+                Text(L10n.tr("map.status.real_waiting"))
+                    .font(.system(size: 11, weight: .semibold))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.85)
             }
-            .padding(.horizontal, 11)
-            .padding(.vertical, 6.5)
-            .background(.regularMaterial, in: Capsule())
-            .overlay(
-                Capsule().strokeBorder(Color.white.opacity(0.24), lineWidth: 0.7)
-            )
-            .shadow(color: .black.opacity(0.10), radius: 8, y: 3)
         }
-        .buttonStyle(.plain)
+        .padding(.horizontal, 10)
+        .padding(.vertical, 6.5)
+        .background(.regularMaterial, in: Capsule())
+        .overlay(Capsule().strokeBorder(Color.white.opacity(0.22), lineWidth: 0.7))
     }
 
     @ViewBuilder
@@ -481,12 +500,11 @@ struct MapPickerView: View {
                 .background(.regularMaterial, in: Capsule())
                 .overlay(Capsule().strokeBorder(Color.white.opacity(0.22), lineWidth: 0.7))
             }
-            } else {
-            VStack(alignment: .leading, spacing: 7) {
-                HStack {
-                    statusPillButton
-                    Spacer()
-                }
+        } else {
+            HStack(spacing: 8) {
+                statusPillButton
+                Spacer(minLength: 4)
+                realCoordinateCapsule
             }
         }
     }

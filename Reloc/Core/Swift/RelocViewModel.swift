@@ -300,6 +300,8 @@ public final class RelocViewModel: ObservableObject {
     @Published public var isFollowingRealLocation = false
     /// Map-space coordinate of the latest real fix, drawn as the blue user dot while idle.
     @Published public var displayedUserMapCoordinate: CLLocationCoordinate2D?
+    /// Last non-accessory fix for the idle status row. Never the selected virtual pin.
+    @Published public var realStatusFix: TargetLocation?
     /// The Settings jump stayed inside Reloc, so the user needs the manual path.
     @Published public var locationServicesJumpNeedsManual = false
     @Published public private(set) var locationAuthorizationStatus: CLAuthorizationStatus = .notDetermined
@@ -447,6 +449,7 @@ public final class RelocViewModel: ObservableObject {
 
         self.lastKnownRealLocation = store.loadCachedRealLocation()
         self.lastPersistedRealLocation = self.lastKnownRealLocation
+        self.realStatusFix = self.lastKnownRealLocation
         self.keepAlive.setBackgroundIndicatorEnabled(self.backgroundLocationIndicatorEnabled)
         self.refreshMFiCredentials()
 
@@ -2472,6 +2475,7 @@ public final class RelocViewModel: ObservableObject {
         needsRestoreLocationRefresh = false
         realLocationRestoredNotice = false
         lastRestoreAuthStatus = coreLocation.authorizationStatus
+        publishKnownRealPlaceOnCard()
 
         restoreTask = Task { @MainActor [weak self] in
             // Wait briefly for Void NMEA (GGA quality=0 / RMC status=V) + iAP2 RST + tunnel close to flush.
@@ -2814,6 +2818,7 @@ public final class RelocViewModel: ObservableObject {
             if adopt {
                 let real = TargetLocation(latitude: telemetry.latitude, longitude: telemetry.longitude, altitude: telemetry.altitude)
                 lastKnownRealLocation = real
+                realStatusFix = real
                 session?.setFallbackRealLocation(real)
                 let shouldPersist: Bool
                 if let prev = lastPersistedRealLocation {
@@ -3398,10 +3403,29 @@ public final class RelocViewModel: ObservableObject {
         adoptRealPlace(telemetry, recenter: moved > 8, replaceCard: true)
     }
 
+    /// Puts the last known real fix on the card as soon as restore starts, before the next GPS callback.
+    private func publishKnownRealPlaceOnCard() {
+        guard !userChosePlaceAfterRestore else { return }
+        if let latest = coreLocation.latest,
+           latest.isProducedByAccessory == false,
+           abs(latest.timestamp.timeIntervalSinceNow) < 30 {
+            adoptRealPlace(latest, recenter: true, replaceCard: true)
+            return
+        }
+        guard let real = lastKnownRealLocation else { return }
+        displayedUserMapCoordinate = toMapCoordinate(CLLocationCoordinate2D(latitude: real.latitude, longitude: real.longitude))
+        realStatusFix = real
+        isApplyingRealPlace = true
+        selectWGSLocation(real, resolveAltitude: false)
+        isApplyingRealPlace = false
+        pendingCameraFocus = displayedUserMapCoordinate
+    }
+
     private func adoptRealPlace(_ telemetry: LiveLocationTelemetry, recenter: Bool, replaceCard: Bool) {
         let coordinate = CLLocationCoordinate2D(latitude: telemetry.latitude, longitude: telemetry.longitude)
         displayedUserMapCoordinate = toMapCoordinate(coordinate)
         let loc = TargetLocation(latitude: telemetry.latitude, longitude: telemetry.longitude, altitude: telemetry.altitude)
+        realStatusFix = loc
         if replaceCard {
             let movedFromGeocode: Double
             if let lat = lastGeocodedRealLatitude, let lon = lastGeocodedRealLongitude {

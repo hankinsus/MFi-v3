@@ -91,7 +91,7 @@
 "map.status.auth_refresh" = "認証済み · 更新が必要";
 "map.status.auth_waking" = "認証済み · 購読中…";
 "map.status.connecting" = "位置情報を開始中…";
-"map.status.idle" = "待機中 · 地点を選択";
+"map.status.idle" = "準備完了 · 実際の位置";
 
 "map.altitude.resolving" = "標高取得中…";
 "map.altitude.value" = "標高 %.1fm";
@@ -524,3 +524,4 @@
 "map.jump.retry" = "位置情報サービスを開き直す";
 "map.locate.follow" = "実際のGPS位置を中央に表示して追従";
 "map.locate.waiting" = "実際のGPSを取得しています…";
+"map.status.real_waiting" = "実際のGPSを待っています";

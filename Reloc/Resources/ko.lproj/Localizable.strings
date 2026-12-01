@@ -91,7 +91,7 @@
 "map.status.auth_refresh" = "인증 완료 · 새로고침 필요";
 "map.status.auth_waking" = "인증 완료 · 구독 요청 중…";
 "map.status.connecting" = "위치 시작 중…";
-"map.status.idle" = "준비됨 · 지점을 선택하세요";
+"map.status.idle" = "준비됨 · 실제 위치";
 
 "map.altitude.resolving" = "고도 조회 중…";
 "map.altitude.value" = "고도 %.1fm";
@@ -524,3 +524,4 @@
 "map.jump.retry" = "위치 서비스 다시 열기";
 "map.locate.follow" = "실제 GPS 위치를 가운데 두고 따라가기";
 "map.locate.waiting" = "실제 GPS를 가져오는 중…";
+"map.status.real_waiting" = "실제 GPS 대기 중";

@@ -91,7 +91,7 @@
 "map.status.auth_refresh" = "已驗證 · 待重新整理訂閱";
 "map.status.auth_waking" = "已驗證 · 喚醒訂閱中…";
 "map.status.connecting" = "正在啟動定位…";
-"map.status.idle" = "就緒 · 選點後開始";
+"map.status.idle" = "已就緒 · 真實位置";
 
 "map.altitude.resolving" = "海拔解析中…";
 "map.altitude.value" = "海拔 %.1fm";
@@ -524,3 +524,4 @@
 "map.jump.retry" = "再次嘗試打開定位服務";
 "map.locate.follow" = "定位並跟隨本機真實位置";
 "map.locate.waiting" = "正在取得本機真實位置…";
+"map.status.real_waiting" = "正在取得真實位置";
