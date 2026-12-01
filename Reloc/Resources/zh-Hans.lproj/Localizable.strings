@@ -63,12 +63,12 @@
 "settings.apple_map_style" = "Apple 地图样式";
 "settings.appearance.footer" = "默认使用 Apple 系统地图（MapKit 原生）；如需无高德字样的纯国际 WGS-84 底图，可切换为全球街道图、OpenStreetMap 或全球卫星图。";
 "settings.section.shortcuts" = "快捷指令";
-"settings.shortcuts.start_summary" = "选收藏点 → 启动定位 → 跳转系统定位页清除缓存";
-"settings.shortcuts.stop_summary" = "关闭定位 → 拉起 7 秒浮窗并跳转系统定位页恢复真实 GPS";
+"settings.shortcuts.start_summary" = "选收藏点并启动定位。仅当目标超过 15 公里时才会尝试打开系统定位服务。";
+"settings.shortcuts.stop_summary" = "停止虚拟定位并恢复本机真实位置。";
 "settings.shortcuts.open_app" = "打开 Apple「快捷指令」";
 "settings.shortcuts.copy_prefs_title" = "复制系统定位页直达链接";
 "settings.shortcuts.copied" = "已复制";
-"settings.shortcuts.footer" = "在「快捷指令」App 搜索 Reloc 即可添加以上两个指令；若需在快捷指令里自行拼接跳转，可在「开始虚拟定位」后接「打开 URL」并传入 prefs:root=Privacy&path=LOCATION。";
+"settings.shortcuts.footer" = "在「快捷指令」App 搜索 Reloc 即可添加这些指令。仅当目标超过 15 公里时才会尝试打开定位服务。也可在开始定位后自行接「打开 URL」并传入 prefs:root=Privacy&path=LOCATION。";
 
 /* Map Picker */
 "map.search.placeholder" = "搜索地点或输入 纬度, 经度";

@@ -63,12 +63,12 @@
 "settings.apple_map_style" = "Apple Maps Style";
 "settings.appearance.footer" = "Uses Apple Maps (MapKit) by default. Switch to Global Street, OpenStreetMap, or Global Satellite for pure international WGS-84 tiles.";
 "settings.section.shortcuts" = "Shortcuts";
-"settings.shortcuts.start_summary" = "Pick favorite → Start GPS → Jump to Location Services to clear cache";
-"settings.shortcuts.stop_summary" = "Stop GPS → Attach 7s PiP timer & jump to Location Services for real GPS";
+"settings.shortcuts.start_summary" = "Pick a favorite and start GPS. Location Services opens only past 15 km.";
+"settings.shortcuts.stop_summary" = "Stop virtual GPS and restore the phone's real location.";
 "settings.shortcuts.open_app" = "Open Apple Shortcuts";
 "settings.shortcuts.copy_prefs_title" = "Copy Location Services Deep-Link";
 "settings.shortcuts.copied" = "Copied";
-"settings.shortcuts.footer" = "Search Reloc in the Shortcuts app to add these two actions. To chain Shortcuts' own Open URL action instead, pass prefs:root=Privacy&path=LOCATION after Start Virtual Location.";
+"settings.shortcuts.footer" = "Search Reloc in Shortcuts to add these actions. A start more than 15 km away tries to open Location Services. You can also chain Open URL with prefs:root=Privacy&path=LOCATION.";
 
 /* Map Picker */
 "map.search.placeholder" = "Search place or lat, lon";

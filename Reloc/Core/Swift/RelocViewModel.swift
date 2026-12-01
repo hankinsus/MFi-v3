@@ -14,19 +14,6 @@ public enum InjectionPhase: Equatable, Sendable {
     case activeConfirmed
 }
 
-/// Why the long-jump checklist is on screen. It explains a snapback or a manual browse.
-/// Starting and updating a pin do not wait on it.
-public enum LongJumpPrompt: String, Identifiable, Equatable, Sendable {
-    case startFixed
-    case startRoute
-    case startJoystick
-    case updatePin
-    case browse
-    case rebound
-
-    public var id: String { rawValue }
-}
-
 @MainActor
 public final class RelocViewModel: ObservableObject {
     public static let shared = RelocViewModel()
@@ -282,7 +269,6 @@ public final class RelocViewModel: ObservableObject {
     @Published public var isAccessoryLocationConfirmed = false
     @Published public var needsLocationServiceRefresh = false
     /// Non-nil while the long-jump checklist should be presented.
-    @Published public var longJumpPrompt: LongJumpPrompt?
     /// In-app start/update past 15 km: run the one-tap refresh once MFi auth succeeds.
     private var pendingDistantRefreshAfterAuth = false
     private var pendingDistantRefreshSkipsSettingsJump = false
@@ -1703,33 +1689,6 @@ public final class RelocViewModel: ObservableObject {
         }
     }
 
-    public func presentLongJumpChecklist() {
-        if longJumpPrompt == nil {
-            longJumpPrompt = .browse
-        }
-    }
-
-    public func confirmLongJumpPrompt() {
-        let prompt = longJumpPrompt
-        longJumpPrompt = nil
-        switch prompt {
-        case .startFixed:
-            requestStartFixed()
-        case .startRoute, .startJoystick:
-            break
-        case .updatePin:
-            requestApplyPendingUpdate()
-        case .rebound:
-            launchOneTapLocationRefresh()
-        case .browse, nil:
-            break
-        }
-    }
-
-    public func dismissLongJumpPrompt() {
-        longJumpPrompt = nil
-    }
-
     public func applyPendingLocationUpdate() {
         guard let pending = pendingLocation else { return }
         let origin = session?.currentComparisonLocation() ?? targetLocation
@@ -2267,7 +2226,6 @@ public final class RelocViewModel: ObservableObject {
         consecutiveLockLossCount = 0
         didReassertUnconfirmedScreening = false
         distantSnapbackCount = 0
-        longJumpPrompt = nil
         resetDeadReckoningTracker()
         needsLocationServiceRefresh = false
         isLocationRefreshGuideActive = false
@@ -2438,7 +2396,6 @@ public final class RelocViewModel: ObservableObject {
         consecutiveLockLossCount = 0
         didReassertUnconfirmedScreening = false
         distantSnapbackCount = 0
-        longJumpPrompt = nil
         pendingDistantRefreshAfterAuth = false
         resetDeadReckoningTracker()
         needsLocationServiceRefresh = false
@@ -3014,9 +2971,6 @@ public final class RelocViewModel: ObservableObject {
                     name: "accessory_location_confirmed",
                     detail: String(format: "{\"event\":\"accessory_location_confirmed\",\"distance_m\":%.1f,\"accuracy_m\":%.1f,\"vert_acc_m\":%.1f,\"alt_m\":%.1f}", distance, telemetry.horizontalAccuracy, telemetry.verticalAccuracy, telemetry.altitude)
                 ))
-                if longJumpPrompt == .rebound {
-                    longJumpPrompt = nil
-                }
                 if isLocationRefreshGuideActive {
                     isLocationRefreshGuideActive = false
                     locationRefreshRetryCount = 0
@@ -3056,9 +3010,6 @@ public final class RelocViewModel: ObservableObject {
                     session?.reassertDistantTarget(reestablish: reestablish)
                     keepAlive.nudgeLocationSubscription()
                     needsLocationServiceRefresh = true
-                    if snapped && longJumpPrompt == nil {
-                        longJumpPrompt = .rebound
-                    }
                 } else {
                     session?.triggerFastBurst(seconds: 15.0)
                     keepAlive.nudgeLocationSubscription()

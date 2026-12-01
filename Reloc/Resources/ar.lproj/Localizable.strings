@@ -63,12 +63,12 @@
 "settings.apple_map_style" = "نمط خرائط Apple";
 "settings.appearance.footer" = "يستخدم خرائط Apple (MapKit) افتراضيًا. بدّل إلى الشوارع العالمية أو OpenStreetMap أو الأقمار الصناعية العالمية للحصول على بلاطات WGS-84 الدولية الخالصة.";
 "settings.section.shortcuts" = "الاختصارات";
-"settings.shortcuts.start_summary" = "اختر المفضلة ← ابدأ GPS ← انتقل إلى خدمات الموقع لمسح الذاكرة المؤقتة";
-"settings.shortcuts.stop_summary" = "أوقف GPS ← ألحق مؤقت PiP 7 ثوانٍ وانتقل إلى خدمات الموقع لـ GPS الحقيقي";
+"settings.shortcuts.start_summary" = "اختر مكانًا محفوظًا وابدأ GPS. تُفتح خدمات الموقع فقط إذا تجاوزت المسافة 15 كم.";
+"settings.shortcuts.stop_summary" = "أوقف الموقع الافتراضي واستعد الموقع الحقيقي للهاتف.";
 "settings.shortcuts.open_app" = "فتح اختصارات Apple";
 "settings.shortcuts.copy_prefs_title" = "نسخ الرابط المعمّق لخدمات الموقع";
 "settings.shortcuts.copied" = "تم النسخ";
-"settings.shortcuts.footer" = "ابحث عن Reloc في تطبيق الاختصارات لإضافة هذين الإجراءين. لاستخدام إجراء فتح الرابط الخاص بالاختصارات بدلاً من ذلك، مرّر prefs:root=Privacy&path=LOCATION بعد بدء الموقع الافتراضي.";
+"settings.shortcuts.footer" = "ابحث عن Reloc في الاختصارات لإضافة هذه الإجراءات. محاولة فتح خدمات الموقع تحدث فقط لمسافة تتجاوز 15 كم. يمكن أيضًا ربط فتح URL بالقيمة prefs:root=Privacy&path=LOCATION.";
 
 /* Map Picker */
 "map.search.placeholder" = "ابحث عن مكان أو خط العرض، خط الطول";

@@ -31,14 +31,12 @@ struct MapPickerView: View {
         case manualCoordinate
         case places
         case share(SharedFileItem)
-        case proxyRules
 
         var id: String {
             switch self {
             case .manualCoordinate: return "manualCoordinate"
             case .places: return "places"
             case .share(let item): return "share-\(item.id.uuidString)"
-            case .proxyRules: return "proxyRules"
             }
         }
     }
@@ -203,8 +201,6 @@ struct MapPickerView: View {
             .padding(.top, 8)
         }
         .ignoresSafeArea(.keyboard, edges: .bottom)
-        .toolbarBackground(.visible, for: .tabBar)
-        .toolbarBackground(Color(uiColor: .systemBackground), for: .tabBar)
         .relocOnChange(of: searchText) { newValue in
             handleSearchTextChange(newValue)
         }
@@ -241,25 +237,7 @@ struct MapPickerView: View {
                 )
             case .share(let item):
                 ActivityShareSheet(url: item.url)
-            case .proxyRules:
-                AntiSnapbackRulesSheet()
             }
-        }
-        .background {
-            Color.clear
-                .sheet(item: $viewModel.longJumpPrompt) { prompt in
-                    LongJumpChecklistSheet(
-                        prompt: prompt,
-                        onProceed: { viewModel.confirmLongJumpPrompt() },
-                        onClose: { viewModel.dismissLongJumpPrompt() },
-                        onProxyRules: {
-                            viewModel.dismissLongJumpPrompt()
-                            DispatchQueue.main.async {
-                                activeSheet = .proxyRules
-                            }
-                        }
-                    )
-                }
         }
         .onAppear {
             viewModel.controlMode = .fixed

@@ -8,13 +8,6 @@ struct RelocApp: App {
     init() {
         RelocAppShortcuts.updateAppShortcutParameters()
         RelocViewModel.applyLayoutDirection(isRTL: RelocViewModel.shared.appLanguage.isRTL)
-        let appearance = UITabBarAppearance()
-        appearance.configureWithOpaqueBackground()
-        appearance.backgroundColor = .systemBackground
-        appearance.shadowColor = .separator
-        UITabBar.appearance().standardAppearance = appearance
-        UITabBar.appearance().scrollEdgeAppearance = appearance
-        UITabBar.appearance().isTranslucent = false
     }
 
     var body: some Scene {
@@ -41,27 +34,23 @@ struct ContentView: View {
     @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
-        TabView(selection: $viewModel.selectedTab) {
-            MapPickerView(viewModel: viewModel, switchToConfig: { viewModel.selectedTab = 2 })
-                .tabItem {
-                    Label(L10n.tr("tab.map"), systemImage: "map.fill")
-                }
-                .tag(0)
-
-            ProtocolLogsView(viewModel: viewModel)
-                .tabItem {
-                    Label(L10n.tr("tab.logs"), systemImage: "waveform.path.ecg")
-                }
-                .tag(1)
-
-            ConfigurationView(viewModel: viewModel)
-                .tabItem {
-                    Label(L10n.tr("tab.settings"), systemImage: "gearshape.fill")
-                }
-                .tag(2)
+        Group {
+            switch viewModel.selectedTab {
+            case 1:
+                ProtocolLogsView(viewModel: viewModel)
+            case 2:
+                ConfigurationView(viewModel: viewModel)
+            default:
+                MapPickerView(viewModel: viewModel, switchToConfig: { viewModel.selectedTab = 2 })
+            }
         }
-        .toolbarBackground(.visible, for: .tabBar)
-        .toolbarBackground(Color(uiColor: .systemBackground), for: .tabBar)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            floatingTabBar
+                .padding(.horizontal, 16)
+                .padding(.top, 8)
+                .padding(.bottom, 6)
+        }
         .onAppear {
             viewModel.processPendingInboxFiles()
         }
@@ -80,5 +69,48 @@ struct ContentView: View {
         } message: {
             Text(viewModel.alertMessage ?? "")
         }
+    }
+
+    private var floatingTabBar: some View {
+        HStack(spacing: 0) {
+            tabButton(tag: 0, title: L10n.tr("tab.map"), systemImage: "map.fill")
+            tabButton(tag: 1, title: L10n.tr("tab.logs"), systemImage: "waveform.path.ecg")
+            tabButton(tag: 2, title: L10n.tr("tab.settings"), systemImage: "gearshape.fill")
+        }
+        .padding(.horizontal, 4)
+        .padding(.vertical, 6)
+        .background {
+            RoundedRectangle(cornerRadius: 28, style: .continuous)
+                .fill(Color(uiColor: .systemBackground))
+                .shadow(color: .black.opacity(0.16), radius: 18, y: 8)
+        }
+        .accessibilityElement(children: .contain)
+    }
+
+    private func tabButton(tag: Int, title: String, systemImage: String) -> some View {
+        let selected = viewModel.selectedTab == tag
+        return Button {
+            guard viewModel.selectedTab != tag else { return }
+            RelocTheme.hapticLight()
+            viewModel.selectedTab = tag
+        } label: {
+            VStack(spacing: 3) {
+                Image(systemName: systemImage)
+                    .font(.system(size: 20, weight: .semibold))
+                    .frame(height: 22)
+                Text(title)
+                    .font(.system(size: 11, weight: selected ? .semibold : .medium))
+                    .lineLimit(2)
+                    .minimumScaleFactor(0.75)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .foregroundStyle(selected ? RelocTheme.accent : Color(uiColor: .secondaryLabel))
+            .frame(maxWidth: .infinity)
+            .frame(minHeight: 50)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(selected ? .isSelected : [])
     }
 }
