@@ -321,7 +321,7 @@
 "pip.finish.stopped.message" = "Location session stopped";
 
 /* Errors */
-"error.mfi_unavailable" = "Bundled accessory authentication component is unavailable. Please reinstall the app.";
+"error.mfi_unavailable" = "No accessory credentials yet. Open Settings and import your certificate and private key.";
 "error.virtual.no_framework" = "Unable to load CoreAccessories on this iOS version.";
 "error.virtual.no_client" = "No compatible ACCTransportClient found on this iOS version.";
 "error.virtual.incompatible_abi" = "Incompatible virtual accessory interface: %@";
@@ -446,3 +446,52 @@
 "intent.start_coord.title" = "Start Location at Coordinates";
 "intent.start_coord.desc" = "Inject virtual GPS at custom latitude and longitude (supports WGS-84 and GCJ-02), ideal for Shortcuts and NFC automations.";
 "Locate at (${latitude}, ${longitude})" = "Locate at (${latitude}, ${longitude})";
+
+/* Accessory credentials */
+"mfi.section" = "Accessory Credentials";
+"mfi.source.label" = "Active source";
+"mfi.source.imported" = "Imported on this device";
+"mfi.source.bundled" = "Bundled with this build";
+"mfi.source.none" = "Not imported";
+"mfi.subject" = "Subject";
+"mfi.serial" = "Serial";
+"mfi.validity" = "Validity (UTC)";
+"mfi.validity.range" = "%1$@ – %2$@";
+"mfi.validity.expired" = "Expired";
+"mfi.validity.not_yet" = "Not yet valid";
+"mfi.subject.unknown" = "Unknown subject";
+"mfi.none.body" = "Public builds do not include accessory credentials. Import your PKCS#7 certificate and unencrypted P-256 private key. They stay in this device's Keychain and are used before any bundled credentials.";
+"mfi.imported.body" = "These credentials stay in this device's Keychain and are never exported. Removing them falls back to bundled credentials when this build includes them.";
+"mfi.bundled.body" = "This build includes bundled credentials. Importing your own replaces them until you remove the import.";
+"mfi.unusable.body" = "Saved credentials could not be used. Import the certificate and key again, or remove them to fall back to a bundled copy.";
+"mfi.action.certificate" = "Choose Certificate";
+"mfi.action.key" = "Choose Private Key";
+"mfi.action.bundle" = "Import Zip or PEM";
+"mfi.action.paste" = "Paste PEM";
+"mfi.action.remove" = "Remove Imported Credentials";
+"mfi.action.clear_pending" = "Clear Selection";
+"mfi.pending.certificate" = "Certificate selected. Now choose the matching private key.";
+"mfi.pending.key" = "Private key selected. Now choose the matching certificate.";
+"mfi.paste.title" = "Paste PEM";
+"mfi.paste.help" = "Paste an unencrypted PKCS#8 or SEC1 private key and a certificate or PKCS#7 container. Nothing on this screen is exported.";
+"mfi.paste.import" = "Import";
+"mfi.import.success" = "Credentials saved on this device.";
+"mfi.remove.title" = "Remove Imported Credentials?";
+"mfi.remove.message" = "The Keychain copy will be deleted. Bundled credentials are used only when this build includes them.";
+"mfi.remove.action" = "Remove";
+"mfi.home.title" = "Import Accessory Credentials";
+"mfi.home.body" = "This install has no certificate or private key. Open Settings and import yours before starting a location.";
+"mfi.home.unusable" = "Saved credentials could not be read. Open Settings and import the certificate and key again.";
+"mfi.home.action" = "Open Settings";
+"mfi.error.empty" = "The file is empty.";
+"mfi.error.too_large" = "That file is too large. The certificate and the key must each be 16 KB or smaller.";
+"mfi.error.unreadable" = "The file could not be read.";
+"mfi.error.not_certificate" = "Could not find a PKCS#7 or X.509 certificate in that file.";
+"mfi.error.no_leaf" = "No non-CA P-256 leaf certificate was found.";
+"mfi.error.multiple" = "The private key matches more than one leaf certificate.";
+"mfi.error.not_p256" = "The private key must be an unencrypted P-256 key in PKCS#8 or SEC1 form.";
+"mfi.error.encrypted" = "Encrypted private keys are not supported. Export an unencrypted PKCS#8 key.";
+"mfi.error.mismatch" = "The private key does not match the certificate's public key.";
+"mfi.error.incomplete" = "Choose both a certificate and the matching private key.";
+"mfi.error.ambiguous" = "That bundle contains more than one certificate or private key.";
+"mfi.error.keychain" = "Could not save the credentials in the Keychain.";

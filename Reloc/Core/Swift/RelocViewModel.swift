@@ -25,6 +25,9 @@ public final class RelocViewModel: ObservableObject {
     private var cancellables = Set<AnyCancellable>()
 
     @Published public var selectedTab: Int = 0
+    @Published public private(set) var mfiAvailability: MFiCredentialAvailability = .empty
+    @Published public private(set) var mfiImportPendingCertificate = false
+    @Published public private(set) var mfiImportPendingPrivateKey = false
 
     @Published public var intervalSeconds: Double {
         didSet { store.intervalSeconds = intervalSeconds }
@@ -265,6 +268,8 @@ public final class RelocViewModel: ObservableObject {
     @Published public var alertMessage: String?
 
     private var mfiSigner: RLMFiSigner?
+    private var pendingMFiCertificate: Data?
+    private var pendingMFiPrivateKey: Data?
     private var session: AccessoryLocationSession?
     private var lastKnownRealLocation: TargetLocation?
     private var lastPersistedRealLocation: TargetLocation?
@@ -397,10 +402,10 @@ public final class RelocViewModel: ObservableObject {
         self.isLocationReducedAccuracy = coreLocation.isReducedAccuracy
         self.isAppInForeground = UIApplication.shared.applicationState != .background
 
-        self.mfiSigner = store.loadBundledMFiSigner()
         self.lastKnownRealLocation = store.loadCachedRealLocation()
         self.lastPersistedRealLocation = self.lastKnownRealLocation
         self.keepAlive.setBackgroundIndicatorEnabled(self.backgroundLocationIndicatorEnabled)
+        self.refreshMFiCredentials()
 
         LocationRefreshPresenter.shared.onGuideClosed = { [weak self] in
             self?.handleRefreshGuideClosed()
@@ -2027,6 +2032,7 @@ public final class RelocViewModel: ObservableObject {
         durationOverrideSeconds: TimeInterval? = nil
     ) {
         guard !snapshot.isRunning else { return }
+        refreshMFiCredentials()
         guard let mfiSigner else {
             alertMessage = L10n.tr("error.mfi_unavailable")
             isRouteSessionActive = false
@@ -3157,6 +3163,129 @@ public final class RelocViewModel: ObservableObject {
 
     public var isMFiSignerReady: Bool {
         mfiSigner != nil
+    }
+
+    public func refreshMFiCredentials() {
+        mfiAvailability = store.activeMFiAvailability()
+        if !snapshot.isRunning {
+            mfiSigner = store.loadPreferredMFiSigner()
+        }
+    }
+
+    public func importMFiFile(from url: URL) {
+        let accessed = url.startAccessingSecurityScopedResource()
+        defer {
+            if accessed { url.stopAccessingSecurityScopedResource() }
+            let temporary = FileManager.default.temporaryDirectory.standardizedFileURL.path
+            if url.standardizedFileURL.path.hasPrefix(temporary) {
+                try? FileManager.default.removeItem(at: url)
+            }
+        }
+        let attributes = try? FileManager.default.attributesOfItem(atPath: url.path)
+        let byteCount = (attributes?[.size] as? NSNumber)?.intValue
+        if let byteCount, byteCount > MFiCredentialLogic.maxArchiveBytes {
+            alertMessage = L10n.tr("mfi.error.too_large")
+            return
+        }
+        guard let data = try? Data(contentsOf: url) else {
+            alertMessage = L10n.tr("mfi.error.unreadable")
+            return
+        }
+        acceptMFiImport(data, filename: url.lastPathComponent)
+    }
+
+    public func importMFiPastedText(_ text: String) {
+        acceptMFiImport(Data(text.utf8), filename: "pasted.pem")
+    }
+
+    public func clearPendingMFiImport() {
+        pendingMFiCertificate = nil
+        pendingMFiPrivateKey = nil
+        mfiImportPendingCertificate = false
+        mfiImportPendingPrivateKey = false
+    }
+
+    public func removeImportedMFiCredentials() {
+        MFiImportedCredentialStore.delete()
+        clearPendingMFiImport()
+        refreshMFiCredentials()
+    }
+
+    private func acceptMFiImport(_ data: Data, filename: String) {
+        do {
+            let parts = try MFiCredentialLogic.extractParts(from: data, filename: filename)
+            if let certificate = parts.certificateContainer {
+                pendingMFiCertificate = certificate
+                mfiImportPendingCertificate = true
+            }
+            if let privateKey = parts.privateKeyPKCS8 {
+                pendingMFiPrivateKey = privateKey
+                mfiImportPendingPrivateKey = true
+            }
+            guard let certificate = pendingMFiCertificate, let privateKey = pendingMFiPrivateKey else {
+                alertMessage = L10n.tr(parts.privateKeyPKCS8 == nil ? "mfi.pending.certificate" : "mfi.pending.key")
+                return
+            }
+            try commitImportedMFi(certificate: certificate, privateKey: privateKey)
+        } catch let error as MFiCredentialValidationError {
+            alertMessage = mfiValidationMessage(error)
+        } catch {
+            alertMessage = L10n.tr("mfi.error.unreadable")
+        }
+    }
+
+    private func commitImportedMFi(certificate: Data, privateKey: Data) throws {
+        let validated = try MFiCredentialLogic.validate(
+            certificateContainer: certificate,
+            privateKey: privateKey
+        )
+        guard (try? RLMFiSigner(
+            certificateData: validated.certificateContainer,
+            privateKeyData: validated.privateKeyPKCS8
+        )) != nil else {
+            alertMessage = L10n.tr("mfi.error.mismatch")
+            return
+        }
+        do {
+            try MFiImportedCredentialStore.save(
+                certificate: validated.certificateContainer,
+                privateKey: validated.privateKeyPKCS8
+            )
+        } catch {
+            alertMessage = L10n.tr("mfi.error.keychain")
+            return
+        }
+        clearPendingMFiImport()
+        refreshMFiCredentials()
+        RelocTheme.hapticSuccess()
+        alertMessage = L10n.tr("mfi.import.success")
+    }
+
+    private func mfiValidationMessage(_ error: MFiCredentialValidationError) -> String {
+        switch error {
+        case .empty:
+            return L10n.tr("mfi.error.empty")
+        case .tooLarge:
+            return L10n.tr("mfi.error.too_large")
+        case .unreadable:
+            return L10n.tr("mfi.error.unreadable")
+        case .notCertificate:
+            return L10n.tr("mfi.error.not_certificate")
+        case .noLeaf:
+            return L10n.tr("mfi.error.no_leaf")
+        case .multipleMatchingLeaves:
+            return L10n.tr("mfi.error.multiple")
+        case .notP256PrivateKey:
+            return L10n.tr("mfi.error.not_p256")
+        case .encryptedPrivateKey:
+            return L10n.tr("mfi.error.encrypted")
+        case .keyMismatch:
+            return L10n.tr("mfi.error.mismatch")
+        case .incomplete:
+            return L10n.tr("mfi.error.incomplete")
+        case .ambiguous:
+            return L10n.tr("mfi.error.ambiguous")
+        }
     }
 
     /// Tears down an active session cleanly without launching real-GPS recovery so a Shortcut

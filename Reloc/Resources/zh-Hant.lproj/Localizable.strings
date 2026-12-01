@@ -321,7 +321,7 @@
 "pip.finish.stopped.message" = "定位工作階段已停止";
 
 /* 錯誤訊息 */
-"error.mfi_unavailable" = "內建配件驗證元件無法使用，請重新安裝應用程式。";
+"error.mfi_unavailable" = "還沒有配件認證憑據。請打開「設定」，匯入你的憑證和私鑰。";
 "error.virtual.no_framework" = "此 iOS 版本無法載入虛擬外設介面 CoreAccessories。";
 "error.virtual.no_client" = "此 iOS 版本沒有相容的 ACCTransportClient。";
 "error.virtual.incompatible_abi" = "虛擬外設介面不相容：%@";
@@ -446,3 +446,52 @@
 "intent.start_coord.title" = "指定座標定位";
 "intent.start_coord.desc" = "依自訂經緯度（支援 WGS-84 與 GCJ-02）啟動虛擬外設定位，適合自動化與 NFC 連動。";
 "Locate at (${latitude}, ${longitude})" = "定位至座標 (${latitude}, ${longitude})";
+
+/* 配件認證憑據 */
+"mfi.section" = "配件認證憑據";
+"mfi.source.label" = "目前來源";
+"mfi.source.imported" = "本機匯入";
+"mfi.source.bundled" = "隨建置附帶";
+"mfi.source.none" = "尚未匯入";
+"mfi.subject" = "主體";
+"mfi.serial" = "序號";
+"mfi.validity" = "有效期（UTC）";
+"mfi.validity.range" = "%1$@ – %2$@";
+"mfi.validity.expired" = "已過期";
+"mfi.validity.not_yet" = "尚未生效";
+"mfi.subject.unknown" = "未知主體";
+"mfi.none.body" = "公開版本不含配件認證憑據。請匯入 PKCS#7 憑證和未加密的 P-256 私鑰。憑據只保存在本機鑰匙圈，並優先於隨建置附帶的憑據。";
+"mfi.imported.body" = "憑據只保存在本機鑰匙圈，應用程式不會匯出。移除後，若此建置附帶憑據，會自動改回使用附帶憑據。";
+"mfi.bundled.body" = "目前使用的是隨建置附帶的憑據。匯入你自己的憑證和私鑰後，會優先使用匯入的憑據，直到你移除它們。";
+"mfi.unusable.body" = "已儲存的憑據無法使用。請重新匯入憑證和私鑰，或移除它們以改用附帶憑據。";
+"mfi.action.certificate" = "選擇憑證";
+"mfi.action.key" = "選擇私鑰";
+"mfi.action.bundle" = "匯入 Zip 或 PEM";
+"mfi.action.paste" = "貼上 PEM";
+"mfi.action.remove" = "移除已匯入的憑據";
+"mfi.action.clear_pending" = "清除已選檔案";
+"mfi.pending.certificate" = "已選擇憑證。請再選擇與之相符的私鑰。";
+"mfi.pending.key" = "已選擇私鑰。請再選擇與之相符的憑證。";
+"mfi.paste.title" = "貼上 PEM";
+"mfi.paste.help" = "貼上未加密的 PKCS#8 或 SEC1 私鑰，以及憑證或 PKCS#7。此頁面不會匯出任何內容。";
+"mfi.paste.import" = "匯入";
+"mfi.import.success" = "憑據已儲存在本機。";
+"mfi.remove.title" = "移除已匯入的憑據？";
+"mfi.remove.message" = "鑰匙圈中的複本將被刪除。只有此建置附帶憑證時，才會改用附帶憑據。";
+"mfi.remove.action" = "移除";
+"mfi.home.title" = "請匯入配件認證憑據";
+"mfi.home.body" = "此安裝沒有憑證和私鑰。開始定位前，請打開「設定」並匯入你自己的憑證和私鑰。";
+"mfi.home.unusable" = "已儲存的憑據無法讀取。請打開「設定」重新匯入憑證和私鑰。";
+"mfi.home.action" = "前往設定";
+"mfi.error.empty" = "檔案是空的。";
+"mfi.error.too_large" = "檔案過大。憑證和私鑰各自不能超過 16 KB。";
+"mfi.error.unreadable" = "無法讀取該檔案。";
+"mfi.error.not_certificate" = "在該檔案中找不到 PKCS#7 或 X.509 憑證。";
+"mfi.error.no_leaf" = "沒有找到非 CA 的 P-256 葉子憑證。";
+"mfi.error.multiple" = "私鑰符合了多張葉子憑證。";
+"mfi.error.not_p256" = "私鑰必須是未加密的 P-256 金鑰（PKCS#8 或 SEC1）。";
+"mfi.error.encrypted" = "不支援加密的私鑰。請匯出未加密的 PKCS#8 金鑰。";
+"mfi.error.mismatch" = "私鑰與憑證中的公鑰不相符。";
+"mfi.error.incomplete" = "請同時提供憑證和與之相符的私鑰。";
+"mfi.error.ambiguous" = "該封裝檔裡包含多份憑證或私鑰。";
+"mfi.error.keychain" = "無法把憑據儲存到鑰匙圈。";

@@ -611,19 +611,55 @@ public final class CredentialStore {
         }
     }
 
-    // MARK: - Internal Bundled MFi Signer
+    // MARK: - MFi credentials
+    //
+    // Loading order is imported Keychain material, then files bundled in the app, then none.
+    // A public build ships with an empty MFi resource folder, so the usual result is "none"
+    // until the user imports a certificate and key.
 
-    public func loadBundledMFiSigner() -> RLMFiSigner? {
+    public func bundledMFiData() -> (certificate: Data, privateKey: Data)? {
         let bundle = Bundle.main
         guard let certURL = bundle.url(forResource: "certificate", withExtension: "p7b", subdirectory: "MFi")
                 ?? bundle.url(forResource: "certificate", withExtension: "p7b"),
               let keyURL = bundle.url(forResource: "identity", withExtension: "pk8", subdirectory: "MFi")
                 ?? bundle.url(forResource: "identity", withExtension: "pk8"),
               let certData = try? Data(contentsOf: certURL),
-              let keyData = try? Data(contentsOf: keyURL) else {
+              let keyData = try? Data(contentsOf: keyURL),
+              !certData.isEmpty,
+              !keyData.isEmpty else {
             return nil
         }
-        return try? RLMFiSigner(certificateData: certData, privateKeyData: keyData)
+        return (certData, keyData)
+    }
+
+    public func activeMFiAvailability() -> MFiCredentialAvailability {
+        let imported = MFiImportedCredentialStore.load()
+        let bundled = bundledMFiData()
+        return MFiCredentialLogic.resolveAvailability(
+            importedCertificate: imported?.certificate,
+            importedPrivateKey: imported?.privateKey,
+            bundledCertificate: bundled?.certificate,
+            bundledPrivateKey: bundled?.privateKey
+        )
+    }
+
+    public func loadBundledMFiSigner() -> RLMFiSigner? {
+        guard let bundled = bundledMFiData() else { return nil }
+        return try? RLMFiSigner(certificateData: bundled.certificate, privateKeyData: bundled.privateKey)
+    }
+
+    public func loadPreferredMFiSigner() -> RLMFiSigner? {
+        let imported = MFiImportedCredentialStore.load()
+        let bundled = bundledMFiData()
+        guard let material = MFiCredentialLogic.preferredMaterial(
+            importedCertificate: imported?.certificate,
+            importedPrivateKey: imported?.privateKey,
+            bundledCertificate: bundled?.certificate,
+            bundledPrivateKey: bundled?.privateKey
+        ) else {
+            return nil
+        }
+        return try? RLMFiSigner(certificateData: material.certificate, privateKeyData: material.privateKey)
     }
 }
 
