@@ -241,13 +241,13 @@
 "backup.action.import_any" = "バックアップを読み込む（JSON）";
 "backup.export.summary" = "場所 %d 件";
 "backup.import.subtitle" = "Reloc の JSON バックアップのみ";
-"backup.import.success" = "読み込み完了：場所 %d件、ルート %d件を追加しました。";
-"backup.import.success_with_updates" = "読み込み完了：場所 %d件、ルート %d件を追加（%d件を更新）しました。";
+"backup.import.success" = "読み込み完了：場所を %d 件追加しました。";
+"backup.import.success_with_updates" = "読み込み完了：場所を %d 件追加しました（%d 件を更新）。";
 "backup.error.unreadable" = "選択したバックアップファイルを読み込めませんでした。";
 "backup.error.too_large" = "バックアップファイルのサイズが上限（20 MB）を超えています。";
 "backup.error.invalid_format" = "無効なJSONバックアップ形式です：%@";
-"backup.error.empty" = "このバックアップファイルに有効な場所またはルートが含まれていません。";
-"backup.error.nothing_to_export" = "書き出せる保存済みの場所またはルートがありません。";
+"backup.error.empty" = "このバックアップに有効な場所がありません。";
+"backup.error.nothing_to_export" = "書き出せる保存済みの場所がありません。";
 
 /* Starter Favorites */
 "favorite.tokyo_station.name" = "東京駅";
@@ -340,12 +340,12 @@
 "intent.prompt.choose_favorite" = "どの保存済みの場所に設定しますか？";
 
 "intent.start_favorite.title" = "仮想位置情報を開始";
-"intent.start_favorite.desc" = "保存済みの場所を選んで仮想GPSを開始し、7秒PiPタイマーを起動してiOSの「位置情報サービス」画面へ移動しキャッシュを消去します（prefs: URLも出力します）。";
+"intent.start_favorite.desc" = "保存した場所で仮想GPSを開始します。実位置から15 kmを超える場合のみ、更新ガイドを表示して位置情報サービスを開こうとします。";
 "intent.start_favorite.short" = "位置情報を開始";
 "Locate ${place} and refresh cache" = "${place}に位置を設定してキャッシュを更新";
 
 "intent.stop.title" = "仮想位置情報を停止";
-"intent.stop.desc" = "仮想アクセサリの接続を解除し、7秒の復元PiPタイマーを起動してiOSの「位置情報サービス」画面へ直接移動し、残留キャッシュを消去します。";
+"intent.stop.desc" = "仮想GPSを停止し、実際の位置に戻します。アプリの停止して復元と同じです。";
 "intent.stop.short" = "位置情報を停止";
 "Stop virtual location and refresh cache" = "仮想位置情報を停止してキャッシュを更新";
 
@@ -446,7 +446,7 @@
 "intent.start_route.short" = "ルート開始";
 "Start route ${route}" = "ルート ${route} を開始";
 "intent.start_coord.title" = "座標を指定して位置を開始";
-"intent.start_coord.desc" = "指定した緯度・経度（WGS-84 / GCJ-02 対応）で仮想 GPS を開始します。";
+"intent.start_coord.desc" = "指定した緯度・経度（WGS-84 / GCJ-02）で仮想GPSを開始します。15 kmを超える場合のみ位置情報サービスを開きます。";
 "Locate at (${latitude}, ${longitude})" = "座標 (${latitude}, ${longitude}) に位置を設定";
 
 /* アクセサリ認証情報 */
@@ -519,3 +519,8 @@
 "favorite.city.singapore" = "シンガポール";
 "favorite.city.hong_kong" = "香港";
 "favorite.city.seoul" = "ソウル";
+
+"pip.jump.manual" = "「プライバシーとセキュリティ → 位置情報サービス」を自動で開けませんでした。その画面を自分で開き、機内モードとShadowrocketをオンにしてから位置情報サービスをオフにし、カウント後にオンに戻してください。";
+"map.jump.retry" = "位置情報サービスを開き直す";
+"map.locate.follow" = "実際のGPS位置を中央に表示して追従";
+"map.locate.waiting" = "実際のGPSを取得しています…";

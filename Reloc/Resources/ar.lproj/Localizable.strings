@@ -241,13 +241,13 @@
 "backup.action.import_any" = "استيراد نسخة (JSON)";
 "backup.export.summary" = "%d أماكن";
 "backup.import.subtitle" = "نسخة Reloc بصيغة JSON فقط";
-"backup.import.success" = "اكتمل الاستيراد: أُضيف %d مكان و%d مسار.";
-"backup.import.success_with_updates" = "اكتمل الاستيراد: أُضيف %d مكان و%d مسار (%d محدّث).";
+"backup.import.success" = "اكتمل الاستيراد: أُضيف %d مكان.";
+"backup.import.success_with_updates" = "اكتمل الاستيراد: أُضيف %d مكان (%d محدّث).";
 "backup.error.unreadable" = "تعذّر قراءة ملف النسخة الاحتياطية المحدد.";
 "backup.error.too_large" = "يتجاوز ملف النسخة الاحتياطية حد الحجم البالغ 20 ميجابايت.";
 "backup.error.invalid_format" = "صيغة JSON للنسخة الاحتياطية غير صالحة: %@";
-"backup.error.empty" = "لم يُعثر على أماكن أو مسارات صالحة في ملف النسخة الاحتياطية هذا.";
-"backup.error.nothing_to_export" = "لا توجد أماكن أو مسارات محفوظة للتصدير بعد.";
+"backup.error.empty" = "لم يُعثر على أماكن صالحة في ملف النسخة الاحتياطية.";
+"backup.error.nothing_to_export" = "لا توجد أماكن محفوظة للتصدير.";
 
 /* Starter Favorites */
 "favorite.tokyo_station.name" = "محطة طوكيو";
@@ -340,12 +340,12 @@
 "intent.prompt.choose_favorite" = "أي مكان محفوظ تريد تحديد موقعه؟";
 
 "intent.start_favorite.title" = "بدء الموقع الافتراضي";
-"intent.start_favorite.desc" = "اختر مفضلة، وابدأ GPS الافتراضي، وشغّل مؤقت PiP للتحديث 7 ثوانٍ، وانتقل إلى خدمات موقع iOS لمسح الذاكرة المؤقتة (يُخرج أيضًا prefs: URL).";
+"intent.start_favorite.desc" = "اختر مكانًا محفوظًا وابدأ الموقع الافتراضي. يُعرض دليل التحديث وتُحاول فتح خدمات الموقع فقط إذا تجاوزت المسافة 15 كم.";
 "intent.start_favorite.short" = "بدء الموقع";
 "Locate ${place} and refresh cache" = "تحديد موقع ${place} وتحديث الذاكرة المؤقتة";
 
 "intent.stop.title" = "إيقاف الموقع الافتراضي";
-"intent.stop.desc" = "افصل الإكسسوار الافتراضي، وشغّل مؤقت PiP للاستعادة 7 ثوانٍ، وانتقل مباشرة إلى خدمات موقع iOS لمسح الذاكرة المؤقتة المتبقية.";
+"intent.stop.desc" = "أوقف الموقع الافتراضي واستعد الموقع الحقيقي، كما يفعل زر الإيقاف والاستعادة في التطبيق.";
 "intent.stop.short" = "إيقاف الموقع";
 "Stop virtual location and refresh cache" = "إيقاف الموقع الافتراضي وتحديث الذاكرة المؤقتة";
 
@@ -446,7 +446,7 @@
 "intent.start_route.short" = "بدء المسار";
 "Start route ${route}" = "بدء المسار ${route}";
 "intent.start_coord.title" = "بدء الموقع عند الإحداثيات";
-"intent.start_coord.desc" = "حقن GPS افتراضي عند خط عرض وطول مخصصين (يدعم WGS-84 وGCJ-02)، مثالي لاختصارات وأتمتة NFC.";
+"intent.start_coord.desc" = "ابدأ موقعًا افتراضيًا عند خط عرض وطول (WGS-84 أو GCJ-02). تُفتح خدمات الموقع فقط عندما تتجاوز المسافة 15 كم.";
 "Locate at (${latitude}, ${longitude})" = "تحديد الموقع عند (${latitude}, ${longitude})";
 
 /* بيانات اعتماد الملحق */
@@ -519,3 +519,8 @@
 "favorite.city.singapore" = "سنغافورة";
 "favorite.city.hong_kong" = "هونغ كونغ";
 "favorite.city.seoul" = "سيول";
+
+"pip.jump.manual" = "تعذّر فتح الخصوصية والأمان ← خدمات الموقع تلقائيًا. افتح تلك الصفحة بنفسك، ثم شغّل نمط الطيران وShadowrocket، وأوقف خدمات الموقع، وانتظر العد التنازلي، ثم أعد تشغيلها.";
+"map.jump.retry" = "حاول فتح خدمات الموقع مرة أخرى";
+"map.locate.follow" = "توسيط الموقع الحقيقي ومتابعته";
+"map.locate.waiting" = "جارٍ انتظار موقع GPS الحقيقي…";

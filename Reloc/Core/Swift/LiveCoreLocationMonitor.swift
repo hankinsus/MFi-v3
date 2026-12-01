@@ -137,6 +137,35 @@ public final class LiveCoreLocationMonitor: NSObject, ObservableObject, CLLocati
         }
     }
 
+    /// Gentler updates for the idle map-follow dot. Recovery still uses navigation accuracy.
+    public func startMapFollow() {
+        authorizationStatus = manager.authorizationStatus
+        accuracyAuthorization = manager.accuracyAuthorization
+        if manager.authorizationStatus == .notDetermined {
+            isMonitoring = true
+            manager.requestWhenInUseAuthorization()
+            return
+        }
+        guard !externalFeedActive else { return }
+        guard authorizationStatus == .authorizedAlways || authorizationStatus == .authorizedWhenInUse else { return }
+        manager.desiredAccuracy = kCLLocationAccuracyBest
+        manager.distanceFilter = 10
+        manager.pausesLocationUpdatesAutomatically = true
+        manager.activityType = .other
+        manager.startUpdatingLocation()
+        ownManagerRunning = true
+        isMonitoring = true
+    }
+
+    public func stopMapFollow() {
+        guard !externalFeedActive else { return }
+        stop()
+        manager.desiredAccuracy = kCLLocationAccuracyBestForNavigation
+        manager.distanceFilter = kCLDistanceFilterNone
+        manager.pausesLocationUpdatesAutomatically = false
+        manager.activityType = .otherNavigation
+    }
+
     public func requestOneShot() {
         authorizationStatus = manager.authorizationStatus
         accuracyAuthorization = manager.accuracyAuthorization

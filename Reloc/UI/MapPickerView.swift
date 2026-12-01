@@ -6,11 +6,8 @@ import UniformTypeIdentifiers
 
 struct MapPickerView: View {
     private enum PostPlacesAction {
-        case importGPX
         case importBackup
         case exportBackup
-        case exportRouteGPX(SavedRoute)
-        case exportFavoriteGPX(FavoriteLocation)
     }
 
     @ObservedObject var viewModel: RelocViewModel
@@ -35,8 +32,6 @@ struct MapPickerView: View {
         case places
         case share(SharedFileItem)
         case proxyRules
-        case routeGoal
-        case paceEditor
 
         var id: String {
             switch self {
@@ -44,8 +39,6 @@ struct MapPickerView: View {
             case .places: return "places"
             case .share(let item): return "share-\(item.id.uuidString)"
             case .proxyRules: return "proxyRules"
-            case .routeGoal: return "routeGoal"
-            case .paceEditor: return "paceEditor"
             }
         }
     }
@@ -121,8 +114,12 @@ struct MapPickerView: View {
                     onTapCoordinate: { coord in
                         handleMapTap(coord)
                     },
+                    userCoordinate: viewModel.snapshot.isRunning ? nil : viewModel.displayedUserMapCoordinate,
                     onRegionChange: { region in
-                        visibleMapRegion = region
+                        noteVisibleRegion(region)
+                    },
+                    onUserMovedMap: {
+                        viewModel.userPannedMap()
                     },
                     onFinishFreehandStroke: { coords in
                         RelocTheme.hapticMedium()
@@ -152,8 +149,12 @@ struct MapPickerView: View {
                     onTapCoordinate: { coord in
                         handleMapTap(coord)
                     },
+                    userCoordinate: viewModel.snapshot.isRunning ? nil : viewModel.displayedUserMapCoordinate,
                     onRegionChange: { region in
-                        visibleMapRegion = region
+                        noteVisibleRegion(region)
+                    },
+                    onUserMovedMap: {
+                        viewModel.userPannedMap()
                     },
                     onFinishFreehandStroke: { coords in
                         RelocTheme.hapticMedium()
@@ -202,7 +203,8 @@ struct MapPickerView: View {
             .padding(.top, 8)
         }
         .ignoresSafeArea(.keyboard, edges: .bottom)
-        .toolbarBackground(.hidden, for: .tabBar)
+        .toolbarBackground(.visible, for: .tabBar)
+        .toolbarBackground(Color(uiColor: .systemBackground), for: .tabBar)
         .relocOnChange(of: searchText) { newValue in
             handleSearchTextChange(newValue)
         }
@@ -230,15 +232,6 @@ struct MapPickerView: View {
                     onSelect: { coord in
                         cameraTarget = coord
                     },
-                    onImportGPX: {
-                        pendingPostPlacesAction = .importGPX
-                    },
-                    onExportGPX: { route in
-                        pendingPostPlacesAction = .exportRouteGPX(route)
-                    },
-                    onExportFavoriteGPX: { fav in
-                        pendingPostPlacesAction = .exportFavoriteGPX(fav)
-                    },
                     onExportBackup: {
                         pendingPostPlacesAction = .exportBackup
                     },
@@ -250,14 +243,6 @@ struct MapPickerView: View {
                 ActivityShareSheet(url: item.url)
             case .proxyRules:
                 AntiSnapbackRulesSheet()
-            case .routeGoal:
-                RouteGoalSheet(viewModel: viewModel)
-                    .presentationDetents([.fraction(0.62), .large])
-                    .presentationDragIndicator(.visible)
-            case .paceEditor:
-                RoutePaceSheet(viewModel: viewModel)
-                    .presentationDetents([.fraction(0.56), .large])
-                    .presentationDragIndicator(.visible)
             }
         }
         .background {
@@ -327,29 +312,11 @@ struct MapPickerView: View {
         guard let action = pendingPostPlacesAction else { return }
         pendingPostPlacesAction = nil
         switch action {
-        case .importGPX:
-            presentGPXImporter()
         case .importBackup:
             presentDataImporter()
         case .exportBackup:
             if let url = viewModel.exportBackupArchive() {
                 activeSheet = .share(SharedFileItem(url: url))
-            }
-        case .exportRouteGPX(let route):
-            if let url = viewModel.exportSavedRouteToGPX(route) {
-                activeSheet = .share(SharedFileItem(url: url))
-            }
-        case .exportFavoriteGPX(let fav):
-            if let url = viewModel.exportFavoriteToGPX(fav) {
-                activeSheet = .share(SharedFileItem(url: url))
-            }
-        }
-    }
-
-    private func presentGPXImporter() {
-        RelocDocumentPicker.present(kind: .gpx) { url in
-            if viewModel.importGPXFile(from: url) {
-                RelocTheme.hapticSuccess()
             }
         }
     }
@@ -553,24 +520,6 @@ struct MapPickerView: View {
                         }
                     }
                 }
-                Section(L10n.tr("map.menu.coordinates")) {
-                    Button { activeSheet = .manualCoordinate } label: {
-                        Label(L10n.tr("map.menu.manual_input"), systemImage: "number")
-                    }
-                    Button {
-                        let text = UIPasteboard.general.string ?? ""
-                        Task { await viewModel.startFromSharedLocationText(text) }
-                    } label: {
-                        Label(L10n.tr("map.menu.paste_link"), systemImage: "doc.on.clipboard")
-                    }
-                    Button {
-                        if let url = viewModel.exportCurrentPinToGPX() {
-                            activeSheet = .share(SharedFileItem(url: url))
-                        }
-                    } label: {
-                        Label(L10n.tr("gpx.action.export"), systemImage: "square.and.arrow.up")
-                    }
-                }
             } label: {
                 Image(systemName: "map.fill")
                     .font(.system(size: 16, weight: .semibold))
@@ -585,23 +534,17 @@ struct MapPickerView: View {
             .shadow(color: .black.opacity(0.14), radius: 8, y: 3)
             .accessibilityLabel(L10n.tr("map.menu.source"))
 
-            MapHUDIconButton(systemName: viewModel.snapshot.isRunning ? "scope" : "location.fill") {
+            MapHUDIconButton(systemName: viewModel.isFollowingRealLocation ? "location.fill" : (viewModel.snapshot.isRunning ? "scope" : "location.fill")) {
                 if viewModel.snapshot.isRunning {
                     pendingFlyToRealLocation = false
+                    viewModel.userPannedMap()
                     cameraTarget = viewModel.pendingMapCoordinate ?? viewModel.activeMapCoordinate
-                } else if let real = viewModel.coreLocation.latest,
-                          real.isProducedByAccessory != true,
-                          abs(real.timestamp.timeIntervalSinceNow) < 60.0 {
-                    pendingFlyToRealLocation = false
-                    cameraTarget = viewModel.toMapCoordinate(
-                        CLLocationCoordinate2D(latitude: real.latitude, longitude: real.longitude)
-                    )
                 } else {
-                    pendingFlyToRealLocation = true
-                    viewModel.coreLocation.requestOneShot()
+                    pendingFlyToRealLocation = false
+                    viewModel.beginFollowingRealLocation()
                 }
             }
-            .accessibilityLabel(viewModel.snapshot.isRunning ? L10n.tr("map.locate.virtual") : L10n.tr("map.locate.real"))
+            .accessibilityLabel(viewModel.snapshot.isRunning ? L10n.tr("map.locate.virtual") : L10n.tr("map.locate.follow"))
         }
     }
 
@@ -954,6 +897,12 @@ struct MapPickerView: View {
                             distanceFromRealPill(distMeters)
                         }
                     }
+                    if viewModel.isFollowingRealLocation, viewModel.displayedUserMapCoordinate == nil {
+                        Text(L10n.tr("map.locate.waiting"))
+                            .font(.caption2)
+                            .foregroundStyle(.secondary)
+                            .lineLimit(1)
+                    }
                 }
 
                 Spacer()
@@ -1033,8 +982,10 @@ struct MapPickerView: View {
                     .font(.caption)
                     .foregroundStyle(RelocTheme.crimson)
                     .lineLimit(2)
-            } else if viewModel.isInspectedLocationDistant, let distMeters = viewModel.distanceFromRealLocationMeters {
-                distantLocationWarningBanner(distMeters)
+            }
+
+            if viewModel.locationServicesJumpNeedsManual {
+                manualLocationServicesBanner
             }
 
             HStack(spacing: 10) {
@@ -1077,9 +1028,8 @@ struct MapPickerView: View {
     }
 
     private func distanceFromRealPill(_ meters: Double) -> some View {
-        let distant = meters > 15_000.0
-        return HStack(spacing: 3) {
-            Image(systemName: distant ? "exclamationmark.triangle.fill" : "ruler")
+        HStack(spacing: 3) {
+            Image(systemName: "ruler")
                 .font(.system(size: 8.5, weight: .bold))
             Text(RouteGeometry.formatDistance(meters))
                 .monospacedDigit()
@@ -1087,47 +1037,33 @@ struct MapPickerView: View {
         .font(.caption2.weight(.semibold))
         .lineLimit(1)
         .fixedSize(horizontal: true, vertical: false)
-        .foregroundStyle(distant ? RelocTheme.amber : .secondary)
+        .foregroundStyle(RelocTheme.emerald)
         .padding(.horizontal, 6.5)
         .padding(.vertical, 2)
-        .background((distant ? RelocTheme.amber.opacity(0.16) : Color.secondary.opacity(0.12)), in: Capsule())
+        .background(RelocTheme.emerald.opacity(0.16), in: Capsule())
     }
 
-    private func distantLocationWarningBanner(_ meters: Double) -> some View {
-        HStack(spacing: 8) {
-            Image(systemName: "airplane.circle.fill")
-                .foregroundStyle(RelocTheme.amber)
-            Text(L10n.format("map.distant.warning", RouteGeometry.formatDistance(meters)))
+    private var manualLocationServicesBanner: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(L10n.tr("pip.jump.manual"))
                 .font(.caption2)
                 .foregroundStyle(.primary)
-                .lineLimit(2)
-            Spacer(minLength: 4)
-            VStack(alignment: .trailing, spacing: 6) {
-                Button(L10n.tr("longjump.banner.button")) {
-                    RelocTheme.hapticLight()
-                    viewModel.presentLongJumpChecklist()
-                }
-                .font(.caption2.weight(.bold))
-                .padding(.horizontal, 9)
-                .padding(.vertical, 5)
-                .background(RelocTheme.amber.opacity(0.18), in: Capsule())
-                .foregroundStyle(RelocTheme.amber)
-                .buttonStyle(.plain)
-
-                Button(L10n.tr("map.distant.rules_button")) {
-                    RelocTheme.hapticLight()
-                    activeSheet = .proxyRules
-                }
-                .font(.caption2.weight(.bold))
-                .padding(.horizontal, 9)
-                .padding(.vertical, 5)
-                .background(RelocTheme.amber.opacity(0.18), in: Capsule())
-                .foregroundStyle(RelocTheme.amber)
-                .buttonStyle(.plain)
+                .fixedSize(horizontal: false, vertical: true)
+            Button {
+                RelocTheme.hapticMedium()
+                viewModel.openLocationServicesSettings()
+            } label: {
+                Label(L10n.tr("map.jump.retry"), systemImage: "arrow.up.forward.app")
+                    .font(.caption.weight(.bold))
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 8)
+                    .background(RelocTheme.accent, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                    .foregroundStyle(.white)
             }
+            .buttonStyle(.plain)
         }
-        .padding(9)
-        .background(RelocTheme.amber.opacity(0.11), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .padding(10)
+        .background(RelocTheme.accent.opacity(0.10), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
     }
 
     @ViewBuilder
@@ -1235,20 +1171,6 @@ struct MapPickerView: View {
                             .background(Color.secondary.opacity(0.14), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
                             .foregroundStyle(.primary)
                     }
-                }
-                if viewModel.isDistantFromRealLocation {
-                    Button {
-                        RelocTheme.hapticLight()
-                        viewModel.presentLongJumpChecklist()
-                    } label: {
-                        Text(L10n.tr("longjump.banner.button"))
-                            .font(.caption2.weight(.bold))
-                            .frame(maxWidth: .infinity)
-                            .padding(.vertical, 6)
-                            .background(RelocTheme.amber.opacity(0.18), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
-                            .foregroundStyle(RelocTheme.amber)
-                    }
-                    .buttonStyle(.plain)
                 }
             }
             .padding(10)
@@ -1393,11 +1315,54 @@ struct MapPickerView: View {
         if !searchResults.isEmpty {
             searchResults = []
         }
-        guard !trimmed.isEmpty, parseCoordinateInput(trimmed) == nil else {
+        if sharedTextLooksLikeLink(trimmed) {
+            searchCompleter.clear()
+            if MapLinkParser.parse(trimmed) != nil {
+                applySharedLocationText(trimmed)
+            }
+            return
+        }
+        guard !trimmed.isEmpty, parseCoordinateInput(trimmed) == nil, MapLinkParser.parse(trimmed) == nil else {
             searchCompleter.clear()
             return
         }
         searchCompleter.update(query: trimmed, region: currentSearchRegion)
+    }
+
+    private func noteVisibleRegion(_ region: MKCoordinateRegion) {
+        guard isSearchFocused || hasSearchDropdown else { return }
+        if let current = visibleMapRegion {
+            let moved = abs(current.center.latitude - region.center.latitude) + abs(current.center.longitude - region.center.longitude)
+            let span = abs(current.span.latitudeDelta - region.span.latitudeDelta)
+            if moved < 0.002 && span < 0.002 { return }
+        }
+        visibleMapRegion = region
+    }
+
+    private func sharedTextLooksLikeLink(_ text: String) -> Bool {
+        let lower = text.lowercased()
+        return lower.contains("://") || lower.contains("amap.com") || lower.contains("maps.apple") || lower.contains("google.") || lower.contains("goo.gl")
+    }
+
+    /// A pasted map link or coordinate pair uses the same parser as Shortcuts.
+    /// Text that does not parse is left for place search and never becomes a guessed coordinate.
+    private func applySharedLocationText(_ text: String) {
+        guard MapLinkParser.parse(text) != nil else {
+            searchStatusMessage = L10n.tr("maplink.error.unparsed")
+            return
+        }
+        searchGeneration += 1
+        isSearchFocused = false
+        activeSearch?.cancel()
+        activeSearch = nil
+        activeNominatimSearchTask?.cancel()
+        activeNominatimSearchTask = nil
+        isSearching = false
+        searchStatusMessage = nil
+        searchCompleter.clear()
+        searchResults = []
+        searchText = ""
+        Task { await viewModel.startFromSharedLocationText(text) }
     }
 
     private static func makePlaceSearchResult(from item: MKMapItem, index: Int) -> PlaceSearchResult {
@@ -1528,6 +1493,14 @@ struct MapPickerView: View {
         searchStatusMessage = nil
         searchCompleter.clear()
 
+        if MapLinkParser.parse(trimmed) != nil {
+            applySharedLocationText(trimmed)
+            return
+        }
+        if sharedTextLooksLikeLink(trimmed) {
+            searchStatusMessage = L10n.tr("maplink.error.unparsed")
+            return
+        }
         if let coord = parseCoordinateInput(trimmed) {
             if isRouteMode && !viewModel.isRouteSessionActive {
                 if viewModel.routeCreationMode == .freehand {
@@ -1920,10 +1893,12 @@ private struct InteractiveMKMapView: UIViewRepresentable {
     var freehandHeadCoordinate: CLLocationCoordinate2D? = nil
     var freehandTailCoordinate: CLLocationCoordinate2D? = nil
     var canDragRouteWaypoints: Bool = false
+    var userCoordinate: CLLocationCoordinate2D? = nil
     let mapStyle: MapDisplayStyle
     @Binding var cameraTarget: CLLocationCoordinate2D?
     let onTapCoordinate: (CLLocationCoordinate2D) -> Void
     var onRegionChange: ((MKCoordinateRegion) -> Void)? = nil
+    var onUserMovedMap: (() -> Void)? = nil
     var onFinishFreehandStroke: (([CLLocationCoordinate2D]) -> Void)? = nil
     var onMoveRouteWaypoint: ((Int, CLLocationCoordinate2D) -> Void)? = nil
 
@@ -1931,6 +1906,7 @@ private struct InteractiveMKMapView: UIViewRepresentable {
         Coordinator(
             onTapCoordinate: onTapCoordinate,
             onRegionChange: onRegionChange,
+            onUserMovedMap: onUserMovedMap,
             onFinishFreehandStroke: onFinishFreehandStroke,
             onMoveRouteWaypoint: onMoveRouteWaypoint
         )
@@ -1996,6 +1972,7 @@ private struct InteractiveMKMapView: UIViewRepresentable {
         let mapView = uiView.mapView
         context.coordinator.onTapCoordinate = onTapCoordinate
         context.coordinator.onRegionChange = onRegionChange
+        context.coordinator.onUserMovedMap = onUserMovedMap
         context.coordinator.onFinishFreehandStroke = onFinishFreehandStroke
         context.coordinator.onMoveRouteWaypoint = onMoveRouteWaypoint
         context.coordinator.isSessionRunning = isSessionRunning
@@ -2076,6 +2053,24 @@ private struct InteractiveMKMapView: UIViewRepresentable {
             context.coordinator.pendingAnnotation = nil
         }
 
+        if let user = userCoordinate {
+            if let existing = context.coordinator.userAnnotation {
+                if abs(existing.coordinate.latitude - user.latitude) > 1e-7 ||
+                    abs(existing.coordinate.longitude - user.longitude) > 1e-7 {
+                    existing.coordinate = user
+                }
+            } else {
+                let ann = TaggedAnnotation(kind: .user)
+                ann.coordinate = user
+                ann.title = L10n.tr("map.locate.follow")
+                mapView.addAnnotation(ann)
+                context.coordinator.userAnnotation = ann
+            }
+        } else if let existing = context.coordinator.userAnnotation {
+            mapView.removeAnnotation(existing)
+            context.coordinator.userAnnotation = nil
+        }
+
         context.coordinator.syncRoute(on: mapView, polyline: routePolyline, waypoints: routeWaypoints, isRunning: isSessionRunning)
 
         if let target = cameraTarget {
@@ -2105,7 +2100,7 @@ private struct InteractiveMKMapView: UIViewRepresentable {
     }
 
     final class TaggedAnnotation: MKPointAnnotation {
-        enum Kind { case active, pending }
+        enum Kind { case active, pending, user }
         let kind: Kind
         let isDirectional: Bool
         init(kind: Kind, isDirectional: Bool = false) {
@@ -2133,6 +2128,7 @@ private struct InteractiveMKMapView: UIViewRepresentable {
     final class Coordinator: NSObject, MKMapViewDelegate, UIGestureRecognizerDelegate {
         var onTapCoordinate: (CLLocationCoordinate2D) -> Void
         var onRegionChange: ((MKCoordinateRegion) -> Void)?
+        var onUserMovedMap: (() -> Void)?
         var onFinishFreehandStroke: (([CLLocationCoordinate2D]) -> Void)?
         var onMoveRouteWaypoint: ((Int, CLLocationCoordinate2D) -> Void)?
         weak var doubleTapRecognizer: UITapGestureRecognizer?
@@ -2143,6 +2139,7 @@ private struct InteractiveMKMapView: UIViewRepresentable {
         var canDragRouteWaypoints = false
         var activeAnnotation: TaggedAnnotation?
         var pendingAnnotation: TaggedAnnotation?
+        var userAnnotation: TaggedAnnotation?
         var routeOverlay: MKPolyline?
         var routeWaypointAnnotations: [RoutePinAnnotation] = []
         var lastPolylineSignature = ""
@@ -2160,11 +2157,13 @@ private struct InteractiveMKMapView: UIViewRepresentable {
         init(
             onTapCoordinate: @escaping (CLLocationCoordinate2D) -> Void,
             onRegionChange: ((MKCoordinateRegion) -> Void)?,
+            onUserMovedMap: (() -> Void)?,
             onFinishFreehandStroke: (([CLLocationCoordinate2D]) -> Void)?,
             onMoveRouteWaypoint: ((Int, CLLocationCoordinate2D) -> Void)?
         ) {
             self.onTapCoordinate = onTapCoordinate
             self.onRegionChange = onRegionChange
+            self.onUserMovedMap = onUserMovedMap
             self.onFinishFreehandStroke = onFinishFreehandStroke
             self.onMoveRouteWaypoint = onMoveRouteWaypoint
         }
@@ -2426,6 +2425,16 @@ private struct InteractiveMKMapView: UIViewRepresentable {
             )
         }
 
+        func mapView(_ mapView: MKMapView, regionWillChangeAnimated animated: Bool) {
+            guard let gestureView = mapView.subviews.first else { return }
+            let interacting = gestureView.gestureRecognizers?.contains { recognizer in
+                recognizer.state == .began || recognizer.state == .changed
+            } ?? false
+            if interacting {
+                onUserMovedMap?()
+            }
+        }
+
         func mapView(_ mapView: MKMapView, regionDidChangeAnimated animated: Bool) {
             let region = mapView.region
             DispatchQueue.main.async { [weak self] in
@@ -2470,6 +2479,13 @@ private struct InteractiveMKMapView: UIViewRepresentable {
                 return view
             }
             guard let tagged = annotation as? TaggedAnnotation else { return nil }
+            if tagged.kind == .user {
+                let id = "reloc.user"
+                let view = (mapView.dequeueReusableAnnotationView(withIdentifier: id) as? UserLocationDotView)
+                    ?? UserLocationDotView(annotation: annotation, reuseIdentifier: id)
+                view.annotation = annotation
+                return view
+            }
             if tagged.kind == .active && tagged.isDirectional {
                 let id = "reloc.active.heading"
                 let view = (mapView.dequeueReusableAnnotationView(withIdentifier: id) as? HeadingPuckAnnotationView)
@@ -2515,365 +2531,20 @@ private struct InteractiveMKMapView: UIViewRepresentable {
     }
 }
 
-// MARK: - Route Goal Sheet (Target Distance / Target Laps / Brief Stops)
 
-private struct RouteGoalSheet: View {
-    @ObservedObject var viewModel: RelocViewModel
-    @Environment(\.dismiss) private var dismiss
-
-    private let distancePresets: [Double] = [1.0, 2.0, 3.0, 5.0, 10.0]
-    private let lapPresets: [Int] = [2, 3, 5, 8, 10]
-
-    var body: some View {
-        NavigationStack {
-            Form {
-                Section {
-                    Picker(L10n.tr("route.goal.mode.label"), selection: $viewModel.routeStopGoalKind) {
-                        ForEach(RouteStopGoalKind.allCases) { kind in
-                            Text(kind.title).tag(kind)
-                        }
-                    }
-                    .pickerStyle(.segmented)
-                } header: {
-                    Text(L10n.tr("route.goal.section.header"))
-                } footer: {
-                    Text(L10n.tr("route.goal.section.footer"))
-                }
-
-                if viewModel.routeStopGoalKind == .distance {
-                    Section(L10n.tr("route.goal.distance.header")) {
-                        Stepper(
-                            value: $viewModel.routeTargetDistanceKm,
-                            in: 0.2...100.0,
-                            step: 0.2
-                        ) {
-                            Text(L10n.format("route.goal.distance.value", viewModel.routeTargetDistanceKm))
-                                .monospacedDigit()
-                                .font(.headline)
-                        }
-                        ScrollView(.horizontal, showsIndicators: false) {
-                            HStack(spacing: 8) {
-                                ForEach(distancePresets, id: \.self) { km in
-                                    let selected = abs(viewModel.routeTargetDistanceKm - km) < 0.05
-                                    Button {
-                                        RelocTheme.hapticLight()
-                                        viewModel.routeTargetDistanceKm = km
-                                    } label: {
-                                        Text(String(format: "%.0f km", km))
-                                            .font(.caption.monospacedDigit().weight(.semibold))
-                                            .padding(.horizontal, 12)
-                                            .padding(.vertical, 6)
-                                            .background(selected ? RelocTheme.accent : Color.secondary.opacity(0.14), in: Capsule())
-                                            .foregroundStyle(selected ? .white : .primary)
-                                    }
-                                    .buttonStyle(.plain)
-                                }
-                            }
-                            .padding(.vertical, 2)
-                        }
-                    }
-                } else if viewModel.routeStopGoalKind == .laps {
-                    Section {
-                        Stepper(value: $viewModel.routeTargetLaps, in: 1...100, step: 1) {
-                            Text(L10n.format("route.goal.laps.value", viewModel.routeTargetLaps))
-                                .monospacedDigit()
-                                .font(.headline)
-                        }
-                        ScrollView(.horizontal, showsIndicators: false) {
-                            HStack(spacing: 8) {
-                                ForEach(lapPresets, id: \.self) { laps in
-                                    let selected = viewModel.routeTargetLaps == laps
-                                    Button {
-                                        RelocTheme.hapticLight()
-                                        viewModel.routeTargetLaps = laps
-                                    } label: {
-                                        Text(L10n.format("route.goal.laps.short", laps))
-                                            .font(.caption.monospacedDigit().weight(.semibold))
-                                            .padding(.horizontal, 12)
-                                            .padding(.vertical, 6)
-                                            .background(selected ? RelocTheme.accent : Color.secondary.opacity(0.14), in: Capsule())
-                                            .foregroundStyle(selected ? .white : .primary)
-                                    }
-                                    .buttonStyle(.plain)
-                                }
-                            }
-                            .padding(.vertical, 2)
-                        }
-                    } header: {
-                        Text(L10n.tr("route.goal.laps.header"))
-                    } footer: {
-                        if viewModel.routeLoopMode == .once {
-                            Text(L10n.tr("route.goal.laps.once_hint"))
-                                .foregroundStyle(RelocTheme.amber)
-                        }
-                    }
-                }
-
-                Section {
-                    Toggle(isOn: $viewModel.routeBriefStopsEnabled) {
-                        Label {
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(L10n.tr("route.brief_stops.title"))
-                                Text(L10n.tr("route.brief_stops.subtitle"))
-                                    .font(.caption)
-                                    .foregroundStyle(.secondary)
-                            }
-                        } icon: {
-                            SettingsIconBadge(systemName: "pause.circle.fill", color: RelocTheme.amber)
-                        }
-                    }
-                }
-            }
-            .navigationTitle(L10n.tr("route.goal.title"))
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .confirmationAction) {
-                    Button(L10n.tr("common.ok")) { dismiss() }
-                }
-            }
-        }
-    }
-}
-
-// MARK: - Free Pace & Speed Editor Sheet
-
-private struct RoutePaceSheet: View {
-    @ObservedObject var viewModel: RelocViewModel
-    @Environment(\.dismiss) private var dismiss
-
-    @State private var paceMinutes: Int = 5
-    @State private var paceSeconds: Int = 30
-    @State private var kmhText: String = ""
-    @State private var isSyncingFields = false
-
-    private var usesPace: Bool {
-        viewModel.routePreset.usesPaceControl
+private final class UserLocationDotView: MKAnnotationView {
+    override init(annotation: MKAnnotation?, reuseIdentifier: String?) {
+        super.init(annotation: annotation, reuseIdentifier: reuseIdentifier)
+        frame = CGRect(x: 0, y: 0, width: 22, height: 22)
+        centerOffset = .zero
+        isEnabled = false
+        backgroundColor = UIColor.systemBlue
+        layer.cornerRadius = 11
+        layer.borderWidth = 2.5
+        layer.borderColor = UIColor.white.cgColor
     }
 
-    private var totalPaceSeconds: Int {
-        max(60, min(1800, paceMinutes * 60 + paceSeconds))
-    }
-
-    var body: some View {
-        NavigationStack {
-            Form {
-                Section {
-                    VStack(spacing: 6) {
-                        if usesPace {
-                            Text(RouteGeometry.formatPaceSeconds(totalPaceSeconds))
-                                .font(.system(size: 32, weight: .bold, design: .rounded).monospacedDigit())
-                                .foregroundStyle(RelocTheme.accent)
-                            Text(RouteGeometry.formatSpeedKmh(viewModel.routeSpeedMps))
-                                .font(.subheadline.monospacedDigit())
-                                .foregroundStyle(.secondary)
-                        } else {
-                            Text(RouteGeometry.formatSpeedKmh(viewModel.routeSpeedMps))
-                                .font(.system(size: 32, weight: .bold, design: .rounded).monospacedDigit())
-                                .foregroundStyle(RelocTheme.accent)
-                            Text(String(format: "%.1f m/s", viewModel.routeSpeedMps))
-                                .font(.subheadline.monospacedDigit())
-                                .foregroundStyle(.secondary)
-                        }
-                        if viewModel.plannedRouteDistanceMeters >= 10.0 {
-                            let eta = RouteGeometry.formatETA(
-                                seconds: viewModel.plannedRouteDistanceMeters / max(0.3, viewModel.routeSpeedMps)
-                            )
-                            Text("\(RouteGeometry.formatDistance(viewModel.plannedRouteDistanceMeters)) · \(eta)")
-                                .font(.caption.monospacedDigit())
-                                .foregroundStyle(.secondary)
-                        }
-                    }
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 6)
-                }
-
-                if usesPace {
-                    Section(L10n.tr("route.pace.custom_header")) {
-                        HStack(spacing: 12) {
-                            Stepper(value: $paceMinutes, in: 1...30) {
-                                HStack {
-                                    Text(L10n.tr("route.pace.minutes"))
-                                        .foregroundStyle(.secondary)
-                                    Spacer()
-                                    Text("\(paceMinutes)'")
-                                        .font(.headline.monospacedDigit())
-                                }
-                            }
-                        }
-
-                        HStack(spacing: 12) {
-                            Stepper(value: $paceSeconds, in: 0...59) {
-                                HStack {
-                                    Text(L10n.tr("route.pace.seconds"))
-                                        .foregroundStyle(.secondary)
-                                    Spacer()
-                                    Text(String(format: "%02d\"", paceSeconds))
-                                        .font(.headline.monospacedDigit())
-                                }
-                            }
-                        }
-
-                        HStack(spacing: 8) {
-                            paceNudgeChip(label: "+10s", deltaSeconds: 10)
-                            paceNudgeChip(label: "+5s", deltaSeconds: 5)
-                            paceNudgeChip(label: "-5s", deltaSeconds: -5)
-                            paceNudgeChip(label: "-10s", deltaSeconds: -10)
-                        }
-                        .padding(.vertical, 2)
-                    }
-
-                    Section(L10n.tr("route.pace.presets_header")) {
-                        LazyVGrid(columns: [GridItem(.adaptive(minimum: 78), spacing: 8)], spacing: 8) {
-                            ForEach(viewModel.routePreset.quickPacePresetsSeconds, id: \.self) { sec in
-                                let selected = abs(totalPaceSeconds - sec) <= 1
-                                Button {
-                                    RelocTheme.hapticLight()
-                                    applyPaceSeconds(sec)
-                                } label: {
-                                    Text(RouteGeometry.formatPaceSeconds(sec))
-                                        .font(.caption.monospacedDigit().weight(.semibold))
-                                        .frame(maxWidth: .infinity)
-                                        .padding(.vertical, 7)
-                                        .background(selected ? RelocTheme.accent : Color.secondary.opacity(0.13), in: Capsule())
-                                        .foregroundStyle(selected ? .white : .primary)
-                                }
-                                .buttonStyle(.plain)
-                            }
-                        }
-                        .padding(.vertical, 4)
-                    }
-                }
-
-                Section(L10n.tr("route.pace.kmh_header")) {
-                    HStack(spacing: 10) {
-                        TextField("km/h", text: $kmhText)
-                            .keyboardType(.decimalPad)
-                            .font(.body.monospacedDigit())
-                            .onSubmit { applyKmhInput() }
-                        Text("km/h")
-                            .font(.subheadline)
-                            .foregroundStyle(.secondary)
-                        Button(L10n.tr("common.apply")) {
-                            RelocTheme.hapticLight()
-                            applyKmhInput()
-                        }
-                        .font(.caption.weight(.bold))
-                        .padding(.horizontal, 11)
-                        .padding(.vertical, 6)
-                        .background(RelocTheme.accent, in: Capsule())
-                        .foregroundStyle(.white)
-                        .buttonStyle(.plain)
-                    }
-
-                    if !usesPace {
-                        LazyVGrid(columns: [GridItem(.adaptive(minimum: 74), spacing: 8)], spacing: 8) {
-                            ForEach(viewModel.routePreset.quickSpeedPresetsKmh, id: \.self) { kmh in
-                                let selected = abs(viewModel.routeSpeedMps * 3.6 - kmh) < 0.6
-                                Button {
-                                    RelocTheme.hapticLight()
-                                    applySpeedKmh(kmh)
-                                } label: {
-                                    Text(String(format: "%.0f km/h", kmh))
-                                        .font(.caption.monospacedDigit().weight(.semibold))
-                                        .frame(maxWidth: .infinity)
-                                        .padding(.vertical, 7)
-                                        .background(selected ? RelocTheme.accent : Color.secondary.opacity(0.13), in: Capsule())
-                                        .foregroundStyle(selected ? .white : .primary)
-                                }
-                                .buttonStyle(.plain)
-                            }
-                        }
-                        .padding(.vertical, 4)
-                    }
-                }
-            }
-            .navigationTitle(usesPace ? L10n.tr("route.pace.sheet_title") : L10n.tr("route.speed.sheet_title"))
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .confirmationAction) {
-                    Button(L10n.tr("common.ok")) {
-                        applyKmhInputIfEdited()
-                        dismiss()
-                    }
-                }
-            }
-            .onAppear {
-                syncFromViewModel()
-            }
-            .relocOnChange(of: paceMinutes) { _ in
-                guard !isSyncingFields else { return }
-                commitPaceFields()
-            }
-            .relocOnChange(of: paceSeconds) { _ in
-                guard !isSyncingFields else { return }
-                commitPaceFields()
-            }
-        }
-    }
-
-    private func paceNudgeChip(label: String, deltaSeconds: Int) -> some View {
-        Button {
-            RelocTheme.hapticLight()
-            applyPaceSeconds(totalPaceSeconds + deltaSeconds)
-        } label: {
-            Text(label)
-                .font(.caption.monospacedDigit().weight(.semibold))
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, 6)
-                .background(Color.secondary.opacity(0.13), in: Capsule())
-                .foregroundStyle(.primary)
-        }
-        .buttonStyle(.plain)
-    }
-
-    private func syncFromViewModel() {
-        isSyncingFields = true
-        let sec = max(60, min(1800, Int((1000.0 / max(0.3, viewModel.routeSpeedMps)).rounded())))
-        paceMinutes = sec / 60
-        paceSeconds = sec % 60
-        kmhText = String(format: "%.1f", viewModel.routeSpeedMps * 3.6)
-        isSyncingFields = false
-    }
-
-    private func commitPaceFields() {
-        let clamped = max(60, min(1800, paceMinutes * 60 + paceSeconds))
-        let mps = min(50.0, max(0.3, 1000.0 / Double(clamped)))
-        viewModel.routeSpeedMps = mps
-        isSyncingFields = true
-        kmhText = String(format: "%.1f", mps * 3.6)
-        isSyncingFields = false
-    }
-
-    private func applyPaceSeconds(_ sec: Int) {
-        let clamped = max(60, min(1800, sec))
-        isSyncingFields = true
-        paceMinutes = clamped / 60
-        paceSeconds = clamped % 60
-        let mps = min(50.0, max(0.3, 1000.0 / Double(clamped)))
-        viewModel.routeSpeedMps = mps
-        kmhText = String(format: "%.1f", mps * 3.6)
-        isSyncingFields = false
-    }
-
-    private func applySpeedKmh(_ kmh: Double) {
-        let clamped = min(180.0, max(1.1, kmh))
-        let mps = clamped / 3.6
-        viewModel.routeSpeedMps = mps
-        syncFromViewModel()
-    }
-
-    private func applyKmhInput() {
-        guard let kmh = L10n.parseDouble(kmhText), kmh.isFinite else { return }
-        applySpeedKmh(kmh)
-    }
-
-    private func applyKmhInputIfEdited() {
-        let formattedCurrent = String(format: "%.1f", viewModel.routeSpeedMps * 3.6)
-        guard kmhText.trimmingCharacters(in: .whitespacesAndNewlines) != formattedCurrent,
-              let kmh = L10n.parseDouble(kmhText),
-              kmh.isFinite else { return }
-        applySpeedKmh(kmh)
-    }
+    required init?(coder: NSCoder) { nil }
 }
 
 private enum ManualCoordinateDatum: String, CaseIterable, Identifiable {

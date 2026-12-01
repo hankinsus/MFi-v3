@@ -8,6 +8,13 @@ struct RelocApp: App {
     init() {
         RelocAppShortcuts.updateAppShortcutParameters()
         RelocViewModel.applyLayoutDirection(isRTL: RelocViewModel.shared.appLanguage.isRTL)
+        let appearance = UITabBarAppearance()
+        appearance.configureWithOpaqueBackground()
+        appearance.backgroundColor = .systemBackground
+        appearance.shadowColor = .separator
+        UITabBar.appearance().standardAppearance = appearance
+        UITabBar.appearance().scrollEdgeAppearance = appearance
+        UITabBar.appearance().isTranslucent = false
     }
 
     var body: some Scene {
@@ -55,6 +62,8 @@ struct ContentView: View {
                 }
                 .tag(2)
         }
+        .toolbarBackground(.visible, for: .tabBar)
+        .toolbarBackground(Color(uiColor: .systemBackground), for: .tabBar)
         .onAppear {
             viewModel.processPendingInboxFiles()
         }

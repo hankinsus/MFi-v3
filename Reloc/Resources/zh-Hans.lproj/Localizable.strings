@@ -241,13 +241,13 @@
 "backup.action.import_any" = "导入备份（JSON）";
 "backup.export.summary" = "%d 个收藏";
 "backup.import.subtitle" = "仅支持 Reloc JSON 收藏备份";
-"backup.import.success" = "导入完成：新增 %d 个收藏地点、%d 条路线。";
-"backup.import.success_with_updates" = "导入完成：新增 %d 个收藏地点、%d 条路线（更新 %d 项）。";
+"backup.import.success" = "导入完成：新增 %d 个收藏地点。";
+"backup.import.success_with_updates" = "导入完成：新增 %d 个收藏地点（更新 %d 项）。";
 "backup.error.unreadable" = "无法读取所选备份文件。";
 "backup.error.too_large" = "备份文件体积超过 20 MB 限制。";
 "backup.error.invalid_format" = "备份 JSON 格式无效：%@";
-"backup.error.empty" = "该备份文件中未包含有效的收藏或路线数据。";
-"backup.error.nothing_to_export" = "当前暂无可导出的收藏地点或常用路线。";
+"backup.error.empty" = "该备份文件中未包含有效的收藏地点。";
+"backup.error.nothing_to_export" = "当前暂无可导出的收藏地点。";
 
 /* Starter Favorites */
 "favorite.tokyo_station.name" = "东京站";
@@ -340,12 +340,12 @@
 "intent.prompt.choose_favorite" = "请选择要定位的收藏地点";
 
 "intent.start_favorite.title" = "开始虚拟定位";
-"intent.start_favorite.desc" = "选择收藏地点并启动虚拟定位，同时拉起 7 秒刷新倒计时并跳转系统「定位服务」开关页清除缓存（同时输出 prefs: 链接）。";
+"intent.start_favorite.desc" = "选择收藏地点并启动虚拟定位。仅当目标距真实位置超过 15 公里时，才会显示刷新倒计时并尝试打开系统「定位服务」。";
 "intent.start_favorite.short" = "开始定位";
 "Locate ${place} and refresh cache" = "定位到 ${place} 并刷新缓存";
 
 "intent.stop.title" = "关闭虚拟定位";
-"intent.stop.desc" = "断开虚拟外设定位，拉起 7 秒恢复倒计时浮窗并直接跳转系统「定位服务」页清除残留缓存恢复真实 GPS。";
+"intent.stop.desc" = "停止虚拟定位并恢复本机真实位置，与 App 内的「停止并恢复」相同。";
 "intent.stop.short" = "关闭定位";
 "Stop virtual location and refresh cache" = "关闭虚拟定位并刷新恢复";
 
@@ -446,7 +446,7 @@
 "intent.start_route.short" = "开始轨迹";
 "Start route ${route}" = "启动路线 ${route}";
 "intent.start_coord.title" = "指定坐标定位";
-"intent.start_coord.desc" = "按自定义经纬度（支持 WGS-84 与 GCJ-02）启动虚拟外设定位，适合自动化与 NFC 联动。";
+"intent.start_coord.desc" = "按自定义经纬度（支持 WGS-84 与 GCJ-02）启动虚拟定位。仅当目标距真实位置超过 15 公里时才会尝试打开「定位服务」。";
 "Locate at (${latitude}, ${longitude})" = "定位到坐标 (${latitude}, ${longitude})";
 
 /* 配件认证凭据 */
@@ -519,3 +519,8 @@
 "favorite.city.singapore" = "新加坡";
 "favorite.city.hong_kong" = "香港";
 "favorite.city.seoul" = "首尔";
+
+"pip.jump.manual" = "未能自动打开「隐私与安全 → 定位服务」。请自行进入该页：先打开飞行模式和小火箭，再关闭定位服务，等待倒数后重新打开。";
+"map.jump.retry" = "再次尝试打开定位服务";
+"map.locate.follow" = "定位并跟随本机真实位置";
+"map.locate.waiting" = "正在获取本机真实位置…";

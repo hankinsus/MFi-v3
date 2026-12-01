@@ -193,6 +193,13 @@ struct ProtocolLogsView: View {
                     .disabled(viewModel.events.isEmpty)
                 }
             }
+            .onDisappear {
+                if !viewModel.snapshot.isRunning,
+                   !viewModel.isFollowingRealLocation,
+                   !viewModel.isRestoringRealLocation {
+                    monitor.stopMapFollow()
+                }
+            }
         }
     }
 
@@ -219,9 +226,9 @@ struct ProtocolLogsView: View {
                     Button {
                         RelocTheme.hapticLight()
                         if monitor.isMonitoring {
-                            monitor.stop()
+                            monitor.stopMapFollow()
                         } else {
-                            monitor.requestAndStart()
+                            monitor.startMapFollow()
                         }
                     } label: {
                         Text(monitor.isMonitoring ? L10n.tr("common.stop") : L10n.tr("logs.telemetry.start"))

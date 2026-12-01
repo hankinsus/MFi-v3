@@ -241,13 +241,13 @@
 "backup.action.import_any" = "匯入備份（JSON）";
 "backup.export.summary" = "%d 個收藏";
 "backup.import.subtitle" = "僅支援 Reloc JSON 收藏備份";
-"backup.import.success" = "匯入完成：新增 %d 個收藏地點、%d 條路線。";
-"backup.import.success_with_updates" = "匯入完成：新增 %d 個收藏地點、%d 條路線（更新 %d 項）。";
+"backup.import.success" = "匯入完成：新增 %d 個收藏地點。";
+"backup.import.success_with_updates" = "匯入完成：新增 %d 個收藏地點（更新 %d 項）。";
 "backup.error.unreadable" = "無法讀取所選的備份檔案。";
 "backup.error.too_large" = "備份檔案大小超過 20 MB 上限。";
 "backup.error.invalid_format" = "備份 JSON 格式無效：%@";
-"backup.error.empty" = "此備份檔案中未包含有效的收藏或路線資料。";
-"backup.error.nothing_to_export" = "目前尚無可匯出的收藏地點或常用路線。";
+"backup.error.empty" = "此備份檔案中未包含有效的收藏地點。";
+"backup.error.nothing_to_export" = "目前尚無可匯出的收藏地點。";
 
 /* 預設收藏 */
 "favorite.tokyo_station.name" = "東京車站";
@@ -340,12 +340,12 @@
 "intent.prompt.choose_favorite" = "請選擇要定位的收藏地點";
 
 "intent.start_favorite.title" = "開始虛擬定位";
-"intent.start_favorite.desc" = "選擇收藏地點並啟動虛擬定位，可選顯示重新整理倒數浮窗並跳轉系統「定位服務」頁面清除快取（同時輸出 prefs: 連結）。";
+"intent.start_favorite.desc" = "選擇收藏地點並啟動虛擬定位。只有目標距離真實位置超過 15 公里時，才會顯示倒數並嘗試打開「定位服務」。";
 "intent.start_favorite.short" = "開始定位";
 "Locate ${place} and refresh cache" = "定位至 ${place} 並重新整理快取";
 
 "intent.stop.title" = "關閉虛擬定位";
-"intent.stop.desc" = "中斷虛擬外設定位，可選顯示恢復倒數浮窗並跳轉系統「定位服務」頁清除殘留快取恢復真實 GPS。";
+"intent.stop.desc" = "停止虛擬定位並恢復本機真實位置，與 App 內的「停止並恢復」相同。";
 "intent.stop.short" = "關閉定位";
 "Stop virtual location and refresh cache" = "關閉虛擬定位並重新整理恢復";
 
@@ -446,7 +446,7 @@
 "intent.start_route.short" = "開始軌跡";
 "Start route ${route}" = "啟動路線 ${route}";
 "intent.start_coord.title" = "指定座標定位";
-"intent.start_coord.desc" = "依自訂經緯度（支援 WGS-84 與 GCJ-02）啟動虛擬外設定位，適合自動化與 NFC 連動。";
+"intent.start_coord.desc" = "依自訂經緯度（支援 WGS-84 與 GCJ-02）啟動虛擬定位。只有目標超過 15 公里時才會嘗試打開「定位服務」。";
 "Locate at (${latitude}, ${longitude})" = "定位至座標 (${latitude}, ${longitude})";
 
 /* 配件認證憑據 */
@@ -519,3 +519,8 @@
 "favorite.city.singapore" = "新加坡";
 "favorite.city.hong_kong" = "香港";
 "favorite.city.seoul" = "首爾";
+
+"pip.jump.manual" = "無法自動打開「隱私權與安全性 → 定位服務」。請自行進入該頁：先打開飛航模式與 Shadowrocket，再關閉定位服務，等待倒數後重新打開。";
+"map.jump.retry" = "再次嘗試打開定位服務";
+"map.locate.follow" = "定位並跟隨本機真實位置";
+"map.locate.waiting" = "正在取得本機真實位置…";

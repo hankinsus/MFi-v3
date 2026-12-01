@@ -1,9 +1,6 @@
 import AppIntents
 import CoreLocation
 import Foundation
-import UIKit
-
-private let systemLocationServicesPrefsURL = URL(string: "prefs:root=Privacy&path=LOCATION")!
 
 // MARK: - Shortcut Errors
 
@@ -107,79 +104,8 @@ public struct FavoritePlaceQuery: EntityStringQuery {
     }
 }
 
-// MARK: - Dynamic Entity: Saved Routes
-
-public struct SavedRouteEntity: AppEntity, Identifiable, Sendable {
-    public static var typeDisplayRepresentation: TypeDisplayRepresentation {
-        TypeDisplayRepresentation(name: "intent.entity.route")
-    }
-
-    public static var defaultQuery = SavedRouteQuery()
-
-    public let id: String
-    public let name: String
-    public let subtitle: String
-    public let isFreehand: Bool
-
-    public var displayRepresentation: DisplayRepresentation {
-        DisplayRepresentation(
-            title: "\(name)",
-            subtitle: "\(subtitle)",
-            image: .init(systemName: isFreehand ? "scribble.variable" : "point.filled.topleft.down.curvedto.point.bottomright.up")
-        )
-    }
-
-    public init(route: SavedRoute) {
-        self.id = route.id.uuidString
-        self.name = route.name
-        self.subtitle = "\(route.preset.title) · \(RouteGeometry.formatDistance(route.totalDistanceMeters))"
-        self.isFreehand = route.isFreehand
-    }
-}
-
-public struct SavedRouteQuery: EntityStringQuery {
-    public init() {}
-
-    public func entities(for identifiers: [String]) async throws -> [SavedRouteEntity] {
-        let all = CredentialStore().loadSavedRoutes()
-        var byLowerID: [String: SavedRoute] = [:]
-        for r in all {
-            byLowerID[r.id.uuidString.lowercased()] = r
-        }
-        return identifiers.compactMap { rawID in
-            if let hit = byLowerID[rawID.lowercased()] {
-                return SavedRouteEntity(route: hit)
-            }
-            if let byName = all.first(where: { $0.name == rawID }) {
-                return SavedRouteEntity(route: byName)
-            }
-            return nil
-        }
-    }
-
-    public func entities(matching string: String) async throws -> [SavedRouteEntity] {
-        let trimmed = string.trimmingCharacters(in: .whitespacesAndNewlines)
-        let all = CredentialStore().loadSavedRoutes()
-        guard !trimmed.isEmpty else { return all.map(SavedRouteEntity.init) }
-        return all
-            .filter { $0.name.localizedCaseInsensitiveContains(trimmed) }
-            .map(SavedRouteEntity.init)
-    }
-
-    public func suggestedEntities() async throws -> [SavedRouteEntity] {
-        CredentialStore().loadSavedRoutes().map(SavedRouteEntity.init)
-    }
-}
 
 // MARK: - Shared Shortcut Handoff Helper
-
-@MainActor
-private func waitForForegroundWindow(timeoutSeconds: TimeInterval = 1.5) async {
-    let activeDeadline = Date().addingTimeInterval(timeoutSeconds)
-    while UIApplication.shared.applicationState != .active && Date() < activeDeadline {
-        try? await Task.sleep(nanoseconds: 50_000_000)
-    }
-}
 
 // MARK: - 1. Start Virtual Location (Favorite Place)
 
@@ -213,7 +139,7 @@ public struct StartFavoriteLocationIntent: AppIntent {
     }
 
     @MainActor
-    public func perform() async throws -> some IntentResult & ReturnsValue<URL> & OpensIntent {
+    public func perform() async throws -> some IntentResult {
         let vm = RelocViewModel.shared
         guard vm.isMFiSignerReady else {
             throw RelocIntentError.mfiUnavailable
@@ -227,41 +153,15 @@ public struct StartFavoriteLocationIntent: AppIntent {
         await vm.startFixedLocationFromShortcut(
             wgsLocation: loc,
             name: place.name,
-            subtitle: place.subtitle
+            subtitle: place.subtitle,
+            showDistantGuide: showRefreshGuide,
+            jumpWhenDistant: autoJumpToLocationServices
         )
-        await vm.waitForShortcutAuthReady(timeoutSeconds: 2.5)
 
         if let err = vm.snapshot.lastError, !vm.snapshot.isRunning {
             throw RelocIntentError.sessionFailed(err)
         }
-
-        if showRefreshGuide || autoJumpToLocationServices {
-            await waitForForegroundWindow()
-        }
-
-        if autoJumpToLocationServices {
-            if #available(iOS 18.2, *) {
-                if showRefreshGuide {
-                    vm.launchOneTapLocationRefresh(skipAutoSettingsJump: true)
-                    try? await Task.sleep(nanoseconds: 500_000_000)
-                }
-                return .result(
-                    value: systemLocationServicesPrefsURL,
-                    opensIntent: OpenURLIntent(systemLocationServicesPrefsURL)
-                )
-            }
-            if showRefreshGuide {
-                vm.launchOneTapLocationRefresh(skipAutoSettingsJump: false)
-                try? await Task.sleep(nanoseconds: 550_000_000)
-            } else {
-                vm.openLocationServicesSettings()
-            }
-        } else if showRefreshGuide {
-            vm.launchOneTapLocationRefresh(skipAutoSettingsJump: true)
-            try? await Task.sleep(nanoseconds: 450_000_000)
-        }
-
-        return .result(value: systemLocationServicesPrefsURL)
+        return .result()
     }
 }
 
@@ -343,7 +243,7 @@ public struct StartCoordinateIntent: AppIntent {
     public init() {}
 
     @MainActor
-    public func perform() async throws -> some IntentResult & ReturnsValue<URL> & OpensIntent {
+    public func perform() async throws -> some IntentResult {
         let vm = RelocViewModel.shared
         guard vm.isMFiSignerReady else {
             throw RelocIntentError.mfiUnavailable
@@ -368,41 +268,15 @@ public struct StartCoordinateIntent: AppIntent {
             wgsLocation: loc,
             name: placeName,
             subtitle: nil,
-            resolveAltitude: altitude == nil
+            resolveAltitude: altitude == nil,
+            showDistantGuide: showRefreshGuide,
+            jumpWhenDistant: autoJumpToLocationServices
         )
-        await vm.waitForShortcutAuthReady(timeoutSeconds: 2.5)
 
         if let err = vm.snapshot.lastError, !vm.snapshot.isRunning {
             throw RelocIntentError.sessionFailed(err)
         }
-
-        if showRefreshGuide || autoJumpToLocationServices {
-            await waitForForegroundWindow()
-        }
-
-        if autoJumpToLocationServices {
-            if #available(iOS 18.2, *) {
-                if showRefreshGuide {
-                    vm.launchOneTapLocationRefresh(skipAutoSettingsJump: true)
-                    try? await Task.sleep(nanoseconds: 500_000_000)
-                }
-                return .result(
-                    value: systemLocationServicesPrefsURL,
-                    opensIntent: OpenURLIntent(systemLocationServicesPrefsURL)
-                )
-            }
-            if showRefreshGuide {
-                vm.launchOneTapLocationRefresh(skipAutoSettingsJump: false)
-                try? await Task.sleep(nanoseconds: 550_000_000)
-            } else {
-                vm.openLocationServicesSettings()
-            }
-        } else if showRefreshGuide {
-            vm.launchOneTapLocationRefresh(skipAutoSettingsJump: true)
-            try? await Task.sleep(nanoseconds: 450_000_000)
-        }
-
-        return .result(value: systemLocationServicesPrefsURL)
+        return .result()
     }
 }
 
@@ -429,43 +303,13 @@ public struct StopLocationIntent: AppIntent {
     public init() {}
 
     @MainActor
-    public func perform() async throws -> some IntentResult & ReturnsValue<URL> & OpensIntent {
+    public func perform() async throws -> some IntentResult {
         let vm = RelocViewModel.shared
-        let wasRunning = vm.snapshot.isRunning
-        if wasRunning {
+        if vm.snapshot.isRunning {
             vm.stopAndRestore()
         }
-        guard wasRunning || vm.isRestoringRealLocation || vm.needsRestoreLocationRefresh else {
-            return .result(value: systemLocationServicesPrefsURL)
-        }
-
-        if showRefreshGuide || autoJumpToLocationServices {
-            await waitForForegroundWindow()
-        }
-
-        if autoJumpToLocationServices {
-            if #available(iOS 18.2, *) {
-                if showRefreshGuide {
-                    vm.launchOneTapRestoreRefresh(skipAutoSettingsJump: true)
-                    try? await Task.sleep(nanoseconds: 500_000_000)
-                }
-                return .result(
-                    value: systemLocationServicesPrefsURL,
-                    opensIntent: OpenURLIntent(systemLocationServicesPrefsURL)
-                )
-            }
-            if showRefreshGuide {
-                vm.launchOneTapRestoreRefresh(skipAutoSettingsJump: false)
-                try? await Task.sleep(nanoseconds: 550_000_000)
-            } else {
-                vm.openLocationServicesSettings()
-            }
-        } else if showRefreshGuide {
-            vm.launchOneTapRestoreRefresh(skipAutoSettingsJump: true)
-            try? await Task.sleep(nanoseconds: 450_000_000)
-        }
-
-        return .result(value: systemLocationServicesPrefsURL)
+        _ = (autoJumpToLocationServices, showRefreshGuide)
+        return .result()
     }
 }
 

@@ -241,13 +241,13 @@
 "backup.action.import_any" = "Import Backup (JSON)";
 "backup.export.summary" = "%d places";
 "backup.import.subtitle" = "Reloc JSON backup of saved places";
-"backup.import.success" = "Import complete: added %d places and %d routes.";
-"backup.import.success_with_updates" = "Import complete: added %d places and %d routes (%d updated).";
+"backup.import.success" = "Import complete: added %d places.";
+"backup.import.success_with_updates" = "Import complete: added %d places (%d updated).";
 "backup.error.unreadable" = "Unable to read the selected backup file.";
 "backup.error.too_large" = "Backup file exceeds the 20 MB size limit.";
 "backup.error.invalid_format" = "Invalid backup JSON format: %@";
-"backup.error.empty" = "No valid places or routes found in this backup file.";
-"backup.error.nothing_to_export" = "No saved places or routes available to export yet.";
+"backup.error.empty" = "No valid places found in this backup file.";
+"backup.error.nothing_to_export" = "No saved places available to export yet.";
 
 /* Starter Favorites */
 "favorite.tokyo_station.name" = "Tokyo Station";
@@ -340,12 +340,12 @@
 "intent.prompt.choose_favorite" = "Which saved place would you like to locate?";
 
 "intent.start_favorite.title" = "Start Virtual Location";
-"intent.start_favorite.desc" = "Pick a favorite, start virtual GPS, launch the 7s PiP refresh timer, and jump to iOS Location Services to clear cache (also outputs prefs: URL).";
+"intent.start_favorite.desc" = "Pick a saved place and start virtual GPS. The refresh guide and Location Services open only when that place is more than 15 km from your real position.";
 "intent.start_favorite.short" = "Start Location";
 "Locate ${place} and refresh cache" = "Locate ${place} and refresh cache";
 
 "intent.stop.title" = "Stop Virtual Location";
-"intent.stop.desc" = "Disconnect the virtual accessory, launch the 7s restore PiP timer, and jump straight to iOS Location Services to clear residual cache.";
+"intent.stop.desc" = "Stop virtual GPS and restore the phone's real location, the same as Stop and Restore in the app.";
 "intent.stop.short" = "Stop Location";
 "Stop virtual location and refresh cache" = "Stop virtual location and refresh cache";
 
@@ -446,7 +446,7 @@
 "intent.start_route.short" = "Start Route";
 "Start route ${route}" = "Start route ${route}";
 "intent.start_coord.title" = "Start Location at Coordinates";
-"intent.start_coord.desc" = "Inject virtual GPS at custom latitude and longitude (supports WGS-84 and GCJ-02), ideal for Shortcuts and NFC automations.";
+"intent.start_coord.desc" = "Start virtual GPS at a latitude and longitude (WGS-84 or GCJ-02). Location Services opens only when that point is more than 15 km away.";
 "Locate at (${latitude}, ${longitude})" = "Locate at (${latitude}, ${longitude})";
 
 /* Accessory credentials */
@@ -519,3 +519,8 @@
 "favorite.city.singapore" = "Singapore";
 "favorite.city.hong_kong" = "Hong Kong";
 "favorite.city.seoul" = "Seoul";
+
+"pip.jump.manual" = "Reloc could not open Privacy & Security → Location Services. Open that page yourself, turn Airplane Mode and Shadowrocket on, turn Location Services off, wait for the countdown, then turn it back on.";
+"map.jump.retry" = "Try opening Location Services again";
+"map.locate.follow" = "Center and follow your real GPS position";
+"map.locate.waiting" = "Waiting for a real GPS fix…";
