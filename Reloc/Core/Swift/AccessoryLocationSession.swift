@@ -92,9 +92,14 @@ public final class AccessoryLocationSession {
     private var coreLocationConfirmed = false
     private var microJitterEnabled = false
     private var fastBurstUntil: TimeInterval = 0
-    private var pendingKalmanReset = false
     private var burstMotionPacketsRemaining = 0
     private var pendingReconnectReason: String?
+    /// Sticky for a session whose target started (or was moved) outside the Wi-Fi screening radius.
+    private var longJumpAcquisitionArmed = false
+    private var acquisitionSamplesRemaining = 0
+    private var acquisitionSampleIndex = 0
+    /// Next link reset must not publish a quality-0 void sentence first.
+    private var skipVoidOnReconnect = false
     private var fallbackRealLocation: TargetLocation?
     private var telemetrySynthesizer = NMEATelemetrySynthesizer()
 
@@ -267,19 +272,60 @@ public final class AccessoryLocationSession {
         sock?.nudge()
     }
 
-    /// Wakes the streaming loop immediately on coordinate change, optionally emitting a brief
-    /// void-fix pulse and micro-motion burst to reset `locationd`'s Kalman filter.
-    public func notifyLocationUpdated(resetKalman: Bool = true, burstSeconds: TimeInterval = 10.0) {
+    /// Marks this session so the first samples after `0xFFFA` use the cold-start curve
+    /// (quality 1, rising satellite count, falling HDOP) instead of an instant DGPS fix.
+    public func armLongJumpAcquisition() {
         stateLock.lock()
-        coreLocationConfirmed = false
-        if resetKalman {
-            pendingKalmanReset = true
-            burstMotionPacketsRemaining = max(burstMotionPacketsRemaining, 2)
+        longJumpAcquisitionArmed = true
+        stateLock.unlock()
+    }
+
+    /// Wakes the streaming loop on a coordinate change.
+    ///
+    /// A quality-0 void sentence is intentionally not sent here. Void drops accessory
+    /// authority and `locationd` fuses the phone's real Wi-Fi/cell position before the
+    /// new sample is parsed, which is the failure mode of a long teleport.
+    /// `reestablishLink` resets iAP2 without that void sentence so a jump past the
+    /// screening radius is not chained to the previous accepted fix.
+    public func notifyLocationUpdated(burstSeconds: TimeInterval = 10.0, reestablishLink: Bool = false) {
+        markCoreLocationConfirmed(false)
+        stateLock.lock()
+        burstMotionPacketsRemaining = 0
+        if reestablishLink {
+            longJumpAcquisitionArmed = true
+            skipVoidOnReconnect = true
+            acquisitionSamplesRemaining = NMEAAcquisitionProfile.sampleCount
+            acquisitionSampleIndex = 0
         }
         fastBurstUntil = max(fastBurstUntil, Self.monotonicNow + burstSeconds)
         let sock = activeSocket
         stateLock.unlock()
         sock?.nudge()
+        if reestablishLink {
+            requestLinkReconnect(reason: "long_jump_reestablish")
+        }
+    }
+
+    /// Re-sends a valid fix at the current target after the system snapped back.
+    /// The first response keeps the link up. A later call may reset it, still without a void sentence.
+    public func reassertDistantTarget(reestablish: Bool) {
+        markCoreLocationConfirmed(false)
+        stateLock.lock()
+        if longJumpAcquisitionArmed {
+            acquisitionSamplesRemaining = NMEAAcquisitionProfile.sampleCount
+            acquisitionSampleIndex = 0
+        }
+        fastBurstUntil = max(fastBurstUntil, Self.monotonicNow + 18)
+        if reestablish {
+            skipVoidOnReconnect = true
+            longJumpAcquisitionArmed = true
+        }
+        let sock = activeSocket
+        stateLock.unlock()
+        sock?.nudge()
+        if reestablish {
+            requestLinkReconnect(reason: "long_jump_reassert")
+        }
     }
 
     /// Requests a clean iAP2 link reset & immediate reconnect (e.g. if `0xFFFA` or lock stalls).
@@ -304,12 +350,57 @@ public final class AccessoryLocationSession {
         sleepCondition.unlock()
     }
 
-    private func consumeReconnectReason() -> String? {
+    private struct ReconnectRequest {
+        var reason: String
+        var skipVoid: Bool
+    }
+
+    private func consumeReconnectRequest() -> ReconnectRequest? {
         stateLock.lock()
         defer { stateLock.unlock() }
-        let reason = pendingReconnectReason
+        guard let reason = pendingReconnectReason else { return nil }
         pendingReconnectReason = nil
-        return reason
+        // A long-jump session never publishes quality 0 on the way through a reset.
+        // That sentence is what lets Wi-Fi/cell fusion recapture the real position.
+        let skipVoid = skipVoidOnReconnect || longJumpAcquisitionArmed
+        skipVoidOnReconnect = false
+        return ReconnectRequest(reason: reason, skipVoid: skipVoid)
+    }
+
+    private func consumeAcquisitionProfile(confirmed: Bool) -> NMEAAcquisitionProfile? {
+        stateLock.lock()
+        defer { stateLock.unlock() }
+        guard longJumpAcquisitionArmed, !confirmed else { return nil }
+        if acquisitionSamplesRemaining > 0 {
+            let index = acquisitionSampleIndex
+            acquisitionSamplesRemaining -= 1
+            acquisitionSampleIndex += 1
+            return NMEAAcquisitionProfile.frame(sampleIndex: index)
+        }
+        return NMEAAcquisitionProfile.settled
+    }
+
+    /// One valid autonomous fix at the coordinate currently in `locationBox`.
+    private func sendAnchoredFixBestEffort(on link: IAP2Link, sentenceIDs: Set<UInt16>) {
+        var target = locationBox.get()
+        if target.speedKnots < 1 {
+            target.speedKnots = 0
+        }
+        let profile = NMEAAcquisitionProfile.frame(sampleIndex: 0)
+        let geoid = NMEAGenerator.estimatedGeoidSeparation(
+            latitude: target.latitude,
+            longitude: target.longitude
+        )
+        guard let map = try? NMEAGenerator.locationSentences(
+            for: target,
+            hdop: profile.hdop,
+            fixQuality: profile.fixQuality,
+            satellites: profile.satellites,
+            geoidSeparation: geoid
+        ) else { return }
+        let outgoing = sentenceIDs.sorted().compactMap { map[$0] }
+        guard !outgoing.isEmpty, let message = try? NMEAGenerator.locationMessage(sentences: outgoing) else { return }
+        link.sendBestEffort(message, timeout: 0.2)
     }
 
     private func isFastBurstActive(now: TimeInterval) -> Bool {
@@ -504,9 +595,11 @@ public final class AccessoryLocationSession {
     private func resetCancellation() {
         stateLock.lock()
         cancelled = false
-        pendingKalmanReset = false
         burstMotionPacketsRemaining = 0
         pendingReconnectReason = nil
+        skipVoidOnReconnect = false
+        acquisitionSamplesRemaining = 0
+        acquisitionSampleIndex = 0
         runGeneration &+= 1
         stateLock.unlock()
 
@@ -582,7 +675,6 @@ public final class AccessoryLocationSession {
         activeLink = link
         activeSocket = socket
         coreLocationConfirmed = false
-        pendingKalmanReset = false
         burstMotionPacketsRemaining = 0
         stateLock.unlock()
 
@@ -613,20 +705,29 @@ public final class AccessoryLocationSession {
             var sawLocationStopped = false
 
             while !isCancelled() {
-                if let reconnectReason = consumeReconnectReason() {
+                if let request = consumeReconnectRequest() {
                     if snapshot.authenticated {
                         if !activeSentences.isEmpty {
-                            let voidMap = NMEAGenerator.voidLocationSentences()
-                            let voidOutgoing = activeSentences.sorted().compactMap { voidMap[$0] }
-                            if !voidOutgoing.isEmpty, let voidMsg = try? NMEAGenerator.locationMessage(sentences: voidOutgoing) {
-                                link.sendBestEffort(voidMsg, timeout: 0.2)
+                            if request.skipVoid {
+                                // Last sample on this link is a valid fix at the destination.
+                                // A void sentence would hand fusion back to Wi-Fi/cell.
+                                sendAnchoredFixBestEffort(on: link, sentenceIDs: activeSentences)
+                            } else {
+                                let voidMap = NMEAGenerator.voidLocationSentences()
+                                let voidOutgoing = activeSentences.sorted().compactMap { voidMap[$0] }
+                                if !voidOutgoing.isEmpty, let voidMsg = try? NMEAGenerator.locationMessage(sentences: voidOutgoing) {
+                                    link.sendBestEffort(voidMsg, timeout: 0.2)
+                                }
                             }
                         }
                         link.sendReset()
-                        emitEvent("iap2_link_reset_sent", details: ["reason": reconnectReason])
+                        emitEvent("iap2_link_reset_sent", details: [
+                            "reason": request.reason,
+                            "skipped_void": request.skipVoid ? 1 : 0,
+                        ])
                         Thread.sleep(forTimeInterval: 0.05)
                     }
-                    return .reconnectRequested(reconnectReason, packetCount: snapshot.packetsAcknowledged)
+                    return .reconnectRequested(request.reason, packetCount: snapshot.packetsAcknowledged)
                 }
 
                 let now = Self.monotonicNow
@@ -646,28 +747,21 @@ public final class AccessoryLocationSession {
                 } else if configuration.mode == .send,
                           !activeSentences.isEmpty {
                     let burstActive = isFastBurstActive(now: now)
-                    stateLock.lock()
-                    let hasKalmanReset = pendingKalmanReset
-                    stateLock.unlock()
-                    if hasKalmanReset {
-                        pollSlice = 0.01
+                    let effectiveInterval: TimeInterval
+                    if let joy = joystickDriver {
+                        effectiveInterval = joy.isActivelyMoving() ? min(configuration.intervalSeconds, 0.5) : min(configuration.intervalSeconds, 1.0)
+                    } else if trajectoryDriver != nil {
+                        effectiveInterval = min(configuration.intervalSeconds, 1.0)
                     } else {
-                        let effectiveInterval: TimeInterval
-                        if let joy = joystickDriver {
-                            effectiveInterval = joy.isActivelyMoving() ? min(configuration.intervalSeconds, 0.5) : min(configuration.intervalSeconds, 1.0)
-                        } else if trajectoryDriver != nil {
-                            effectiveInterval = min(configuration.intervalSeconds, 1.0)
-                        } else {
-                            effectiveInterval = configuration.intervalSeconds
-                        }
-                        let nextDue = activeSentences.map { id -> TimeInterval in
-                            let last = lastSent[id] ?? -.infinity
-                            let minReq = minIntervals[id] ?? 0.25
-                            let required = burstActive ? max(0.25, minReq) : max(effectiveInterval, minReq)
-                            return last.isFinite ? (last + required) : now
-                        }.min() ?? (now + 1.0)
-                        pollSlice = min(2.0, max(0.01, nextDue - now))
+                        effectiveInterval = configuration.intervalSeconds
                     }
+                    let nextDue = activeSentences.map { id -> TimeInterval in
+                        let last = lastSent[id] ?? -.infinity
+                        let minReq = minIntervals[id] ?? 0.25
+                        let required = burstActive ? max(0.25, minReq) : max(effectiveInterval, minReq)
+                        return last.isFinite ? (last + required) : now
+                    }.min() ?? (now + 1.0)
+                    pollSlice = min(2.0, max(0.01, nextDue - now))
                 } else {
                     pollSlice = 1.0
                 }
@@ -739,8 +833,11 @@ public final class AccessoryLocationSession {
                         }
                         lastSent.removeAll()
                         stateLock.lock()
-                        pendingKalmanReset = false
                         burstMotionPacketsRemaining = 0
+                        if longJumpAcquisitionArmed {
+                            acquisitionSamplesRemaining = NMEAAcquisitionProfile.sampleCount
+                            acquisitionSampleIndex = 0
+                        }
                         stateLock.unlock()
                         triggerFastBurst(seconds: 15.0)
                         snapshot.activeSentences = activeSentences.sorted()
@@ -773,22 +870,6 @@ public final class AccessoryLocationSession {
                    snapshot.authenticated,
                    !activeSentences.isEmpty,
                    !isCancelled() {
-                    stateLock.lock()
-                    let shouldResetKalman = pendingKalmanReset
-                    pendingKalmanReset = false
-                    stateLock.unlock()
-
-                    if shouldResetKalman {
-                        lastSent.removeAll()
-                        let voidMap = NMEAGenerator.voidLocationSentences()
-                        let voidOutgoing = activeSentences.sorted().compactMap { voidMap[$0] }
-                        if !voidOutgoing.isEmpty, let voidMsg = try? NMEAGenerator.locationMessage(sentences: voidOutgoing) {
-                            try link.send(voidMsg)
-                            emitEvent("kalman_reset_void_sent")
-                            Thread.sleep(forTimeInterval: 0.05)
-                        }
-                    }
-
                     let tickNow = Self.monotonicNow
                     let burstActive = isFastBurstActive(now: tickNow)
                     let effectiveInterval: TimeInterval
@@ -852,10 +933,22 @@ public final class AccessoryLocationSession {
                         }
                         stateLock.unlock()
 
+                        // Long jumps stay on an autonomous fix until CoreLocation accepts them.
+                        // Claiming DGPS (quality 2) with a perfect HDOP on the first sample is a
+                        // weaker story than a receiver that just reached a 3D fix.
+                        let acquisition = consumeAcquisitionProfile(confirmed: confirmed)
+                        if let acquisition {
+                            frame.hdop = acquisition.hdop
+                            frame.satellites = acquisition.satellites
+                            if frame.location.speedKnots < 1.0 {
+                                frame.location.speedKnots = 0
+                            }
+                        }
+
                         let sentenceMap = try NMEAGenerator.locationSentences(
                             for: frame.location,
                             hdop: frame.hdop,
-                            fixQuality: 2,
+                            fixQuality: acquisition?.fixQuality ?? 2,
                             satellites: frame.satellites,
                             geoidSeparation: frame.geoidSeparation
                         )

@@ -42,28 +42,25 @@ public enum NMEAGenerator {
     /// Formats a decimal coordinate into NMEA DDMM.MMMM / DDDMM.MMMM + hemisphere.
     /// Uses integer minute-ten-thousandths to avoid rounding to invalid 60.0000 minutes.
     public static func formatCoordinate(_ value: Double, isLatitude: Bool) throws -> (String, String) {
-        let limit = isLatitude ? 90.0 : 180.0
-        guard value.isFinite, value >= -limit, value <= limit else {
-            throw NMEAGeneratorError.coordinateOutOfRange(value)
+        do {
+            return try NMEASentenceBuilder.formatCoordinate(value, isLatitude: isLatitude)
+        } catch let error as NMEASentenceError {
+            throw Self.mapped(error)
+        } catch {
+            throw NMEAGeneratorError.encodingFailed(String(describing: error))
         }
-        let units = Int((abs(value) * 60.0 * 10000.0).rounded())
-        let degrees = units / 600_000
-        let minuteUnits = units % 600_000
-        let minutes = Double(minuteUnits) / 10000.0
-        let hemisphere = isLatitude ? (value < 0 ? "S" : "N") : (value < 0 ? "W" : "E")
-        let formatted = isLatitude
-            ? String(format: "%02d%07.4f", degrees, minutes)
-            : String(format: "%03d%07.4f", degrees, minutes)
-        return (formatted, hemisphere)
     }
 
     /// Computes XOR NMEA checksum and wraps body as `$<body>*<XX>\r\n`.
     public static func sentence(body: String) -> String {
-        var checksum: UInt8 = 0
-        for byte in body.utf8 {
-            checksum ^= byte
+        NMEASentenceBuilder.wrap(body)
+    }
+
+    private static func mapped(_ error: NMEASentenceError) -> NMEAGeneratorError {
+        switch error {
+        case .coordinateOutOfRange(let value):
+            return .coordinateOutOfRange(value)
         }
-        return String(format: "$%@*%02X\r\n", body, checksum)
     }
 
     private static func utcTimestampStrings(for date: Date) -> (clock: String, ddmmyy: String) {
@@ -124,6 +121,8 @@ public enum NMEAGenerator {
     }
 
     /// Generates NMEA sentences keyed by iAP2 location sentence ID: 1 = GPGGA, 2 = GPRMC.
+    /// iAP2 location only subscribes to the sentences declared at identification (GGA + RMC).
+    /// GSA/GSV/VTG are not advertised: an unknown component parameter makes identification fail.
     public static func locationSentences(
         for location: TargetLocation,
         at date: Date = Date(),
@@ -132,40 +131,25 @@ public enum NMEAGenerator {
         satellites: Int = 12,
         geoidSeparation: Double = 0.0
     ) throws -> [UInt16: String] {
-        let (lat, north) = try formatCoordinate(location.latitude, isLatitude: true)
-        let (lon, east) = try formatCoordinate(location.longitude, isLatitude: false)
-        let (clock, ddmmyy) = utcTimestampStrings(for: date)
-
-        let safeQuality = max(0, min(8, fixQuality))
-        let safeSatellites = max(0, min(12, satellites))
-        let satStr = String(format: "%02d", safeSatellites)
-        let safeHDOP = hdop.isFinite ? max(0.1, hdop) : 0.5
-        let hdopStr = String(format: "%.1f", safeHDOP)
-        let rawAltitude = location.altitude.isFinite ? min(50_000.0, max(-500.0, location.altitude)) : 10.0
-        let safeAltitude = abs(rawAltitude) < 0.05 ? 0.0 : rawAltitude
-        let altitudeStr = String(format: "%.1f", safeAltitude)
-        let rawGeoid = geoidSeparation.isFinite ? min(150.0, max(-150.0, geoidSeparation)) : 0.0
-        let cleanGeoid = abs(rawGeoid) < 0.05 ? 0.0 : rawGeoid
-        let geoidStr = String(format: "%.1f", cleanGeoid)
-        let speedStr = String(format: "%.1f", max(0.0, location.speedKnots.isFinite ? location.speedKnots : 0.0))
-        var courseNorm = location.courseDegrees.isFinite
-            ? ((location.courseDegrees.truncatingRemainder(dividingBy: 360.0)) + 360.0)
-                .truncatingRemainder(dividingBy: 360.0)
-            : 0.0
-        if courseNorm >= 359.95 {
-            courseNorm = 0.0
+        do {
+            let pair = try NMEASentenceBuilder.makeSentences(
+                latitude: location.latitude,
+                longitude: location.longitude,
+                altitude: location.altitude,
+                speedKnots: location.speedKnots,
+                courseDegrees: location.courseDegrees,
+                date: date,
+                hdop: hdop,
+                fixQuality: fixQuality,
+                satellites: satellites,
+                geoidSeparation: geoidSeparation
+            )
+            return [1: pair.gga, 2: pair.rmc]
+        } catch let error as NMEASentenceError {
+            throw Self.mapped(error)
+        } catch {
+            throw NMEAGeneratorError.encodingFailed(String(describing: error))
         }
-        let courseStr = String(format: "%.1f", courseNorm)
-        let rmcStatus = safeQuality == 0 ? "V" : "A"
-        let rmcMode = safeQuality == 0 ? "N" : (safeQuality == 2 ? "D" : "A")
-
-        let gga = sentence(
-            body: "GPGGA,\(clock),\(lat),\(north),\(lon),\(east),\(safeQuality),\(satStr),\(hdopStr),\(altitudeStr),M,\(geoidStr),M,,"
-        )
-        let rmc = sentence(
-            body: "GPRMC,\(clock),\(rmcStatus),\(lat),\(north),\(lon),\(east),\(speedStr),\(courseStr),\(ddmmyy),,,\(rmcMode)"
-        )
-        return [1: gga, 2: rmc]
     }
 
     /// Generates standard NMEA-0183 void/invalid-fix sentences (GGA quality=0, RMC status=V)

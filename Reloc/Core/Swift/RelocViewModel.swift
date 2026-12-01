@@ -14,6 +14,18 @@ public enum InjectionPhase: Equatable, Sendable {
     case activeConfirmed
 }
 
+/// Why the long-jump checklist is on screen. Starting actions wait until the user continues.
+public enum LongJumpPrompt: String, Identifiable, Equatable, Sendable {
+    case startFixed
+    case startRoute
+    case startJoystick
+    case updatePin
+    case browse
+    case rebound
+
+    public var id: String { rawValue }
+}
+
 @MainActor
 public final class RelocViewModel: ObservableObject {
     public static let shared = RelocViewModel()
@@ -258,6 +270,8 @@ public final class RelocViewModel: ObservableObject {
     @Published public var injectionPhase: InjectionPhase = .idle
     @Published public var isAccessoryLocationConfirmed = false
     @Published public var needsLocationServiceRefresh = false
+    /// Non-nil while the long-jump checklist should be presented.
+    @Published public var longJumpPrompt: LongJumpPrompt?
     @Published public var isLocationRefreshGuideActive = false
     @Published public var isRestoringRealLocation = false
     @Published public var needsRestoreLocationRefresh = false
@@ -294,6 +308,8 @@ public final class RelocViewModel: ObservableObject {
     private var locationRefreshSawDisabled = false
     private var locationRefreshRetryCount = 0
     private var consecutiveLockLossCount = 0
+    private var didReassertUnconfirmedScreening = false
+    private var distantSnapbackCount = 0
     private var lastAccessoryVerticalAccuracy: Double?
     private var consecutiveVertAccIncreases = 0
     private var lastAccessoryReportedCoordinate: CLLocationCoordinate2D?
@@ -1564,17 +1580,119 @@ public final class RelocViewModel: ObservableObject {
         reverseGeocode(wgsLocation: targetLocation)
     }
 
+    public func requestStartFixed() {
+        guard canStartSession else { return }
+        if isInspectedLocationDistant {
+            longJumpPrompt = .startFixed
+            return
+        }
+        start(mode: .send)
+    }
+
+    public func requestStartRoute() {
+        guard canStartSession, plannedRoutePoints.count >= 2 else { return }
+        if isInspectedLocationDistant {
+            longJumpPrompt = .startRoute
+            return
+        }
+        startRouteSession()
+    }
+
+    public func requestStartJoystick() {
+        guard canStartSession else { return }
+        if isInspectedLocationDistant {
+            longJumpPrompt = .startJoystick
+            return
+        }
+        startJoystickSession()
+    }
+
+    public func requestApplyPendingUpdate() {
+        guard let pending = pendingLocation else { return }
+        let origin = session?.currentComparisonLocation() ?? targetLocation
+        if LongJumpPlanner.strategy(
+            fromLatitude: origin.latitude,
+            fromLongitude: origin.longitude,
+            toLatitude: pending.latitude,
+            toLongitude: pending.longitude
+        ) == .reestablishSession {
+            longJumpPrompt = .updatePin
+            return
+        }
+        applyPendingLocationUpdate()
+    }
+
+    public func presentLongJumpChecklist() {
+        if longJumpPrompt == nil {
+            longJumpPrompt = .browse
+        }
+    }
+
+    public func confirmLongJumpPrompt() {
+        let prompt = longJumpPrompt
+        longJumpPrompt = nil
+        switch prompt {
+        case .startFixed:
+            start(mode: .send)
+        case .startRoute:
+            startRouteSession()
+        case .startJoystick:
+            startJoystickSession()
+        case .updatePin:
+            applyPendingLocationUpdate()
+        case .rebound:
+            launchOneTapLocationRefresh()
+        case .browse, nil:
+            break
+        }
+    }
+
+    public func dismissLongJumpPrompt() {
+        longJumpPrompt = nil
+    }
+
     public func applyPendingLocationUpdate() {
         guard let pending = pendingLocation else { return }
-        let wasConfirmed = isAccessoryLocationConfirmed
+        let origin = session?.currentComparisonLocation() ?? targetLocation
+        let strategy = LongJumpPlanner.strategy(
+            fromLatitude: origin.latitude,
+            fromLongitude: origin.longitude,
+            toLatitude: pending.latitude,
+            toLongitude: pending.longitude
+        )
+        let distance = LongJumpPlanner.distanceMeters(
+            fromLatitude: origin.latitude,
+            fromLongitude: origin.longitude,
+            toLatitude: pending.latitude,
+            toLongitude: pending.longitude
+        )
+        let implied = LongJumpPlanner.impliedSpeedMps(
+            distanceMeters: distance,
+            intervalSeconds: max(0.2, intervalSeconds)
+        )
+        appendEvent(ProtocolEvent(
+            name: "long_jump_plan",
+            detail: String(
+                format: "{\"event\":\"long_jump_plan\",\"strategy\":\"%@\",\"distance_m\":%.0f,\"implied_mps\":%.0f}",
+                strategy.rawValue,
+                distance.isFinite ? distance : -1,
+                implied.isFinite ? implied : -1
+            )
+        ))
+        let reestablish = strategy == .reestablishSession && snapshot.isRunning
         targetLocation = pending
         pendingLocation = nil
         isAccessoryLocationConfirmed = false
         consecutiveLockLossCount = 0
+        didReassertUnconfirmedScreening = false
+        distantSnapbackCount = 0
         resetDeadReckoningTracker()
         needsLocationServiceRefresh = false
         lastAutoReconnectAt = 0
-        session?.notifyLocationUpdated(resetKalman: wasConfirmed, burstSeconds: 10.0)
+        if reestablish {
+            session?.armLongJumpAcquisition()
+        }
+        session?.notifyLocationUpdated(burstSeconds: reestablish ? 20 : 10, reestablishLink: reestablish)
         recordRecent(name: selectedPlaceName, subtitle: selectedPlaceAddress, location: targetLocation)
         persistRecoveryRecord()
         if snapshot.isRunning {
@@ -2068,6 +2186,9 @@ public final class RelocViewModel: ObservableObject {
 
         isAccessoryLocationConfirmed = false
         consecutiveLockLossCount = 0
+        didReassertUnconfirmedScreening = false
+        distantSnapbackCount = 0
+        longJumpPrompt = nil
         resetDeadReckoningTracker()
         needsLocationServiceRefresh = false
         isLocationRefreshGuideActive = false
@@ -2207,6 +2328,9 @@ public final class RelocViewModel: ObservableObject {
             }
         )
         newSession.setFallbackRealLocation(lastKnownRealLocation)
+        if isInspectedLocationDistant {
+            newSession.armLongJumpAcquisition()
+        }
         self.session = newSession
         snapshot.isRunning = true
         newSession.start(configuration: config, mfiSigner: mfiSigner)
@@ -2231,6 +2355,9 @@ public final class RelocViewModel: ObservableObject {
         snapshot.activeSentences = []
         isAccessoryLocationConfirmed = false
         consecutiveLockLossCount = 0
+        didReassertUnconfirmedScreening = false
+        distantSnapbackCount = 0
+        longJumpPrompt = nil
         resetDeadReckoningTracker()
         needsLocationServiceRefresh = false
         injectionPhase = .idle
@@ -2580,23 +2707,35 @@ public final class RelocViewModel: ObservableObject {
 
     private func evaluateCoreLocationConfirmation(_ telemetry: LiveLocationTelemetry?) {
         if let telemetry, telemetry.isProducedByAccessory == false {
-            let real = TargetLocation(latitude: telemetry.latitude, longitude: telemetry.longitude, altitude: telemetry.altitude)
-            lastKnownRealLocation = real
-            session?.setFallbackRealLocation(real)
-            let shouldPersist: Bool
-            if let prev = lastPersistedRealLocation {
-                shouldPersist = RouteGeometry.distanceMeters(
-                    lat1: prev.latitude,
-                    lon1: prev.longitude,
-                    lat2: real.latitude,
-                    lon2: real.longitude
-                ) > 50.0
-            } else {
-                shouldPersist = true
-            }
-            if shouldPersist {
-                lastPersistedRealLocation = real
-                store.saveCachedRealLocation(real)
+            let anchor = session?.currentComparisonLocation() ?? targetLocation
+            let adopt = LongJumpPlanner.shouldAdoptAsRealLocation(
+                candidateLatitude: telemetry.latitude,
+                candidateLongitude: telemetry.longitude,
+                previousRealLatitude: lastKnownRealLocation?.latitude,
+                previousRealLongitude: lastKnownRealLocation?.longitude,
+                targetLatitude: anchor.latitude,
+                targetLongitude: anchor.longitude,
+                sessionRunning: snapshot.isRunning
+            )
+            if adopt {
+                let real = TargetLocation(latitude: telemetry.latitude, longitude: telemetry.longitude, altitude: telemetry.altitude)
+                lastKnownRealLocation = real
+                session?.setFallbackRealLocation(real)
+                let shouldPersist: Bool
+                if let prev = lastPersistedRealLocation {
+                    shouldPersist = RouteGeometry.distanceMeters(
+                        lat1: prev.latitude,
+                        lon1: prev.longitude,
+                        lat2: real.latitude,
+                        lon2: real.longitude
+                    ) > 50.0
+                } else {
+                    shouldPersist = true
+                }
+                if shouldPersist {
+                    lastPersistedRealLocation = real
+                    store.saveCachedRealLocation(real)
+                }
             }
         }
         // Post-stop recovery check: wait until `locationd` delivers a fresh internal (non-accessory) fix.
@@ -2719,6 +2858,16 @@ public final class RelocViewModel: ObservableObject {
             maxDistanceMeters = 80.0
         }
 
+        let relation = LongJumpPlanner.classifyReportedFix(
+            targetLatitude: expectedLoc.latitude,
+            targetLongitude: expectedLoc.longitude,
+            reportedLatitude: telemetry.latitude,
+            reportedLongitude: telemetry.longitude,
+            realLatitude: lastKnownRealLocation?.latitude,
+            realLongitude: lastKnownRealLocation?.longitude,
+            acceptanceMeters: maxDistanceMeters
+        )
+
         let hasFreshSessionPackets = isAccessoryLocationConfirmed || snapshot.packetsAcknowledged >= 2
         let confirmed = !snapshot.activeSentences.isEmpty
             && hasFreshSessionPackets
@@ -2729,12 +2878,15 @@ public final class RelocViewModel: ObservableObject {
 
         if confirmed {
             consecutiveLockLossCount = 0
+            didReassertUnconfirmedScreening = false
+            distantSnapbackCount = 0
         } else if isAccessoryLocationConfirmed {
             consecutiveLockLossCount += 1
             // Tolerate brief transient lag on tight turns (3 misses while still accessory-sourced;
-            // 2 misses if internal GPS took over; immediate hold if @ClxADL dead-reckoning froze).
+            // 2 misses if internal GPS took over; immediate hold if screening snapped back
+            // or @ClxADL dead-reckoning froze).
             let requiredMisses = (telemetry.isProducedByAccessory == true) ? 3 : 2
-            if !isDeadReckoningFrozen && consecutiveLockLossCount < requiredMisses {
+            if !isDeadReckoningFrozen && relation != .snappedToReal && consecutiveLockLossCount < requiredMisses {
                 return
             }
         }
@@ -2753,6 +2905,9 @@ public final class RelocViewModel: ObservableObject {
                     name: "accessory_location_confirmed",
                     detail: String(format: "{\"event\":\"accessory_location_confirmed\",\"distance_m\":%.1f,\"accuracy_m\":%.1f,\"vert_acc_m\":%.1f,\"alt_m\":%.1f}", distance, telemetry.horizontalAccuracy, telemetry.verticalAccuracy, telemetry.altitude)
                 ))
+                if longJumpPrompt == .rebound {
+                    longJumpPrompt = nil
+                }
                 if isLocationRefreshGuideActive {
                     isLocationRefreshGuideActive = false
                     locationRefreshRetryCount = 0
@@ -2766,21 +2921,62 @@ public final class RelocViewModel: ObservableObject {
                     )
                 }
             } else if wasConfirmed && !isLocationRefreshGuideActive && !snapshot.activeSentences.isEmpty {
-                // Mid-session lock drift or `CLNmeaScreener` dead-reckoning freeze: hold trajectory,
-                // burst valid NMEA, and surface refresh banner immediately if screening blocked updates.
-                let reason = isDeadReckoningFrozen ? "dead_reckoning_screening_block" : "coordinate_drift"
+                // Mid-session lock drift or `CLNmeaScreener` rejection. A snapback to the real
+                // position re-sends a valid fix (no void sentence). The link is reset only on a
+                // repeated snapback, so the first response does not open a gap for Wi-Fi fusion.
+                let snapped = relation == .snappedToReal
+                let distantFreeze = isDeadReckoningFrozen && (snapped || isDistantFromRealLocation)
+                let reason = snapped ? "long_jump_snapback" : (isDeadReckoningFrozen ? "dead_reckoning_screening_block" : "coordinate_drift")
                 appendEvent(ProtocolEvent(
                     name: "accessory_lock_lost",
                     detail: String(format: "{\"event\":\"accessory_lock_lost\",\"reason\":\"%@\",\"distance_m\":%.1f,\"vert_acc_m\":%.1f}", reason, distance, telemetry.verticalAccuracy),
-                    isError: isDeadReckoningFrozen
+                    isError: isDeadReckoningFrozen || snapped
                 ))
-                session?.triggerFastBurst(seconds: 15.0)
-                keepAlive.nudgeLocationSubscription()
-                if isDeadReckoningFrozen {
+                if snapped || distantFreeze {
+                    didReassertUnconfirmedScreening = true
+                    if snapped {
+                        distantSnapbackCount += 1
+                    }
+                    let reestablish = snapped && distantSnapbackCount >= 2 && canTriggerAutoReconnect()
+                    if reestablish {
+                        lastAutoReconnectAt = ProcessInfo.processInfo.systemUptime
+                    }
+                    if snapped || isDistantFromRealLocation {
+                        session?.armLongJumpAcquisition()
+                    }
+                    session?.reassertDistantTarget(reestablish: reestablish)
+                    keepAlive.nudgeLocationSubscription()
                     needsLocationServiceRefresh = true
+                    if snapped && longJumpPrompt == nil {
+                        longJumpPrompt = .rebound
+                    }
+                } else {
+                    session?.triggerFastBurst(seconds: 15.0)
+                    keepAlive.nudgeLocationSubscription()
+                    if isDeadReckoningFrozen {
+                        needsLocationServiceRefresh = true
+                    }
                 }
                 scheduleLockWatchdog()
             }
+            updateInjectionPhase()
+        } else if !confirmed
+                    && relation == .snappedToReal
+                    && !didReassertUnconfirmedScreening
+                    && !isLocationRefreshGuideActive
+                    && isFreshFix
+                    && snapshot.packetsAcknowledged >= 5
+                    && !snapshot.activeSentences.isEmpty {
+            didReassertUnconfirmedScreening = true
+            appendEvent(ProtocolEvent(
+                name: "long_jump_screening",
+                detail: String(format: "{\"event\":\"long_jump_screening\",\"distance_m\":%.1f}", distance),
+                isError: true
+            ))
+            session?.armLongJumpAcquisition()
+            session?.reassertDistantTarget(reestablish: false)
+            keepAlive.nudgeLocationSubscription()
+            needsLocationServiceRefresh = true
             updateInjectionPhase()
         } else if !confirmed && isDeadReckoningFrozen && !needsLocationServiceRefresh && !isLocationRefreshGuideActive {
             needsLocationServiceRefresh = true

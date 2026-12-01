@@ -495,3 +495,19 @@
 "mfi.error.incomplete" = "اختر الشهادة والمفتاح الخاص المطابق معًا.";
 "mfi.error.ambiguous" = "تحتوي الحزمة على أكثر من شهادة أو مفتاح خاص.";
 "mfi.error.keychain" = "تعذّر حفظ بيانات الاعتماد في سلسلة المفاتيح.";
+/* نقل الموقع لمسافة بعيدة */
+"longjump.title" = "نقل الموقع لمسافة بعيدة";
+"longjump.subtitle" = "يقارن iOS إحداثيات ملحق GPS بشبكات Wi-Fi والأبراج القريبة. بعد نحو 15 كم يُرفض التثبيت أو يرتد ما دامت عمليات المسح هذه نشطة. تعديل جمل NMEA لا يتجاوز مسح Wi-Fi المباشر.";
+"longjump.rebound.title" = "عاد الموقع إلى مكانك الحقيقي";
+"longjump.rebound.subtitle" = "عاد تثبيت النظام إلى قرب موقعك الحقيقي. يعيد Reloc إرسال الهدف. أوقف Wi-Fi بالكامل، ثم حدّث خدمات الموقع إذا استمر الارتداد.";
+"longjump.step.wifi" = "الإعدادات ← Wi-Fi: أوقف Wi-Fi تمامًا. مركز التحكم يقطع الاتصال فقط، ويستمر المسح.";
+"longjump.step.airplane" = "الأكثر ثباتًا: شغّل نمط الطيران، ثم تأكد أن Wi-Fi ما زال متوقفًا من الإعدادات ← Wi-Fi.";
+"longjump.step.gnss" = "ابقَ في الداخل بعيدًا عن النوافذ. يمكن لأقمار الجهاز أن تلغي تثبيتًا بعيدًا في الخارج.";
+"longjump.step.refresh" = "إذا ارتد الموقع، استخدم تحديث خدمات الموقع في Reloc واتركها متوقفة حتى ينتهي العد التنازلي.";
+"longjump.step.proxy" = "للبقاء متصلاً، ارفض فقط gs-loc.apple.com و gs-loc-cn.apple.com في الوكيل. لا تحجب ls.apple.com بالكامل.";
+"longjump.action.proceed" = "Wi-Fi متوقف — متابعة";
+"longjump.action.anyway" = "المتابعة على أي حال";
+"longjump.action.refresh" = "Wi-Fi متوقف — تحديث الموقع";
+"longjump.action.got_it" = "حسنًا";
+"longjump.action.rules" = "قواعد الوكيل";
+"longjump.banner.button" = "قائمة التحقق";

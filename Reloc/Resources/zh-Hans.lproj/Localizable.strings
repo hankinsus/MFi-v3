@@ -495,3 +495,19 @@
 "mfi.error.incomplete" = "请同时提供证书和与之匹配的私钥。";
 "mfi.error.ambiguous" = "该打包文件里包含多份证书或私钥。";
 "mfi.error.keychain" = "无法把凭据保存到钥匙串。";
+/* 远距离瞬移 */
+"longjump.title" = "远距离瞬移";
+"longjump.subtitle" = "iOS 会用附近 Wi-Fi 和基站核对外部 GPS。超过约 15 公里时，只要这些扫描还在，定位就会被拒绝或弹回。只改 NMEA 报文无法压过正在进行的 Wi-Fi 扫描。";
+"longjump.rebound.title" = "定位已回弹";
+"longjump.rebound.subtitle" = "系统定位回到了真实位置附近。Reloc 正在重新发送目标坐标。请先在「设置」里彻底关闭 Wi-Fi；如果还是弹回，再刷新定位服务。";
+"longjump.step.wifi" = "打开「设置 → 无线局域网」，把 Wi-Fi 彻底关闭。控制中心只是断开当前网络，手机会继续扫描。";
+"longjump.step.airplane" = "最稳做法：打开飞行模式，然后确认「设置 → 无线局域网」里的 Wi-Fi 仍然是关闭的。";
+"longjump.step.gnss" = "尽量待在室内、远离窗户。户外时手机自己的卫星定位会和外设的远距离坐标冲突。";
+"longjump.step.refresh" = "如果坐标弹回，用 Reloc 的「刷新定位服务」，并在倒计时结束前保持定位服务关闭。";
+"longjump.step.proxy" = "若必须联网，可在代理里只拒绝 gs-loc.apple.com 和 gs-loc-cn.apple.com。不要拦截整个 ls.apple.com。";
+"longjump.action.proceed" = "已关闭 Wi-Fi，继续";
+"longjump.action.anyway" = "仍然继续";
+"longjump.action.refresh" = "已关闭 Wi-Fi，刷新定位";
+"longjump.action.got_it" = "知道了";
+"longjump.action.rules" = "防回弹规则";
+"longjump.banner.button" = "操作清单";
