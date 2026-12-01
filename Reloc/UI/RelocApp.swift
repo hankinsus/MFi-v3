@@ -48,13 +48,11 @@ struct ContentView: View {
                 }
                 .tag(0)
 
-            if viewModel.showDiagnosticsTab {
-                ProtocolLogsView(viewModel: viewModel)
-                    .tabItem {
-                        Label(L10n.tr("tab.logs"), systemImage: "waveform.path.ecg")
-                    }
-                    .tag(1)
-            }
+            ProtocolLogsView(viewModel: viewModel)
+                .tabItem {
+                    Label(L10n.tr("tab.logs"), systemImage: "waveform.path.ecg")
+                }
+                .tag(1)
 
             ConfigurationView(viewModel: viewModel)
                 .tabItem {

@@ -69,8 +69,10 @@ public final class RelocViewModel: ObservableObject {
     @Published public var showDiagnosticsTab: Bool {
         didSet {
             store.showDiagnosticsTab = showDiagnosticsTab
-            if !showDiagnosticsTab, selectedTab == 1 {
-                selectedTab = 0
+            keepAlive.recordsDiagnostics = showDiagnosticsTab
+            session?.setRecordsEvents(showDiagnosticsTab)
+            if !showDiagnosticsTab {
+                events.removeAll()
             }
         }
     }
@@ -451,6 +453,7 @@ public final class RelocViewModel: ObservableObject {
         self.lastPersistedRealLocation = self.lastKnownRealLocation
         self.realStatusFix = self.lastKnownRealLocation
         self.keepAlive.setBackgroundIndicatorEnabled(self.backgroundLocationIndicatorEnabled)
+        self.keepAlive.recordsDiagnostics = self.showDiagnosticsTab
         self.refreshMFiCredentials()
 
         LocationRefreshPresenter.shared.onGuideClosed = { [weak self] in
@@ -485,7 +488,7 @@ public final class RelocViewModel: ObservableObject {
         networkPathMonitor.start(queue: networkPathQueue)
 
         self.keepAlive.onDiagnostic = { [weak self] event, details in
-            guard let self else { return }
+            guard let self, self.showDiagnosticsTab else { return }
             var payload = details
             payload["event"] = event
             let detailText: String
@@ -559,6 +562,7 @@ public final class RelocViewModel: ObservableObject {
     }
 
     private func appendEvent(_ event: ProtocolEvent) {
+        guard showDiagnosticsTab else { return }
         events.append(event)
         if events.count > 500 {
             events.removeFirst(events.count - 500)
@@ -2403,6 +2407,7 @@ public final class RelocViewModel: ObservableObject {
                 }
             }
         )
+        newSession.setRecordsEvents(showDiagnosticsTab)
         newSession.setFallbackRealLocation(lastKnownRealLocation)
         if isInspectedLocationDistant {
             newSession.armLongJumpAcquisition()

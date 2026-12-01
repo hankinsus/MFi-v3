@@ -88,7 +88,9 @@ struct ProtocolLogsView: View {
                         }
                     }
                     Spacer()
-                    Text(L10n.format("logs.events_count", events.count))
+                    Text(viewModel.showDiagnosticsTab
+                         ? L10n.format("logs.events_count", events.count)
+                         : L10n.tr("logs.recording_off.title"))
                         .font(.caption2.monospacedDigit())
                         .foregroundStyle(.secondary)
                 }
@@ -97,7 +99,21 @@ struct ProtocolLogsView: View {
 
                 Divider()
 
-                if events.isEmpty {
+                if !viewModel.showDiagnosticsTab {
+                    VStack(spacing: 12) {
+                        Image(systemName: "waveform.path.ecg.rectangle")
+                            .font(.system(size: 40))
+                            .foregroundStyle(Color.secondary.opacity(0.7))
+                        Text(L10n.tr("logs.recording_off.title"))
+                            .font(.headline)
+                        Text(L10n.tr("logs.recording_off.subtitle"))
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                            .multilineTextAlignment(.center)
+                            .padding(.horizontal, 32)
+                    }
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                } else if events.isEmpty {
                     VStack(spacing: 12) {
                         Image(systemName: "waveform.path.ecg.rectangle")
                             .font(.system(size: 40))

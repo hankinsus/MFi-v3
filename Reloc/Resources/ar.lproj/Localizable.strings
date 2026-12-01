@@ -503,7 +503,7 @@
 "longjump.banner.button" = "قائمة التحقق";
 
 /* Added settings, map link, and starter cities */
-"settings.diagnostics_tab" = "إظهار علامة التشخيص";
+"settings.diagnostics_tab" = "تسجيل سجل البروتوكول";
 "map.locate.virtual" = "الانتقال إلى الموقع الافتراضي";
 "map.locate.real" = "الانتقال إلى موقع GPS الحقيقي";
 "map.menu.paste_link" = "لصق رابط خريطة أو إحداثيات";
@@ -525,3 +525,6 @@
 "map.locate.follow" = "توسيط الموقع الحقيقي ومتابعته";
 "map.locate.waiting" = "جارٍ انتظار موقع GPS الحقيقي…";
 "map.status.real_waiting" = "بانتظار GPS الحقيقي";
+"settings.diagnostics_tab.footer" = "عند الإيقاف لا تُسجَّل أحداث جديدة. يبقى لسان السجلات ظاهرًا.";
+"logs.recording_off.title" = "تسجيل السجل متوقف";
+"logs.recording_off.subtitle" = "لا تُسجَّل أحداث البروتوكول الآن. فعّل تسجيل سجل البروتوكول من الإعدادات لاستئناف التسجيل.";

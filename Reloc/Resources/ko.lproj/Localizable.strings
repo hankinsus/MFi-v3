@@ -503,7 +503,7 @@
 "longjump.banner.button" = "점검 목록";
 
 /* Added settings, map link, and starter cities */
-"settings.diagnostics_tab" = "진단 탭 표시";
+"settings.diagnostics_tab" = "프로토콜 로그 기록";
 "map.locate.virtual" = "가상 위치로 이동";
 "map.locate.real" = "실제 GPS 위치로 이동";
 "map.menu.paste_link" = "지도 링크 또는 좌표 붙여넣기";
@@ -525,3 +525,6 @@
 "map.locate.follow" = "실제 GPS 위치를 가운데 두고 따라가기";
 "map.locate.waiting" = "실제 GPS를 가져오는 중…";
 "map.status.real_waiting" = "실제 GPS 대기 중";
+"settings.diagnostics_tab.footer" = "끄면 새 로그를 기록하지 않습니다. 탭은 그대로 있습니다.";
+"logs.recording_off.title" = "로그 기록이 꺼져 있습니다";
+"logs.recording_off.subtitle" = "프로토콜 이벤트를 기록하지 않습니다. 설정에서 프로토콜 로그 기록을 켜면 다시 저장됩니다.";

@@ -57,7 +57,12 @@ struct ConfigurationView: View {
 
                     Toggle(isOn: $viewModel.showDiagnosticsTab) {
                         Label {
-                            Text(L10n.tr("settings.diagnostics_tab"))
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(L10n.tr("settings.diagnostics_tab"))
+                                Text(L10n.tr("settings.diagnostics_tab.footer"))
+                                    .font(.caption)
+                                    .foregroundStyle(.secondary)
+                            }
                         } icon: {
                             SettingsIconBadge(systemName: "waveform.path.ecg", color: RelocTheme.accent)
                         }

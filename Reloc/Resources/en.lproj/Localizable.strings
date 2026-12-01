@@ -503,7 +503,7 @@
 "longjump.banner.button" = "Checklist";
 
 /* Added settings, map link, and starter cities */
-"settings.diagnostics_tab" = "Show Diagnostics tab";
+"settings.diagnostics_tab" = "Record protocol logs";
 "map.locate.virtual" = "Show the active virtual pin";
 "map.locate.real" = "Show your real GPS position";
 "map.menu.paste_link" = "Paste map link or coordinates";
@@ -525,3 +525,6 @@
 "map.locate.follow" = "Center and follow your real GPS position";
 "map.locate.waiting" = "Waiting for a real GPS fix…";
 "map.status.real_waiting" = "Waiting for real GPS";
+"settings.diagnostics_tab.footer" = "Off stops new log events. The Logs tab stays in the bar.";
+"logs.recording_off.title" = "Logging is off";
+"logs.recording_off.subtitle" = "Protocol events are not being recorded. Turn Record protocol logs on in Settings to capture them again.";

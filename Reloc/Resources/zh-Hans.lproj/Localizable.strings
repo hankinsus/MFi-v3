@@ -503,7 +503,7 @@
 "longjump.banner.button" = "操作清单";
 
 /* Added settings, map link, and starter cities */
-"settings.diagnostics_tab" = "显示「实测与日志」";
+"settings.diagnostics_tab" = "记录协议日志";
 "map.locate.virtual" = "飞到当前虚拟定位";
 "map.locate.real" = "飞到本机真实 GPS";
 "map.menu.paste_link" = "粘贴地图链接或坐标";
@@ -525,3 +525,6 @@
 "map.locate.follow" = "定位并跟随本机真实位置";
 "map.locate.waiting" = "正在获取本机真实位置…";
 "map.status.real_waiting" = "正在获取真实位置";
+"settings.diagnostics_tab.footer" = "关闭后不再记录新的协议事件。三个分页都会保留。";
+"logs.recording_off.title" = "日志记录已关闭";
+"logs.recording_off.subtitle" = "当前没有记录协议事件。在设置里打开「记录协议日志」后才会继续写入。";
