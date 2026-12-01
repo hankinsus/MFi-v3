@@ -66,6 +66,14 @@ public final class RelocViewModel: ObservableObject {
             keepAlive.setBackgroundIndicatorEnabled(backgroundLocationIndicatorEnabled)
         }
     }
+    @Published public var showDiagnosticsTab: Bool {
+        didSet {
+            store.showDiagnosticsTab = showDiagnosticsTab
+            if !showDiagnosticsTab, selectedTab == 1 {
+                selectedTab = 0
+            }
+        }
+    }
     @Published public var appearanceMode: AppAppearanceMode {
         didSet { store.appearanceMode = appearanceMode }
     }
@@ -397,6 +405,7 @@ public final class RelocViewModel: ObservableObject {
         self.gcj02CorrectionEnabled = store.gcj02CorrectionEnabled
         self.microJitterEnabled = store.microJitterEnabled
         self.backgroundLocationIndicatorEnabled = store.backgroundLocationIndicatorEnabled
+        self.showDiagnosticsTab = store.showDiagnosticsTab
         self.appearanceMode = store.appearanceMode
         self.appLanguage = store.appLanguage
         self.mapStyle = store.mapStyle
@@ -3612,46 +3621,46 @@ public final class RelocViewModel: ObservableObject {
         start(mode: .send)
     }
 
-    /// Loads and starts a saved route by ID or name (used by App Intents and `reloc://route`).
+    /// Route simulation is no longer offered. Callers receive `false` instead of starting a track.
     @discardableResult
     public func startSavedRouteFromShortcut(
         routeID: String? = nil,
         routeName: String? = nil,
         speedOverrideMps: Double? = nil
     ) async -> Bool {
-        _ = routeID
-        _ = routeName
-        _ = speedOverrideMps
+        _ = (routeID, routeName, speedOverrideMps)
         return false
-        let match: SavedRoute? = {
-            if let idStr = routeID, let uuid = UUID(uuidString: idStr),
-               let found = savedRoutes.first(where: { $0.id == uuid }) {
-                return found
-            }
-            if let name = routeName?.trimmingCharacters(in: .whitespacesAndNewlines), !name.isEmpty {
-                if let exact = savedRoutes.first(where: { $0.name.caseInsensitiveCompare(name) == .orderedSame }) {
-                    return exact
-                }
-                if let partial = savedRoutes.first(where: { $0.name.localizedCaseInsensitiveContains(name) }) {
-                    return partial
-                }
-            }
-            return nil
-        }()
-        guard let route = match else { return false }
+    }
 
-        if snapshot.isRunning {
-            await stopSessionForImmediateSwitch()
+    /// Starts a fixed pin from a shared map link or pasted coordinate.
+    /// A target more than 15 km from the last real position opens the location refresh after MFi auth.
+    public func startFromSharedLocationText(_ text: String) async {
+        guard let place = MapLinkParser.parse(text) else {
+            alertMessage = L10n.tr("maplink.error.unparsed")
+            return
         }
-        loadSavedRoute(route)
-        if let overrideSpeed = speedOverrideMps, overrideSpeed.isFinite, overrideSpeed >= 0.3 {
-            routeSpeedMps = min(35.0, overrideSpeed)
+        let distance: Double?
+        if let real = lastKnownRealLocation {
+            distance = LongJumpPlanner.distanceMeters(
+                fromLatitude: real.latitude,
+                fromLongitude: real.longitude,
+                toLatitude: place.latitude,
+                toLongitude: place.longitude
+            )
+        } else {
+            distance = nil
         }
-        if let first = routeMapWaypointCoordinates.first {
-            pendingCameraFocus = first
-        }
-        startRouteSession()
-        return isRouteSessionActive
+        let distant = LongJumpPlanner.inAppStartShouldRefreshAfterAuth(distanceFromRealMeters: distance)
+        await startFixedLocationFromShortcut(
+            wgsLocation: TargetLocation(latitude: place.latitude, longitude: place.longitude, altitude: inspectedLocation.altitude),
+            name: place.name,
+            subtitle: nil,
+            resolveAltitude: true
+        )
+        guard snapshot.isRunning, distant else { return }
+        await waitForShortcutAuthReady(timeoutSeconds: 2.5)
+        guard snapshot.isRunning else { return }
+        launchOneTapLocationRefresh()
     }
 
     /// Waits briefly until iAP2 MFi authentication finishes (or session errors/stops) before
@@ -3677,6 +3686,13 @@ public final class RelocViewModel: ObservableObject {
         if url.isFileURL {
             Task { @MainActor [weak self] in
                 self?.importIncomingFile(from: url)
+            }
+            return
+        }
+        if MapLinkParser.parse(url.absoluteString) != nil {
+            incomingURLTask?.cancel()
+            incomingURLTask = Task { @MainActor [weak self] in
+                await self?.startFromSharedLocationText(url.absoluteString)
             }
             return
         }

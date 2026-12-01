@@ -10,6 +10,7 @@
 		009471309CEF715784DBF635 /* RLMFiSigner.m in Sources */ = {isa = PBXBuildFile; fileRef = 8CC9A62B9DE4E6EB870CDCD3 /* RLMFiSigner.m */; };
 		BAC4F30C7E92615DB4F6083A /* LongJumpChecklistSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = A9C3E2FB6D81504CA3E5F729 /* LongJumpChecklistSheet.swift */; };
 		F8B2D1EA5C704F3B92D4E618 /* LongJumpPlanner.swift in Sources */ = {isa = PBXBuildFile; fileRef = E7A1C0D94B6F4E2A81C3D507 /* LongJumpPlanner.swift */; };
+		C3D4E5F64789A0B1C2D3E4F5 /* MapLinkParser.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1C2D3E4F64789A0B1C2D3E4 /* MapLinkParser.swift */; };
 		07874DF23AB1FE87C5FFEEB1 /* RLStreamSocket.m in Sources */ = {isa = PBXBuildFile; fileRef = 798BAA61FAEB07BAF0FDB485 /* RLStreamSocket.m */; };
 		07E8FAD6ADA9A6DD44563978 /* TrajectoryEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9AC2D7243634E88260F1DAE4 /* TrajectoryEngine.swift */; };
 		0EA76798E33EFF8AD157E396 /* AVKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 1CDE08702EBA243E2EB18470 /* AVKit.framework */; };
@@ -65,6 +66,7 @@
 		1C1ADF34515318AD11ECF92B /* AccessoryLocationSession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AccessoryLocationSession.swift; sourceTree = "<group>"; };
 		A9C3E2FB6D81504CA3E5F729 /* LongJumpChecklistSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LongJumpChecklistSheet.swift; sourceTree = "<group>"; };
 		E7A1C0D94B6F4E2A81C3D507 /* LongJumpPlanner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LongJumpPlanner.swift; sourceTree = "<group>"; };
+		B1C2D3E4F64789A0B1C2D3E4 /* MapLinkParser.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MapLinkParser.swift; sourceTree = "<group>"; };
 		1CDE08702EBA243E2EB18470 /* AVKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = AVKit.framework; path = System/Library/Frameworks/AVKit.framework; sourceTree = SDKROOT; };
 		28885BD2EF5E512A810D8AED /* zh-Hant */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "zh-Hant"; path = "zh-Hant.lproj/InfoPlist.strings"; sourceTree = "<group>"; };
 		2A191E0A1CB99B89E0F45C92 /* AntiSnapbackRulesSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AntiSnapbackRulesSheet.swift; sourceTree = "<group>"; };
@@ -170,6 +172,7 @@
 				8D0C87683C6D8173DE104180 /* LiveCoreLocationMonitor.swift */,
 				9DE1FD17CCE39595BFAA6FE0 /* Localization.swift */,
 				E7A1C0D94B6F4E2A81C3D507 /* LongJumpPlanner.swift */,
+				B1C2D3E4F64789A0B1C2D3E4 /* MapLinkParser.swift */,
 				035CC2FE72BB452213491B08 /* LocationRefreshPresenter.swift */,
 				54E587C4B8FC9E4E58EFE516 /* NMEAGenerator.swift */,
 				EBC58D78B09A24F60B5BDA90 /* NominatimSearchClient.swift */,
@@ -350,6 +353,7 @@
 				EB09B8A6EE1013A84AFD60D6 /* LiveCoreLocationMonitor.swift in Sources */,
 				EF280A6D2B22747C6F0E3A68 /* Localization.swift in Sources */,
 				F8B2D1EA5C704F3B92D4E618 /* LongJumpPlanner.swift in Sources */,
+				C3D4E5F64789A0B1C2D3E4F5 /* MapLinkParser.swift in Sources */,
 				BAC4F30C7E92615DB4F6083A /* LongJumpChecklistSheet.swift in Sources */,
 				A11C0DE10000000000000014 /* MFiCredentialKeychain.swift in Sources */,
 				A11C0DE10000000000000012 /* MFiCredentialLogic.swift in Sources */,

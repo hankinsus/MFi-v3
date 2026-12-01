@@ -265,33 +265,24 @@ public struct StartFavoriteLocationIntent: AppIntent {
     }
 }
 
-// MARK: - 2. Start Saved Route Simulation
+// MARK: - 2. Start from a shared map link
 
-public struct StartSavedRouteIntent: AppIntent {
-    public static var title: LocalizedStringResource = "intent.start_route.title"
-    public static var description = IntentDescription("intent.start_route.desc")
+public struct StartFromSharedTextIntent: AppIntent {
+    public static var title: LocalizedStringResource = "intent.start_link.title"
+    public static var description = IntentDescription("intent.start_link.desc")
     public static var openAppWhenRun: Bool = true
 
-    @Parameter(title: "intent.param.route", requestValueDialog: IntentDialog("intent.prompt.choose_route"))
-    public var route: SavedRouteEntity
-
-    @Parameter(title: "intent.param.auto_jump_settings", default: true)
-    public var autoJumpToLocationServices: Bool
-
-    @Parameter(title: "intent.param.show_refresh_guide", default: true)
-    public var showRefreshGuide: Bool
+    @Parameter(title: "intent.param.shared_text", requestValueDialog: IntentDialog("intent.prompt.shared_text"))
+    public var text: String
 
     public static var parameterSummary: some ParameterSummary {
-        Summary("Start route \(\.$route)") {
-            \.$autoJumpToLocationServices
-            \.$showRefreshGuide
-        }
+        Summary("Start \(\.$text)")
     }
 
     public init() {}
 
     @MainActor
-    public func perform() async throws -> some IntentResult & ReturnsValue<URL> & OpensIntent {
+    public func perform() async throws -> some IntentResult {
         let vm = RelocViewModel.shared
         guard vm.isMFiSignerReady else {
             throw RelocIntentError.mfiUnavailable
@@ -300,44 +291,14 @@ public struct StartSavedRouteIntent: AppIntent {
         if auth == .denied || auth == .restricted {
             throw RelocIntentError.locationPermissionDenied
         }
-
-        let started = await vm.startSavedRouteFromShortcut(routeID: route.id, routeName: route.name)
-        guard started else {
-            throw RelocIntentError.routeNotFound
-        }
-        await vm.waitForShortcutAuthReady(timeoutSeconds: 2.5)
-
-        if let err = vm.snapshot.lastError, !vm.snapshot.isRunning {
+        await vm.startFromSharedLocationText(text)
+        if let err = vm.snapshot.lastError, !vm.snapshot.isRunning, MapLinkParser.parse(text) != nil {
             throw RelocIntentError.sessionFailed(err)
         }
-
-        if showRefreshGuide || autoJumpToLocationServices {
-            await waitForForegroundWindow()
+        if MapLinkParser.parse(text) == nil {
+            throw RelocIntentError.invalidCoordinate
         }
-
-        if autoJumpToLocationServices {
-            if #available(iOS 18.2, *) {
-                if showRefreshGuide {
-                    vm.launchOneTapLocationRefresh(skipAutoSettingsJump: true)
-                    try? await Task.sleep(nanoseconds: 500_000_000)
-                }
-                return .result(
-                    value: systemLocationServicesPrefsURL,
-                    opensIntent: OpenURLIntent(systemLocationServicesPrefsURL)
-                )
-            }
-            if showRefreshGuide {
-                vm.launchOneTapLocationRefresh(skipAutoSettingsJump: false)
-                try? await Task.sleep(nanoseconds: 550_000_000)
-            } else {
-                vm.openLocationServicesSettings()
-            }
-        } else if showRefreshGuide {
-            vm.launchOneTapLocationRefresh(skipAutoSettingsJump: true)
-            try? await Task.sleep(nanoseconds: 450_000_000)
-        }
-
-        return .result(value: systemLocationServicesPrefsURL)
+        return .result()
     }
 }
 
@@ -530,16 +491,13 @@ public struct RelocAppShortcuts: AppShortcutsProvider {
             systemImageName: "location.north.circle.fill"
         )
         AppShortcut(
-            intent: StartSavedRouteIntent(),
+            intent: StartFromSharedTextIntent(),
             phrases: [
-                "Start route in \(.applicationName)",
-                "用 \(.applicationName) 开始轨迹",
-                "用 \(.applicationName) 開始軌跡",
-                "\(.applicationName) でルートを開始",
-                "\(.applicationName) 경로 시작",
+                "Start a shared place in \(.applicationName)",
+                "用 \(.applicationName) 打开分享的位置",
             ],
-            shortTitle: "intent.start_route.short",
-            systemImageName: "point.filled.topleft.down.curvedto.point.bottomright.up"
+            shortTitle: "intent.start_link.short",
+            systemImageName: "link"
         )
         AppShortcut(
             intent: StopLocationIntent(),

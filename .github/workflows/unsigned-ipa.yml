@@ -60,6 +60,10 @@ jobs:
             Tests/LongJumpLogicTests.swift \
             Reloc/Core/Swift/LongJumpPlanner.swift
           "$RUNNER_TEMP/longjump-tests"
+          swiftc -o "$RUNNER_TEMP/maplink-tests" \
+            Tests/MapLinkParserTests.swift \
+            Reloc/Core/Swift/MapLinkParser.swift
+          "$RUNNER_TEMP/maplink-tests"
 
       - name: Show Xcode and the Reloc scheme
         run: |

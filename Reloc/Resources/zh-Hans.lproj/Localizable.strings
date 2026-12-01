@@ -501,3 +501,21 @@
 "longjump.action.got_it" = "知道了";
 "longjump.action.rules" = "防回弹规则";
 "longjump.banner.button" = "操作清单";
+
+/* Added settings, map link, and starter cities */
+"settings.diagnostics_tab" = "显示「实测与日志」";
+"map.locate.virtual" = "飞到当前虚拟定位";
+"map.locate.real" = "飞到本机真实 GPS";
+"map.menu.paste_link" = "粘贴地图链接或坐标";
+"maplink.error.unparsed" = "这段文字里没有可用坐标。请粘贴高德、苹果地图或谷歌地图链接，或「纬度, 经度」。";
+"intent.start_link.title" = "从分享的位置开始";
+"intent.start_link.desc" = "用高德、苹果地图或谷歌地图链接，或粘贴的坐标，设置选点并开始定位。";
+"intent.start_link.short" = "分享的位置";
+"intent.param.shared_text" = "链接或坐标";
+"intent.prompt.shared_text" = "粘贴地图链接或坐标";
+"favorite.city.new_york" = "纽约";
+"favorite.city.los_angeles" = "洛杉矶";
+"favorite.city.london" = "伦敦";
+"favorite.city.singapore" = "新加坡";
+"favorite.city.hong_kong" = "香港";
+"favorite.city.seoul" = "首尔";

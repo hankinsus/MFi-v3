@@ -501,3 +501,21 @@
 "longjump.action.got_it" = "확인";
 "longjump.action.rules" = "프록시 규칙";
 "longjump.banner.button" = "점검 목록";
+
+/* Added settings, map link, and starter cities */
+"settings.diagnostics_tab" = "진단 탭 표시";
+"map.locate.virtual" = "가상 위치로 이동";
+"map.locate.real" = "실제 GPS 위치로 이동";
+"map.menu.paste_link" = "지도 링크 또는 좌표 붙여넣기";
+"maplink.error.unparsed" = "사용할 좌표가 없습니다. 가오더, Apple 지도, Google 지도 링크 또는 '위도, 경도'를 붙여 넣으세요.";
+"intent.start_link.title" = "공유된 위치에서 시작";
+"intent.start_link.desc" = "가오더, Apple 지도, Google 지도 링크 또는 붙여 넣은 좌표로 핀을 두고 시작합니다.";
+"intent.start_link.short" = "공유된 위치";
+"intent.param.shared_text" = "링크 또는 좌표";
+"intent.prompt.shared_text" = "지도 링크 또는 좌표를 붙여 넣기";
+"favorite.city.new_york" = "뉴욕";
+"favorite.city.los_angeles" = "로스앤젤레스";
+"favorite.city.london" = "런던";
+"favorite.city.singapore" = "싱가포르";
+"favorite.city.hong_kong" = "홍콩";
+"favorite.city.seoul" = "서울";

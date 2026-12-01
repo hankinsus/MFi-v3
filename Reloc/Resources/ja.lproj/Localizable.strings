@@ -501,3 +501,21 @@
 "longjump.action.got_it" = "了解";
 "longjump.action.rules" = "プロキシルール";
 "longjump.banner.button" = "チェックリスト";
+
+/* Added settings, map link, and starter cities */
+"settings.diagnostics_tab" = "診断タブを表示";
+"map.locate.virtual" = "仮想位置へ移動";
+"map.locate.real" = "実際の GPS 位置へ移動";
+"map.menu.paste_link" = "地図リンクまたは座標を貼り付け";
+"maplink.error.unparsed" = "使える座標がありません。高徳、Apple マップ、Google マップのリンク、または「緯度, 経度」を貼り付けてください。";
+"intent.start_link.title" = "共有された場所から開始";
+"intent.start_link.desc" = "高徳、Apple マップ、Google マップのリンク、または貼り付けた座標でピンを置いて開始します。";
+"intent.start_link.short" = "共有された場所";
+"intent.param.shared_text" = "リンクまたは座標";
+"intent.prompt.shared_text" = "地図リンクまたは座標を貼り付け";
+"favorite.city.new_york" = "ニューヨーク";
+"favorite.city.los_angeles" = "ロサンゼルス";
+"favorite.city.london" = "ロンドン";
+"favorite.city.singapore" = "シンガポール";
+"favorite.city.hong_kong" = "香港";
+"favorite.city.seoul" = "ソウル";

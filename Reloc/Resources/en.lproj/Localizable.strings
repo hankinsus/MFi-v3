@@ -501,3 +501,21 @@
 "longjump.action.got_it" = "Got It";
 "longjump.action.rules" = "Proxy Rules";
 "longjump.banner.button" = "Checklist";
+
+/* Added settings, map link, and starter cities */
+"settings.diagnostics_tab" = "Show Diagnostics tab";
+"map.locate.virtual" = "Show the active virtual pin";
+"map.locate.real" = "Show your real GPS position";
+"map.menu.paste_link" = "Paste map link or coordinates";
+"maplink.error.unparsed" = "That text has no usable coordinates. Paste an Amap, Apple Maps, or Google Maps link, or a latitude, longitude pair.";
+"intent.start_link.title" = "Start Shared Place";
+"intent.start_link.desc" = "Start at a place from an Amap, Apple Maps, or Google Maps link, or from pasted coordinates.";
+"intent.start_link.short" = "Shared Place";
+"intent.param.shared_text" = "Link or coordinates";
+"intent.prompt.shared_text" = "Paste a map link or coordinates";
+"favorite.city.new_york" = "New York";
+"favorite.city.los_angeles" = "Los Angeles";
+"favorite.city.london" = "London";
+"favorite.city.singapore" = "Singapore";
+"favorite.city.hong_kong" = "Hong Kong";
+"favorite.city.seoul" = "Seoul";

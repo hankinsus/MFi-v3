@@ -501,3 +501,21 @@
 "longjump.action.got_it" = "حسنًا";
 "longjump.action.rules" = "قواعد الوكيل";
 "longjump.banner.button" = "قائمة التحقق";
+
+/* Added settings, map link, and starter cities */
+"settings.diagnostics_tab" = "إظهار علامة التشخيص";
+"map.locate.virtual" = "الانتقال إلى الموقع الافتراضي";
+"map.locate.real" = "الانتقال إلى موقع GPS الحقيقي";
+"map.menu.paste_link" = "لصق رابط خريطة أو إحداثيات";
+"maplink.error.unparsed" = "لا توجد إحداثيات صالحة. الصق رابط خرائط Amap أو Apple أو Google، أو زوج خط العرض وخط الطول.";
+"intent.start_link.title" = "البدء من مكان مشارك";
+"intent.start_link.desc" = "يضع الدبوس ويبدأ من رابط خرائط Amap أو Apple أو Google، أو من إحداثيات ملصوقة.";
+"intent.start_link.short" = "مكان مشارك";
+"intent.param.shared_text" = "رابط أو إحداثيات";
+"intent.prompt.shared_text" = "الصق رابط خريطة أو إحداثيات";
+"favorite.city.new_york" = "نيويورك";
+"favorite.city.los_angeles" = "لوس أنجلوس";
+"favorite.city.london" = "لندن";
+"favorite.city.singapore" = "سنغافورة";
+"favorite.city.hong_kong" = "هونغ كونغ";
+"favorite.city.seoul" = "سيول";
