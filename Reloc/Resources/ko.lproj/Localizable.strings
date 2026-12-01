@@ -133,7 +133,7 @@
 "map.search.error.network" = "검색에 실패했습니다. 네트워크 연결을 확인해 주세요.";
 
 /* 즐겨찾기 및 경로 */
-"places.title" = "즐겨찾기 및 경로";
+"places.title" = "저장된 장소";
 "places.picker" = "분류";
 "places.tab.favorites" = "즐겨찾기 (%d)";
 "places.tab.routes" = "경로 (%d)";
@@ -231,15 +231,16 @@
 "gpx.error.invalid_xml" = "잘못된 GPX XML 형식: %@";
 "gpx.error.no_coordinates" = "이 GPX 파일에서 유효한 좌표를 찾지 못했습니다.";
 "gpx.error.stop_session_first" = "새 GPX 파일을 가져오기 전에 현재 경로 시뮬레이션을 먼저 중지하세요.";
+"gpx.error.routes_removed" = "경로 파일은 가져오지 않습니다. 점이 하나인 GPX만 지도 핀으로 쓸 수 있습니다.";
 
 /* 백업 및 마이그레이션 (JSON) */
 "settings.section.backup" = "백업 및 데이터 이동";
-"settings.backup.footer" = "모든 즐겨찾기와 저장된 경로를 JSON 백업으로 내보내 기기 이전이나 공유에 활용할 수 있습니다. 가져오기 시 중복 없이 안전하게 병합되며 GPX 파일도 바로 가져올 수 있습니다.";
-"backup.action.export" = "즐겨찾기 및 경로 내보내기 (JSON)";
+"settings.backup.footer" = "저장된 장소를 JSON으로 내보내 기기 이전이나 공유에 사용할 수 있습니다. 가져오기는 중복 없이 합치며 기존 장소를 덮어쓰지 않습니다.";
+"backup.action.export" = "장소 내보내기 (JSON)";
 "backup.action.import" = "백업 가져오기 (JSON)";
-"backup.action.import_any" = "백업 또는 GPX 가져오기";
-"backup.export.summary" = "즐겨찾기 %d개 · 경로 %d개";
-"backup.import.subtitle" = "Reloc JSON 백업 및 표준 GPX 파일 지원";
+"backup.action.import_any" = "백업 가져오기 (JSON)";
+"backup.export.summary" = "장소 %d개";
+"backup.import.subtitle" = "Reloc JSON 백업만 지원";
 "backup.import.success" = "가져오기 완료: 즐겨찾기 %d개, 경로 %d개 추가됨.";
 "backup.import.success_with_updates" = "가져오기 완료: 즐겨찾기 %d개, 경로 %d개 추가됨 (%d개 업데이트됨).";
 "backup.error.unreadable" = "선택한 백업 파일을 읽을 수 없습니다.";
@@ -409,7 +410,7 @@
 "proxy_rules.warning.footer" = "gs-loc.apple.com과 gs-loc-cn.apple.com만 차단합니다. ls.apple.com 전체를 차단하면 Apple 지도, 검색 및 경로 탐색이 작동하지 않으므로 피하세요.";
 
 /* 즐겨찾기 검색, 그룹 및 편집 */
-"places.search.placeholder" = "즐겨찾기, 그룹 또는 경로 검색";
+"places.search.placeholder" = "저장된 장소 또는 그룹 검색";
 "places.search.empty" = "일치하는 항목이 없습니다";
 "places.group.all" = "전체";
 "places.group.ungrouped" = "미분류";

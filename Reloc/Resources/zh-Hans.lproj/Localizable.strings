@@ -133,7 +133,7 @@
 "map.search.error.network" = "搜索失败，请检查网络连接";
 
 /* Places Sheet */
-"places.title" = "收藏与路线";
+"places.title" = "收藏";
 "places.picker" = "分类";
 "places.tab.favorites" = "收藏 (%d)";
 "places.tab.routes" = "路线 (%d)";
@@ -231,15 +231,16 @@
 "gpx.error.invalid_xml" = "GPX 文件格式无效：%@";
 "gpx.error.no_coordinates" = "该 GPX 文件中未找到有效坐标点。";
 "gpx.error.stop_session_first" = "请先停止当前轨迹模拟，再导入新的 GPX 文件。";
+"gpx.error.routes_removed" = "不再导入轨迹文件。只含一个点的 GPX 仍可设为地图选点。";
 
 /* Backup & Migration (JSON) */
 "settings.section.backup" = "数据备份与迁移";
-"settings.backup.footer" = "可将全部收藏地点与常用路线导出为 JSON 备份，便于换机恢复、备份或分享；导入时自动去重合并，不会覆盖现有数据，也支持直接导入 GPX 轨迹文件。";
-"backup.action.export" = "导出收藏与路线（JSON 备份）";
+"settings.backup.footer" = "可将收藏地点导出为 JSON 备份，便于换机恢复、备份或分享。导入时自动去重合并，不会覆盖现有收藏。";
+"backup.action.export" = "导出收藏（JSON 备份）";
 "backup.action.import" = "导入备份（JSON）";
-"backup.action.import_any" = "导入备份或 GPX 文件";
-"backup.export.summary" = "%d 个收藏 · %d 条路线";
-"backup.import.subtitle" = "支持 Reloc JSON 备份与标准 GPX 轨迹";
+"backup.action.import_any" = "导入备份（JSON）";
+"backup.export.summary" = "%d 个收藏";
+"backup.import.subtitle" = "仅支持 Reloc JSON 收藏备份";
 "backup.import.success" = "导入完成：新增 %d 个收藏地点、%d 条路线。";
 "backup.import.success_with_updates" = "导入完成：新增 %d 个收藏地点、%d 条路线（更新 %d 项）。";
 "backup.error.unreadable" = "无法读取所选备份文件。";
@@ -409,7 +410,7 @@
 "proxy_rules.warning.footer" = "仅屏蔽 gs-loc.apple.com 与 gs-loc-cn.apple.com。请勿整段屏蔽 ls.apple.com，否则会导致 Apple 地图底图、地点搜索与道路规划失效。";
 
 /* 收藏搜索、分组与完整编辑 */
-"places.search.placeholder" = "搜索收藏、分组或路线";
+"places.search.placeholder" = "搜索收藏或分组";
 "places.search.empty" = "未找到匹配项";
 "places.group.all" = "全部";
 "places.group.ungrouped" = "未分组";

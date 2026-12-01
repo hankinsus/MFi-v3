@@ -169,35 +169,12 @@ struct MapPickerView: View {
             VStack(spacing: 10) {
                 Spacer(minLength: 0)
 
-                if !viewModel.isFreehandDrawing {
-                    HStack(alignment: .bottom) {
-                        if viewModel.isJoystickSessionActive {
-                            JoystickPadView(
-                                headingDegrees: viewModel.joystickProgress?.headingDegrees ?? 0,
-                                isMoving: viewModel.joystickProgress?.isMoving ?? false,
-                                isCruiseLocked: viewModel.joystickCruiseLocked,
-                                isWaitingForLock: viewModel.joystickProgress?.isWaitingForStartLock ?? true,
-                                onVectorChange: { mag, heading in
-                                    viewModel.updateJoystickInput(magnitude: mag, headingDegrees: heading)
-                                }
-                            )
-                        }
-                        Spacer()
-                        rightControlDock
-                    }
+                HStack(alignment: .bottom) {
+                    Spacer()
+                    rightControlDock
                 }
 
-                Group {
-                    if viewModel.isFreehandDrawing && !viewModel.isRouteSessionActive {
-                        compactFreehandDrawingCard
-                    } else if isRouteMode {
-                        routeControlCard
-                    } else if isJoystickMode {
-                        joystickControlCard
-                    } else {
-                        fixedLocationCard
-                    }
-                }
+                fixedLocationCard
                 .frame(maxWidth: floatingCardMaxWidth)
             }
             .padding(.horizontal, 12)
@@ -205,10 +182,7 @@ struct MapPickerView: View {
             .ignoresSafeArea(.keyboard, edges: .bottom)
 
             VStack(spacing: 10) {
-                if viewModel.isFreehandDrawing && !viewModel.isRouteSessionActive {
-                    freehandDrawingBanner
-                } else {
-                    searchBar
+                searchBar
                     if viewModel.mfiAvailability.source == .none && !hasSearchDropdown {
                         mfiImportBanner
                     }
@@ -221,7 +195,6 @@ struct MapPickerView: View {
                             interruptedRecoveryBanner(interrupted)
                         }
                     }
-                }
             }
             .frame(maxWidth: floatingCardMaxWidth)
             .padding(.horizontal, 12)
@@ -303,6 +276,7 @@ struct MapPickerView: View {
                 }
         }
         .onAppear {
+            viewModel.controlMode = .fixed
             if let coord = viewModel.pendingCameraFocus {
                 cameraTarget = coord
                 viewModel.pendingCameraFocus = nil
@@ -380,7 +354,7 @@ struct MapPickerView: View {
     }
 
     private func presentDataImporter() {
-        RelocDocumentPicker.present(kind: .backupOrGPX) { url in
+        RelocDocumentPicker.present(kind: .jsonBackup) { url in
             if viewModel.importDataFile(from: url) {
                 RelocTheme.hapticSuccess()
             }
@@ -539,9 +513,8 @@ struct MapPickerView: View {
                 .background(.regularMaterial, in: Capsule())
                 .overlay(Capsule().strokeBorder(Color.white.opacity(0.22), lineWidth: 0.7))
             }
-        } else {
+            } else {
             VStack(alignment: .leading, spacing: 7) {
-                modeTogglePill
                 HStack {
                     statusPillButton
                     Spacer()
@@ -617,17 +590,8 @@ struct MapPickerView: View {
                     Button { activeSheet = .manualCoordinate } label: {
                         Label(L10n.tr("map.menu.manual_input"), systemImage: "number")
                     }
-                    if !viewModel.isRouteSessionActive {
-                        Button { presentGPXImporter() } label: {
-                            Label(L10n.tr("gpx.action.import"), systemImage: "square.and.arrow.down")
-                        }
-                    }
                     Button {
-                        if isRouteMode && viewModel.plannedRoutePoints.count >= 2 {
-                            if let url = viewModel.exportCurrentRouteToGPX(suggestedName: defaultRouteSaveName) {
-                                activeSheet = .share(SharedFileItem(url: url))
-                            }
-                        } else if let url = viewModel.exportCurrentPinToGPX() {
+                        if let url = viewModel.exportCurrentPinToGPX() {
                             activeSheet = .share(SharedFileItem(url: url))
                         }
                     } label: {

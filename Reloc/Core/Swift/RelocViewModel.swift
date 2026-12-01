@@ -1181,6 +1181,9 @@ public final class RelocViewModel: ObservableObject {
                 return true
             }
 
+            alertMessage = L10n.tr("gpx.error.routes_removed")
+            return false
+
             guard !snapshot.isRunning else {
                 alertMessage = L10n.tr("gpx.error.stop_session_first")
                 return false
@@ -3616,6 +3619,10 @@ public final class RelocViewModel: ObservableObject {
         routeName: String? = nil,
         speedOverrideMps: Double? = nil
     ) async -> Bool {
+        _ = routeID
+        _ = routeName
+        _ = speedOverrideMps
+        return false
         let match: SavedRoute? = {
             if let idStr = routeID, let uuid = UUID(uuidString: idStr),
                let found = savedRoutes.first(where: { $0.id == uuid }) {

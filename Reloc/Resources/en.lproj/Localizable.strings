@@ -133,7 +133,7 @@
 "map.search.error.network" = "Search failed. Please check your network connection.";
 
 /* Places Sheet */
-"places.title" = "Saved & Routes";
+"places.title" = "Saved Places";
 "places.picker" = "Category";
 "places.tab.favorites" = "Places (%d)";
 "places.tab.routes" = "Routes (%d)";
@@ -231,15 +231,16 @@
 "gpx.error.invalid_xml" = "Invalid GPX XML format: %@";
 "gpx.error.no_coordinates" = "No valid coordinates found in this GPX file.";
 "gpx.error.stop_session_first" = "Stop the active route simulation before importing a GPX file.";
+"gpx.error.routes_removed" = "Route files are no longer imported. A GPX file with one point can still set the map pin.";
 
 /* Backup & Migration (JSON) */
 "settings.section.backup" = "Backup & Migration";
-"settings.backup.footer" = "Export all saved places and routes as a JSON backup for device transfer or sharing. Importing merges items safely without duplicates; you can also import GPX tracks directly here.";
-"backup.action.export" = "Export Places & Routes (JSON)";
+"settings.backup.footer" = "Export saved places as a JSON backup for device transfer or sharing. Importing merges places without duplicates and does not replace places already on this device.";
+"backup.action.export" = "Export Places (JSON)";
 "backup.action.import" = "Import Backup (JSON)";
-"backup.action.import_any" = "Import Backup or GPX";
-"backup.export.summary" = "%d places · %d routes";
-"backup.import.subtitle" = "Supports Reloc JSON backups & GPX files";
+"backup.action.import_any" = "Import Backup (JSON)";
+"backup.export.summary" = "%d places";
+"backup.import.subtitle" = "Reloc JSON backup of saved places";
 "backup.import.success" = "Import complete: added %d places and %d routes.";
 "backup.import.success_with_updates" = "Import complete: added %d places and %d routes (%d updated).";
 "backup.error.unreadable" = "Unable to read the selected backup file.";
@@ -409,7 +410,7 @@
 "proxy_rules.warning.footer" = "Only blocks gs-loc.apple.com and gs-loc-cn.apple.com. Do NOT blanket-block ls.apple.com, or Apple Maps tiles, search, and road routing will stop working.";
 
 /* Places Search, Grouping & Full Editor */
-"places.search.placeholder" = "Search saved places, groups, or routes";
+"places.search.placeholder" = "Search saved places or groups";
 "places.search.empty" = "No matching items";
 "places.group.all" = "All";
 "places.group.ungrouped" = "Ungrouped";

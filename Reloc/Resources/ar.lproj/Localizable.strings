@@ -133,7 +133,7 @@
 "map.search.error.network" = "فشل البحث. يرجى التحقق من اتصال الشبكة.";
 
 /* Places Sheet */
-"places.title" = "المحفوظات والمسارات";
+"places.title" = "الأماكن المحفوظة";
 "places.picker" = "الفئة";
 "places.tab.favorites" = "الأماكن (%d)";
 "places.tab.routes" = "المسارات (%d)";
@@ -231,15 +231,16 @@
 "gpx.error.invalid_xml" = "صيغة XML لـ GPX غير صالحة: %@";
 "gpx.error.no_coordinates" = "لم يُعثر على إحداثيات صالحة في ملف GPX هذا.";
 "gpx.error.stop_session_first" = "أوقف محاكاة المسار النشطة قبل استيراد ملف GPX.";
+"gpx.error.routes_removed" = "لم يعد استيراد ملفات المسارات متاحًا. ملف GPX بنقطة واحدة ما زال يضبط دبوس الخريطة.";
 
 /* Backup & Migration (JSON) */
 "settings.section.backup" = "النسخ الاحتياطي والترحيل";
-"settings.backup.footer" = "صدّر جميع الأماكن والمسارات المحفوظة كنسخة احتياطية JSON لنقل الجهاز أو المشاركة. يدمج الاستيراد العناصر بأمان دون تكرار؛ يمكنك أيضًا استيراد مسارات GPX مباشرة هنا.";
-"backup.action.export" = "تصدير الأماكن والمسارات (JSON)";
+"settings.backup.footer" = "صدّر الأماكن المحفوظة كملف JSON للنقل أو المشاركة. الاستيراد يدمج دون تكرار ولا يستبدل الأماكن الموجودة.";
+"backup.action.export" = "تصدير الأماكن (JSON)";
 "backup.action.import" = "استيراد نسخة احتياطية (JSON)";
-"backup.action.import_any" = "استيراد نسخة احتياطية أو GPX";
-"backup.export.summary" = "%d أماكن · %d مسارات";
-"backup.import.subtitle" = "يدعم نسخ Reloc الاحتياطية JSON وملفات GPX";
+"backup.action.import_any" = "استيراد نسخة (JSON)";
+"backup.export.summary" = "%d أماكن";
+"backup.import.subtitle" = "نسخة Reloc بصيغة JSON فقط";
 "backup.import.success" = "اكتمل الاستيراد: أُضيف %d مكان و%d مسار.";
 "backup.import.success_with_updates" = "اكتمل الاستيراد: أُضيف %d مكان و%d مسار (%d محدّث).";
 "backup.error.unreadable" = "تعذّر قراءة ملف النسخة الاحتياطية المحدد.";
@@ -409,7 +410,7 @@
 "proxy_rules.warning.footer" = "يحجب فقط gs-loc.apple.com وgs-loc-cn.apple.com. لا تحجب ls.apple.com بشكل شامل، وإلا ستتوقف بلاطات خرائط Apple والبحث وتوجيه الطرق.";
 
 /* Places Search, Grouping & Full Editor */
-"places.search.placeholder" = "ابحث في الأماكن والمجموعات والمسارات المحفوظة";
+"places.search.placeholder" = "ابحث في الأماكن أو المجموعات";
 "places.search.empty" = "لا توجد عناصر مطابقة";
 "places.group.all" = "الكل";
 "places.group.ungrouped" = "بدون مجموعة";

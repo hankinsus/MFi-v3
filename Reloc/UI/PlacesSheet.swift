@@ -223,12 +223,10 @@ struct PlacesSheet: View {
                 topControlsHeader
 
                 List {
-                    if tab == 0 {
-                        favoritesTabContent
-                    } else if tab == 1 {
-                        routesTabContent
-                    } else {
+                    if tab == 2 {
                         recentsTabContent
+                    } else {
+                        favoritesTabContent
                     }
                 }
                 .listStyle(.insetGrouped)
@@ -254,23 +252,14 @@ struct PlacesSheet: View {
                         } label: {
                             Label(L10n.tr("backup.action.import"), systemImage: "square.and.arrow.down")
                         }
-                        if !viewModel.isRouteSessionActive {
-                            Divider()
-                            Button {
-                                dismiss()
-                                onImportGPX()
-                            } label: {
-                                Label(L10n.tr("gpx.action.import"), systemImage: "map")
-                            }
-                        }
                     } label: {
                         Image(systemName: "ellipsis.circle")
                     }
                 }
             }
             .onAppear {
-                if viewModel.controlMode == .route {
-                    tab = 1
+                if tab == 1 {
+                    tab = 0
                 }
             }
             .relocOnChange(of: viewModel.favoriteGroups) { groups in
@@ -326,7 +315,6 @@ struct PlacesSheet: View {
         VStack(spacing: 8) {
             Picker(L10n.tr("places.picker"), selection: $tab) {
                 Text(L10n.format("places.tab.favorites", viewModel.favorites.count)).tag(0)
-                Text(L10n.format("places.tab.routes", viewModel.savedRoutes.count)).tag(1)
                 Text(L10n.format("places.tab.recents", viewModel.recents.count)).tag(2)
             }
             .pickerStyle(.segmented)
