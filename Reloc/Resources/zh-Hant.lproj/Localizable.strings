@@ -1,4 +1,5 @@
 /* 頁籤與通用 */
+"tab.map" = "地圖";
 "tab.location" = "定位";
 "tab.settings" = "設定";
 "tab.logs" = "實測與日誌";
@@ -295,7 +296,7 @@
 "pip.step1.headline" = "① 關閉系統「定位服務」";
 "pip.step1.subtitle" = "關閉後將自動開始倒數計時，無需手動計時";
 "pip.step1.subtitle_seconds" = "關閉後將自動開始 %d 秒倒數計時，無需手動計時";
-"pip.step1.distant_subtitle_seconds" = "請先打開飛航模式（App 無法代開）。再關閉定位服務，關閉後自動倒數 %d 秒。";
+"pip.step1.distant_subtitle_seconds" = "無法代開飛航模式或小火箭，請先自行打開。再關閉定位服務，關閉後自動倒數 %d 秒。";
 "pip.step1.restore.subtitle" = "清除外設殘留快取，關閉後將自動開始倒數";
 "pip.step2.headline" = "② 正在清除系統定位快取";
 "pip.step2.restore.headline" = "② 正在清除外設殘留快取";
@@ -453,28 +454,16 @@
 "mfi.source.imported" = "本機匯入";
 "mfi.source.bundled" = "隨建置附帶";
 "mfi.source.none" = "尚未匯入";
-"mfi.subject" = "主體";
-"mfi.serial" = "序號";
-"mfi.validity" = "有效期（UTC）";
-"mfi.validity.range" = "%1$@ – %2$@";
-"mfi.validity.expired" = "已過期";
-"mfi.validity.not_yet" = "尚未生效";
-"mfi.subject.unknown" = "未知主體";
 "mfi.none.body" = "公開版本不含配件認證憑據。請匯入 PKCS#7 憑證和未加密的 P-256 私鑰。憑據只保存在本機鑰匙圈，並優先於隨建置附帶的憑據。";
 "mfi.imported.body" = "憑據只保存在本機鑰匙圈，應用程式不會匯出。移除後，若此建置附帶憑據，會自動改回使用附帶憑據。";
 "mfi.bundled.body" = "目前使用的是隨建置附帶的憑據。匯入你自己的憑證和私鑰後，會優先使用匯入的憑據，直到你移除它們。";
 "mfi.unusable.body" = "已儲存的憑據無法使用。請重新匯入憑證和私鑰，或移除它們以改用附帶憑據。";
 "mfi.action.certificate" = "選擇憑證";
 "mfi.action.key" = "選擇私鑰";
-"mfi.action.bundle" = "匯入 Zip 或 PEM";
-"mfi.action.paste" = "貼上 PEM";
 "mfi.action.remove" = "移除已匯入的憑據";
 "mfi.action.clear_pending" = "清除已選檔案";
 "mfi.pending.certificate" = "已選擇憑證。請再選擇與之相符的私鑰。";
 "mfi.pending.key" = "已選擇私鑰。請再選擇與之相符的憑證。";
-"mfi.paste.title" = "貼上 PEM";
-"mfi.paste.help" = "貼上未加密的 PKCS#8 或 SEC1 私鑰，以及憑證或 PKCS#7。此頁面不會匯出任何內容。";
-"mfi.paste.import" = "匯入";
 "mfi.import.success" = "憑據已儲存在本機。";
 "mfi.remove.title" = "移除已匯入的憑據？";
 "mfi.remove.message" = "鑰匙圈中的複本將被刪除。只有此建置附帶憑證時，才會改用附帶憑據。";

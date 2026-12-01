@@ -1,4 +1,5 @@
 /* Tabs & Common */
+"tab.map" = "地图";
 "tab.location" = "定位";
 "tab.settings" = "设置";
 "tab.logs" = "实测与日志";
@@ -295,7 +296,7 @@
 "pip.step1.headline" = "① 关闭系统「定位服务」";
 "pip.step1.subtitle" = "关闭后将自动开始 7 秒倒计时，无需手动计时";
 "pip.step1.subtitle_seconds" = "关闭后将自动开始 %d 秒倒计时，无需手动计时";
-"pip.step1.distant_subtitle_seconds" = "请先打开飞行模式（应用无法代开）。再关闭定位服务，关闭后自动倒数 %d 秒。";
+"pip.step1.distant_subtitle_seconds" = "无法代开飞行模式或小火箭，请先自行打开。再关闭定位服务，关闭后自动倒数 %d 秒。";
 "pip.step1.restore.subtitle" = "清空外设残留缓存，关闭后自动开始 7 秒倒计时";
 "pip.step2.headline" = "② 正在清空系统定位缓存";
 "pip.step2.restore.headline" = "② 正在清空外设残留缓存";
@@ -453,28 +454,16 @@
 "mfi.source.imported" = "本机导入";
 "mfi.source.bundled" = "随构建附带";
 "mfi.source.none" = "尚未导入";
-"mfi.subject" = "主题";
-"mfi.serial" = "序列号";
-"mfi.validity" = "有效期（UTC）";
-"mfi.validity.range" = "%1$@ – %2$@";
-"mfi.validity.expired" = "已过期";
-"mfi.validity.not_yet" = "尚未生效";
-"mfi.subject.unknown" = "未知主题";
 "mfi.none.body" = "公开版本不附带配件认证凭据。请导入 PKCS#7 证书和未加密的 P-256 私钥。凭据只保存在本机钥匙串中，并优先于随构建附带的凭据。";
 "mfi.imported.body" = "凭据只保存在本机钥匙串中，应用不会导出。移除后，若此构建附带了凭据，将自动改回使用附带凭据。";
 "mfi.bundled.body" = "当前使用的是随构建附带的凭据。导入你自己的证书和私钥后，将优先使用导入的凭据，直到你移除它们。";
 "mfi.unusable.body" = "已保存的凭据无法使用。请重新导入证书和私钥，或移除它们以改用附带凭据。";
 "mfi.action.certificate" = "选择证书";
 "mfi.action.key" = "选择私钥";
-"mfi.action.bundle" = "导入 Zip 或 PEM";
-"mfi.action.paste" = "粘贴 PEM";
 "mfi.action.remove" = "移除已导入的凭据";
 "mfi.action.clear_pending" = "清除已选文件";
 "mfi.pending.certificate" = "已选择证书。请再选择与之匹配的私钥。";
 "mfi.pending.key" = "已选择私钥。请再选择与之匹配的证书。";
-"mfi.paste.title" = "粘贴 PEM";
-"mfi.paste.help" = "粘贴未加密的 PKCS#8 或 SEC1 私钥，以及证书或 PKCS#7。此页面不会导出任何内容。";
-"mfi.paste.import" = "导入";
 "mfi.import.success" = "凭据已保存在本机。";
 "mfi.remove.title" = "移除已导入的凭据？";
 "mfi.remove.message" = "钥匙串中的副本将被删除。仅当此构建附带证书时，才会改用附带凭据。";

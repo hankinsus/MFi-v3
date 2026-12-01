@@ -3212,10 +3212,17 @@ public final class RelocViewModel: ObservableObject {
     }
 
     public func openLocationServicesSettings() {
+        // iPhone 17 Pro / current iOS: `App-Prefs:root=…` ignores the path and
+        // `UIApplication.open` still returns true. The device landed on Settings → Apps
+        // (title "App"), and the old fallback to `openSettingsURLString` is that same list.
+        // Neither URL is the Location Services master switch, so they are not opened.
+        // `settings-navigation:` is the iOS 26 Settings route. `prefs:root=Privacy&path=LOCATION`
+        // is the older route and still works from Shortcuts, which is privileged; a SideStore
+        // app may be refused. There is no public API that turns Airplane Mode or another
+        // app's VPN on, and opening those pages would replace this jump.
         let candidates = [
-            "App-Prefs:root=Privacy&path=LOCATION",
+            "settings-navigation://com.apple.Settings.PrivacyAndSecurity/LOCATION",
             "prefs:root=Privacy&path=LOCATION",
-            UIApplication.openSettingsURLString,
         ]
         openFirstSupportedURL(candidates)
     }

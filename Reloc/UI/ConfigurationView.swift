@@ -11,8 +11,6 @@ struct ConfigurationView: View {
     var body: some View {
         NavigationStack {
             Form {
-                MFiCredentialSection(viewModel: viewModel)
-
                 Section {
                     Stepper(value: $viewModel.intervalSeconds, in: 1.0...10.0, step: 0.5) {
                         Label {
@@ -312,6 +310,8 @@ struct ConfigurationView: View {
                 } footer: {
                     Text(L10n.tr("settings.appearance.footer"))
                 }
+                MFiCredentialSection(viewModel: viewModel)
+
                 Section {
                     Button {
                         RelocTheme.hapticLight()

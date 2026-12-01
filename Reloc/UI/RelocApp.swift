@@ -35,21 +35,21 @@ struct ContentView: View {
 
     var body: some View {
         TabView(selection: $viewModel.selectedTab) {
-            MapPickerView(viewModel: viewModel, switchToConfig: { viewModel.selectedTab = 1 })
+            MapPickerView(viewModel: viewModel, switchToConfig: { viewModel.selectedTab = 2 })
                 .tabItem {
-                    Label(L10n.tr("tab.location"), systemImage: "location.north.circle.fill")
+                    Label(L10n.tr("tab.map"), systemImage: "map.fill")
                 }
                 .tag(0)
-
-            ConfigurationView(viewModel: viewModel)
-                .tabItem {
-                    Label(L10n.tr("tab.settings"), systemImage: "gearshape.fill")
-                }
-                .tag(1)
 
             ProtocolLogsView(viewModel: viewModel)
                 .tabItem {
                     Label(L10n.tr("tab.logs"), systemImage: "waveform.path.ecg")
+                }
+                .tag(1)
+
+            ConfigurationView(viewModel: viewModel)
+                .tabItem {
+                    Label(L10n.tr("tab.settings"), systemImage: "gearshape.fill")
                 }
                 .tag(2)
         }

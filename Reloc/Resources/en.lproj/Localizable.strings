@@ -1,7 +1,8 @@
 /* Tabs & Common */
+"tab.map" = "Map";
 "tab.location" = "Location";
 "tab.settings" = "Settings";
-"tab.logs" = "Diagnostics";
+"tab.logs" = "Logs";
 "common.alert.title" = "Notice";
 "common.ok" = "OK";
 "common.cancel" = "Cancel";
@@ -295,7 +296,7 @@
 "pip.step1.headline" = "① Turn OFF Location Services";
 "pip.step1.subtitle" = "A 7-second countdown starts automatically once off";
 "pip.step1.subtitle_seconds" = "A %ds countdown starts automatically once turned off";
-"pip.step1.distant_subtitle_seconds" = "Turn ON Airplane Mode first (Reloc cannot). Then turn Location Services off; %ds countdown starts.";
+"pip.step1.distant_subtitle_seconds" = "Reloc cannot turn on Airplane Mode or Shadowrocket. Turn both on, then turn Location Services off. %ds countdown starts.";
 "pip.step1.restore.subtitle" = "Clears accessory cache; 7s countdown starts automatically";
 "pip.step2.headline" = "② Clearing System Location Cache";
 "pip.step2.restore.headline" = "② Clearing Accessory Cache";
@@ -453,28 +454,16 @@
 "mfi.source.imported" = "Imported on this device";
 "mfi.source.bundled" = "Bundled with this build";
 "mfi.source.none" = "Not imported";
-"mfi.subject" = "Subject";
-"mfi.serial" = "Serial";
-"mfi.validity" = "Validity (UTC)";
-"mfi.validity.range" = "%1$@ – %2$@";
-"mfi.validity.expired" = "Expired";
-"mfi.validity.not_yet" = "Not yet valid";
-"mfi.subject.unknown" = "Unknown subject";
 "mfi.none.body" = "Public builds do not include accessory credentials. Import your PKCS#7 certificate and unencrypted P-256 private key. They stay in this device's Keychain and are used before any bundled credentials.";
 "mfi.imported.body" = "These credentials stay in this device's Keychain and are never exported. Removing them falls back to bundled credentials when this build includes them.";
 "mfi.bundled.body" = "This build includes bundled credentials. Importing your own replaces them until you remove the import.";
 "mfi.unusable.body" = "Saved credentials could not be used. Import the certificate and key again, or remove them to fall back to a bundled copy.";
 "mfi.action.certificate" = "Choose Certificate";
 "mfi.action.key" = "Choose Private Key";
-"mfi.action.bundle" = "Import Zip or PEM";
-"mfi.action.paste" = "Paste PEM";
 "mfi.action.remove" = "Remove Imported Credentials";
 "mfi.action.clear_pending" = "Clear Selection";
 "mfi.pending.certificate" = "Certificate selected. Now choose the matching private key.";
 "mfi.pending.key" = "Private key selected. Now choose the matching certificate.";
-"mfi.paste.title" = "Paste PEM";
-"mfi.paste.help" = "Paste an unencrypted PKCS#8 or SEC1 private key and a certificate or PKCS#7 container. Nothing on this screen is exported.";
-"mfi.paste.import" = "Import";
 "mfi.import.success" = "Credentials saved on this device.";
 "mfi.remove.title" = "Remove Imported Credentials?";
 "mfi.remove.message" = "The Keychain copy will be deleted. Bundled credentials are used only when this build includes them.";
