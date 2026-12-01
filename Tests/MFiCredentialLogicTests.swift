@@ -242,6 +242,9 @@ private func testMatchAndMetadata() throws {
     let caPoint = MFiCredentialLogic.p256UncompressedPublicKey(scalar: scalar(9))!
     let ca = certificate(cn: "Root", serial: [0x01], point: caPoint, ca: true)
     let key = pkcs8(scalar: keyScalar)
+    // Compact PKCS#8: version, id-ecPublicKey + prime256v1, and an ECPrivateKey
+    // that holds only the scalar. No public-key BIT STRING. A 32-byte scalar encodes as 67 bytes.
+    check(key.count == 67, "compact PKCS#8 is 67 bytes, got \(key.count)")
 
     let parts = try MFiCredentialLogic.extractParts(
         from: Data((pem("CERTIFICATE", ca) + pem("CERTIFICATE", leaf) + pem("PRIVATE KEY", key)).utf8)
