@@ -27,6 +27,61 @@ private func fields(_ sentence: String) -> [String] {
     body(of: sentence).split(separator: ",", omittingEmptySubsequences: false).map(String.init)
 }
 
+private func testInAppStartDoesNotWaitOnChecklist() {
+    check(
+        !LongJumpPlanner.inAppStartShouldRefreshAfterAuth(distanceFromRealMeters: nil),
+        "unknown real position starts without a refresh"
+    )
+    check(
+        !LongJumpPlanner.inAppStartShouldRefreshAfterAuth(distanceFromRealMeters: 1_000),
+        "1 km stays on the official near start"
+    )
+    check(
+        !LongJumpPlanner.inAppStartShouldRefreshAfterAuth(distanceFromRealMeters: 15_000),
+        "exactly 15 km is still inside the screening radius"
+    )
+    check(
+        !LongJumpPlanner.inAppStartShouldRefreshAfterAuth(distanceFromRealMeters: .nan),
+        "a non-finite distance does not force a refresh"
+    )
+    check(
+        LongJumpPlanner.inAppStartShouldRefreshAfterAuth(distanceFromRealMeters: 15_001),
+        "just past 15 km starts, then refreshes after auth"
+    )
+    check(
+        LongJumpPlanner.inAppUpdateShouldRefreshAfterAuth(
+            distanceFromRealMeters: 20_000,
+            moveStrategy: .reestablishSession,
+            locationAlreadyConfirmed: true
+        ),
+        "a jump past the radius refreshes even after a lock"
+    )
+    check(
+        !LongJumpPlanner.inAppUpdateShouldRefreshAfterAuth(
+            distanceFromRealMeters: 20_000,
+            moveStrategy: .continuous,
+            locationAlreadyConfirmed: true
+        ),
+        "a small move of an already locked far pin does not reopen Settings"
+    )
+    check(
+        LongJumpPlanner.inAppUpdateShouldRefreshAfterAuth(
+            distanceFromRealMeters: 20_000,
+            moveStrategy: .continuous,
+            locationAlreadyConfirmed: false
+        ),
+        "an unconfirmed far update still refreshes after auth"
+    )
+    check(
+        !LongJumpPlanner.inAppUpdateShouldRefreshAfterAuth(
+            distanceFromRealMeters: 2_000,
+            moveStrategy: .continuous,
+            locationAlreadyConfirmed: false
+        ),
+        "a near update does not refresh"
+    )
+}
+
 private func testDistanceAndStrategy() {
     let beijingLat = 39.9042
     let beijingLon = 116.4074
@@ -286,6 +341,7 @@ private func testSentences() throws {
 struct LongJumpLogicTestRunner {
     static func main() {
         do {
+            testInAppStartDoesNotWaitOnChecklist()
             testDistanceAndStrategy()
             testAcquisitionCurve()
             testReportedFixRelation()

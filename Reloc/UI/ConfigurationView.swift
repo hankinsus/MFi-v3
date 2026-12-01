@@ -11,8 +11,6 @@ struct ConfigurationView: View {
     var body: some View {
         NavigationStack {
             Form {
-                MFiCredentialSection(viewModel: viewModel)
-
                 Section {
                     Stepper(value: $viewModel.intervalSeconds, in: 1.0...10.0, step: 0.5) {
                         Label {
@@ -54,6 +52,19 @@ struct ConfigurationView: View {
                             Text(L10n.tr("settings.micro_jitter"))
                         } icon: {
                             SettingsIconBadge(systemName: "dot.radiowaves.left.and.right", color: RelocTheme.amber)
+                        }
+                    }
+
+                    Toggle(isOn: $viewModel.showDiagnosticsTab) {
+                        Label {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(L10n.tr("settings.diagnostics_tab"))
+                                Text(L10n.tr("settings.diagnostics_tab.footer"))
+                                    .font(.caption)
+                                    .foregroundStyle(.secondary)
+                            }
+                        } icon: {
+                            SettingsIconBadge(systemName: "waveform.path.ecg", color: RelocTheme.accent)
                         }
                     }
 
@@ -161,18 +172,6 @@ struct ConfigurationView: View {
                         }
                     } icon: {
                         SettingsIconBadge(systemName: "location.north.circle.fill", color: RelocTheme.accent)
-                    }
-
-                    Label {
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(L10n.tr("intent.start_route.title"))
-                                .font(.subheadline.weight(.semibold))
-                            Text(L10n.tr("settings.shortcuts.route_summary"))
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
-                        }
-                    } icon: {
-                        SettingsIconBadge(systemName: "point.filled.topleft.down.curvedto.point.bottomright.up", color: RelocTheme.emerald)
                     }
 
                     Label {
@@ -312,6 +311,8 @@ struct ConfigurationView: View {
                 } footer: {
                     Text(L10n.tr("settings.appearance.footer"))
                 }
+                MFiCredentialSection(viewModel: viewModel)
+
                 Section {
                     Button {
                         RelocTheme.hapticLight()
@@ -324,7 +325,7 @@ struct ConfigurationView: View {
                                 VStack(alignment: .leading, spacing: 2) {
                                     Text(L10n.tr("backup.action.export"))
                                         .foregroundStyle(.primary)
-                                    Text(L10n.format("backup.export.summary", viewModel.favorites.count, viewModel.savedRoutes.count))
+                                    Text(L10n.format("backup.export.summary", viewModel.favorites.count))
                                         .font(.caption)
                                         .foregroundStyle(.secondary)
                                 }
@@ -341,7 +342,7 @@ struct ConfigurationView: View {
 
                     Button {
                         RelocTheme.hapticLight()
-                        RelocDocumentPicker.present(kind: .backupOrGPX) { url in
+                        RelocDocumentPicker.present(kind: .jsonBackup) { url in
                             if viewModel.importDataFile(from: url) {
                                 RelocTheme.hapticSuccess()
                             }

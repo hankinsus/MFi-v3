@@ -2,9 +2,6 @@ import SwiftUI
 
 struct MFiCredentialSection: View {
     @ObservedObject var viewModel: RelocViewModel
-    @Environment(\.locale) private var locale
-    @State private var showPaste = false
-    @State private var pasteText = ""
     @State private var showRemoveConfirm = false
 
     var body: some View {
@@ -18,28 +15,6 @@ struct MFiCredentialSection: View {
                 }
             } icon: {
                 SettingsIconBadge(systemName: "checkmark.shield.fill", color: sourceColor)
-            }
-
-            if let summary = viewModel.mfiAvailability.summary {
-                labeledValue(L10n.tr("mfi.subject"), summary.subject.isEmpty ? L10n.tr("mfi.subject.unknown") : summary.subject)
-                labeledValue(L10n.tr("mfi.serial"), summary.serialHex, monospaced: true)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(L10n.tr("mfi.validity"))
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                    Text(L10n.format("mfi.validity.range", dateText(summary.notBefore), dateText(summary.notAfter)))
-                        .font(.subheadline)
-                    if summary.validity(at: Date()) == .expired {
-                        Text(L10n.tr("mfi.validity.expired"))
-                            .font(.caption.weight(.semibold))
-                            .foregroundStyle(RelocTheme.crimson)
-                    } else if summary.validity(at: Date()) == .notYetValid {
-                        Text(L10n.tr("mfi.validity.not_yet"))
-                            .font(.caption.weight(.semibold))
-                            .foregroundStyle(RelocTheme.amber)
-                    }
-                }
-                .padding(.vertical, 2)
             }
 
             if viewModel.mfiImportPendingCertificate || viewModel.mfiImportPendingPrivateKey {
@@ -63,19 +38,6 @@ struct MFiCredentialSection: View {
                     viewModel.importMFiFile(from: url)
                 }
             }
-            importButton("mfi.action.bundle", icon: "doc.zipper", color: RelocTheme.emerald) {
-                RelocDocumentPicker.present(kind: .mfiCredential) { url in
-                    viewModel.importMFiFile(from: url)
-                }
-            }
-            Button {
-                RelocTheme.hapticLight()
-                pasteText = ""
-                showPaste = true
-            } label: {
-                rowLabel(L10n.tr("mfi.action.paste"), icon: "doc.on.clipboard", color: .indigo)
-            }
-            .tint(.primary)
 
             if viewModel.mfiAvailability.importedStored {
                 Button(role: .destructive) {
@@ -96,42 +58,6 @@ struct MFiCredentialSection: View {
             Button(L10n.tr("common.cancel"), role: .cancel) {}
         } message: {
             Text(L10n.tr("mfi.remove.message"))
-        }
-        .sheet(isPresented: $showPaste) {
-            NavigationStack {
-                VStack(alignment: .leading, spacing: 12) {
-                    Text(L10n.tr("mfi.paste.help"))
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
-                    TextEditor(text: $pasteText)
-                        .font(.system(.footnote, design: .monospaced))
-                        .textInputAutocapitalization(.never)
-                        .autocorrectionDisabled()
-                        .scrollContentBackground(.hidden)
-                        .padding(8)
-                        .background(Color(uiColor: .secondarySystemBackground), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-                }
-                .padding()
-                .navigationTitle(L10n.tr("mfi.paste.title"))
-                .navigationBarTitleDisplayMode(.inline)
-                .toolbar {
-                    ToolbarItem(placement: .cancellationAction) {
-                        Button(L10n.tr("common.cancel")) {
-                            pasteText = ""
-                            showPaste = false
-                        }
-                    }
-                    ToolbarItem(placement: .confirmationAction) {
-                        Button(L10n.tr("mfi.paste.import")) {
-                            let text = pasteText
-                            pasteText = ""
-                            showPaste = false
-                            viewModel.importMFiPastedText(text)
-                        }
-                        .disabled(pasteText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-                    }
-                }
-            }
         }
     }
 
@@ -161,27 +87,6 @@ struct MFiCredentialSection: View {
         case .imported: return L10n.tr("mfi.imported.body")
         case .bundled: return L10n.tr("mfi.bundled.body")
         }
-    }
-
-    private func dateText(_ date: Date) -> String {
-        let formatter = DateFormatter()
-        formatter.locale = locale
-        formatter.timeZone = TimeZone(secondsFromGMT: 0)
-        formatter.dateStyle = .medium
-        formatter.timeStyle = .none
-        return formatter.string(from: date)
-    }
-
-    private func labeledValue(_ title: String, _ value: String, monospaced: Bool = false) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Text(title)
-                .font(.caption)
-                .foregroundStyle(.secondary)
-            Text(value)
-                .font(monospaced ? .system(.subheadline, design: .monospaced) : .subheadline)
-                .textSelection(.enabled)
-        }
-        .padding(.vertical, 2)
     }
 
     private func importButton(_ key: String, icon: String, color: Color, action: @escaping () -> Void) -> some View {

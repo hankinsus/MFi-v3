@@ -16,6 +16,8 @@ final class LocationRefreshPresenter: NSObject, ObservableObject {
 
     /// Called when the PiP guide closes, fails to start, or tears down so view-model refresh flags never stick.
     var onGuideClosed: (() -> Void)?
+    /// Called once when the system PiP window actually starts, so a Settings jump is not fired into a transition.
+    var onPictureInPictureDidStart: (() -> Void)?
 
     private var hostView: SampleBufferHostView?
     private var pipController: AVPictureInPictureController?
@@ -569,6 +571,9 @@ extension LocationRefreshPresenter: AVPictureInPictureControllerDelegate {
         Task { @MainActor in
             guard pictureInPictureController === self.pipController else { return }
             self.isActive = true
+            let callback = self.onPictureInPictureDidStart
+            self.onPictureInPictureDidStart = nil
+            callback?()
         }
     }
 

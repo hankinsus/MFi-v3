@@ -1,4 +1,5 @@
 /* 頁籤與通用 */
+"tab.map" = "地圖";
 "tab.location" = "定位";
 "tab.settings" = "設定";
 "tab.logs" = "實測與日誌";
@@ -62,12 +63,12 @@
 "settings.apple_map_style" = "Apple 地圖樣式";
 "settings.appearance.footer" = "預設使用 Apple 系統地圖（MapKit 原生）；如需純國際 WGS-84 圖磚，可切換為全球街道圖、OpenStreetMap 或全球衛星圖。";
 "settings.section.shortcuts" = "捷徑";
-"settings.shortcuts.start_summary" = "選取收藏地點 → 啟動定位 → 跳轉系統定位頁清除快取";
-"settings.shortcuts.stop_summary" = "停止定位 → 顯示倒數浮窗並跳轉系統定位頁恢復真實 GPS";
+"settings.shortcuts.start_summary" = "選取收藏地點並啟動定位。只有目標超過 15 公里時才會嘗試打開系統定位服務。";
+"settings.shortcuts.stop_summary" = "停止虛擬定位並恢復本機真實位置。";
 "settings.shortcuts.open_app" = "開啟 Apple「捷徑」";
 "settings.shortcuts.copy_prefs_title" = "複製系統定位服務直達連結";
 "settings.shortcuts.copied" = "已複製";
-"settings.shortcuts.footer" = "在「捷徑」App 搜尋 Reloc 即可加入以上動作；若需自行串接跳轉，可在「開始虛擬定位」後接「打開 URL」並傳入 prefs:root=Privacy&path=LOCATION。";
+"settings.shortcuts.footer" = "在「捷徑」App 搜尋 Reloc 即可加入這些動作。只有目標超過 15 公里時才會嘗試打開定位服務。也可在開始定位後自行接「打開 URL」並傳入 prefs:root=Privacy&path=LOCATION。";
 
 /* 地圖選點 */
 "map.search.placeholder" = "搜尋地點或輸入 緯度, 經度";
@@ -90,7 +91,7 @@
 "map.status.auth_refresh" = "已驗證 · 待重新整理訂閱";
 "map.status.auth_waking" = "已驗證 · 喚醒訂閱中…";
 "map.status.connecting" = "正在啟動定位…";
-"map.status.idle" = "就緒 · 選點後開始";
+"map.status.idle" = "已就緒 · 真實位置";
 
 "map.altitude.resolving" = "海拔解析中…";
 "map.altitude.value" = "海拔 %.1fm";
@@ -132,7 +133,7 @@
 "map.search.error.network" = "搜尋失敗，請檢查網路連線";
 
 /* 收藏與路線 */
-"places.title" = "收藏與路線";
+"places.title" = "收藏";
 "places.picker" = "分類";
 "places.tab.favorites" = "收藏 (%d)";
 "places.tab.routes" = "路線 (%d)";
@@ -230,22 +231,23 @@
 "gpx.error.invalid_xml" = "GPX 檔案格式無效：%@";
 "gpx.error.no_coordinates" = "此 GPX 檔案中找不到有效座標點。";
 "gpx.error.stop_session_first" = "請先停止目前的軌跡模擬，再匯入新的 GPX 檔案。";
+"gpx.error.routes_removed" = "不再匯入軌跡檔。只含一個點的 GPX 仍可設為地圖選點。";
 
 /* 資料備份與遷移 (JSON) */
 "settings.section.backup" = "資料備份與遷移";
-"settings.backup.footer" = "可將全部收藏地點與常用路線匯出為 JSON 備份，方便換機還原、備份或分享；匯入時會自動去重合併且不覆蓋現有資料，也支援直接匯入 GPX 軌跡檔。";
-"backup.action.export" = "匯出收藏與路線（JSON 備份）";
+"settings.backup.footer" = "可將收藏地點匯出為 JSON 備份，方便換機、備份或分享。匯入時自動去重合併，不會覆蓋現有收藏。";
+"backup.action.export" = "匯出收藏（JSON 備份）";
 "backup.action.import" = "匯入備份（JSON）";
-"backup.action.import_any" = "匯入備份或 GPX 檔案";
-"backup.export.summary" = "%d 個收藏 · %d 條路線";
-"backup.import.subtitle" = "支援 Reloc JSON 備份與標準 GPX 軌跡";
-"backup.import.success" = "匯入完成：新增 %d 個收藏地點、%d 條路線。";
-"backup.import.success_with_updates" = "匯入完成：新增 %d 個收藏地點、%d 條路線（更新 %d 項）。";
+"backup.action.import_any" = "匯入備份（JSON）";
+"backup.export.summary" = "%d 個收藏";
+"backup.import.subtitle" = "僅支援 Reloc JSON 收藏備份";
+"backup.import.success" = "匯入完成：新增 %d 個收藏地點。";
+"backup.import.success_with_updates" = "匯入完成：新增 %d 個收藏地點（更新 %d 項）。";
 "backup.error.unreadable" = "無法讀取所選的備份檔案。";
 "backup.error.too_large" = "備份檔案大小超過 20 MB 上限。";
 "backup.error.invalid_format" = "備份 JSON 格式無效：%@";
-"backup.error.empty" = "此備份檔案中未包含有效的收藏或路線資料。";
-"backup.error.nothing_to_export" = "目前尚無可匯出的收藏地點或常用路線。";
+"backup.error.empty" = "此備份檔案中未包含有效的收藏地點。";
+"backup.error.nothing_to_export" = "目前尚無可匯出的收藏地點。";
 
 /* 預設收藏 */
 "favorite.tokyo_station.name" = "東京車站";
@@ -295,7 +297,7 @@
 "pip.step1.headline" = "① 關閉系統「定位服務」";
 "pip.step1.subtitle" = "關閉後將自動開始倒數計時，無需手動計時";
 "pip.step1.subtitle_seconds" = "關閉後將自動開始 %d 秒倒數計時，無需手動計時";
-"pip.step1.distant_subtitle_seconds" = "關閉後自動倒數 %d 秒；遠距離請確認設定內 Wi-Fi 已徹底關閉";
+"pip.step1.distant_subtitle_seconds" = "無法代開飛航模式或小火箭，請先自行打開。再關閉定位服務，關閉後自動倒數 %d 秒。";
 "pip.step1.restore.subtitle" = "清除外設殘留快取，關閉後將自動開始倒數";
 "pip.step2.headline" = "② 正在清除系統定位快取";
 "pip.step2.restore.headline" = "② 正在清除外設殘留快取";
@@ -338,12 +340,12 @@
 "intent.prompt.choose_favorite" = "請選擇要定位的收藏地點";
 
 "intent.start_favorite.title" = "開始虛擬定位";
-"intent.start_favorite.desc" = "選擇收藏地點並啟動虛擬定位，可選顯示重新整理倒數浮窗並跳轉系統「定位服務」頁面清除快取（同時輸出 prefs: 連結）。";
+"intent.start_favorite.desc" = "選擇收藏地點並啟動虛擬定位。只有目標距離真實位置超過 15 公里時，才會顯示倒數並嘗試打開「定位服務」。";
 "intent.start_favorite.short" = "開始定位";
 "Locate ${place} and refresh cache" = "定位至 ${place} 並重新整理快取";
 
 "intent.stop.title" = "關閉虛擬定位";
-"intent.stop.desc" = "中斷虛擬外設定位，可選顯示恢復倒數浮窗並跳轉系統「定位服務」頁清除殘留快取恢復真實 GPS。";
+"intent.stop.desc" = "停止虛擬定位並恢復本機真實位置，與 App 內的「停止並恢復」相同。";
 "intent.stop.short" = "關閉定位";
 "Stop virtual location and refresh cache" = "關閉虛擬定位並重新整理恢復";
 
@@ -408,7 +410,7 @@
 "proxy_rules.warning.footer" = "僅封鎖 gs-loc.apple.com 與 gs-loc-cn.apple.com。請勿整段封鎖 ls.apple.com，否則會導致 Apple 地圖圖磚、地點搜尋與道路規劃失效。";
 
 /* 收藏搜尋、分組與完整編輯 */
-"places.search.placeholder" = "搜尋收藏、分組或路線";
+"places.search.placeholder" = "搜尋收藏或分組";
 "places.search.empty" = "找不到相符項目";
 "places.group.all" = "全部";
 "places.group.ungrouped" = "未分組";
@@ -444,7 +446,7 @@
 "intent.start_route.short" = "開始軌跡";
 "Start route ${route}" = "啟動路線 ${route}";
 "intent.start_coord.title" = "指定座標定位";
-"intent.start_coord.desc" = "依自訂經緯度（支援 WGS-84 與 GCJ-02）啟動虛擬外設定位，適合自動化與 NFC 連動。";
+"intent.start_coord.desc" = "依自訂經緯度（支援 WGS-84 與 GCJ-02）啟動虛擬定位。只有目標超過 15 公里時才會嘗試打開「定位服務」。";
 "Locate at (${latitude}, ${longitude})" = "定位至座標 (${latitude}, ${longitude})";
 
 /* 配件認證憑據 */
@@ -453,28 +455,16 @@
 "mfi.source.imported" = "本機匯入";
 "mfi.source.bundled" = "隨建置附帶";
 "mfi.source.none" = "尚未匯入";
-"mfi.subject" = "主體";
-"mfi.serial" = "序號";
-"mfi.validity" = "有效期（UTC）";
-"mfi.validity.range" = "%1$@ – %2$@";
-"mfi.validity.expired" = "已過期";
-"mfi.validity.not_yet" = "尚未生效";
-"mfi.subject.unknown" = "未知主體";
 "mfi.none.body" = "公開版本不含配件認證憑據。請匯入 PKCS#7 憑證和未加密的 P-256 私鑰。憑據只保存在本機鑰匙圈，並優先於隨建置附帶的憑據。";
 "mfi.imported.body" = "憑據只保存在本機鑰匙圈，應用程式不會匯出。移除後，若此建置附帶憑據，會自動改回使用附帶憑據。";
 "mfi.bundled.body" = "目前使用的是隨建置附帶的憑據。匯入你自己的憑證和私鑰後，會優先使用匯入的憑據，直到你移除它們。";
 "mfi.unusable.body" = "已儲存的憑據無法使用。請重新匯入憑證和私鑰，或移除它們以改用附帶憑據。";
 "mfi.action.certificate" = "選擇憑證";
 "mfi.action.key" = "選擇私鑰";
-"mfi.action.bundle" = "匯入 Zip 或 PEM";
-"mfi.action.paste" = "貼上 PEM";
 "mfi.action.remove" = "移除已匯入的憑據";
 "mfi.action.clear_pending" = "清除已選檔案";
 "mfi.pending.certificate" = "已選擇憑證。請再選擇與之相符的私鑰。";
 "mfi.pending.key" = "已選擇私鑰。請再選擇與之相符的憑證。";
-"mfi.paste.title" = "貼上 PEM";
-"mfi.paste.help" = "貼上未加密的 PKCS#8 或 SEC1 私鑰，以及憑證或 PKCS#7。此頁面不會匯出任何內容。";
-"mfi.paste.import" = "匯入";
 "mfi.import.success" = "憑據已儲存在本機。";
 "mfi.remove.title" = "移除已匯入的憑據？";
 "mfi.remove.message" = "鑰匙圈中的複本將被刪除。只有此建置附帶憑證時，才會改用附帶憑據。";
@@ -511,3 +501,30 @@
 "longjump.action.got_it" = "知道了";
 "longjump.action.rules" = "防回彈規則";
 "longjump.banner.button" = "操作清單";
+
+/* Added settings, map link, and starter cities */
+"settings.diagnostics_tab" = "記錄協定日誌";
+"map.locate.virtual" = "飛到目前虛擬定位";
+"map.locate.real" = "飛到本機真實 GPS";
+"map.menu.paste_link" = "貼上地圖連結或座標";
+"maplink.error.unparsed" = "這段文字沒有可用座標。請貼上高德、蘋果地圖或 Google 地圖連結，或「緯度, 經度」。";
+"intent.start_link.title" = "從分享的位置開始";
+"intent.start_link.desc" = "用高德、蘋果地圖或 Google 地圖連結，或貼上的座標，設定選點並開始定位。";
+"intent.start_link.short" = "分享的位置";
+"intent.param.shared_text" = "連結或座標";
+"intent.prompt.shared_text" = "貼上地圖連結或座標";
+"favorite.city.new_york" = "紐約";
+"favorite.city.los_angeles" = "洛杉磯";
+"favorite.city.london" = "倫敦";
+"favorite.city.singapore" = "新加坡";
+"favorite.city.hong_kong" = "香港";
+"favorite.city.seoul" = "首爾";
+
+"pip.jump.manual" = "無法自動打開「隱私權與安全性 → 定位服務」。請自行進入該頁：先打開飛航模式與 Shadowrocket，再關閉定位服務，等待倒數後重新打開。";
+"map.jump.retry" = "再次嘗試打開定位服務";
+"map.locate.follow" = "定位並跟隨本機真實位置";
+"map.locate.waiting" = "正在取得本機真實位置…";
+"map.status.real_waiting" = "正在取得真實位置";
+"settings.diagnostics_tab.footer" = "關閉後不再記錄新的協定事件。三個分頁都會保留。";
+"logs.recording_off.title" = "日誌記錄已關閉";
+"logs.recording_off.subtitle" = "目前沒有記錄協定事件。在設定裡打開「記錄協定日誌」後才會繼續寫入。";

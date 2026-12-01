@@ -18,10 +18,12 @@ struct WebMercatorMapView: UIViewRepresentable {
     var freehandHeadCoordinate: CLLocationCoordinate2D? = nil
     var freehandTailCoordinate: CLLocationCoordinate2D? = nil
     var canDragRouteWaypoints: Bool = false
+    var userCoordinate: CLLocationCoordinate2D? = nil
     let mapSource: MapSource
     @Binding var cameraTarget: CLLocationCoordinate2D?
     let onTapCoordinate: (CLLocationCoordinate2D) -> Void
     var onRegionChange: ((MKCoordinateRegion) -> Void)? = nil
+    var onUserMovedMap: (() -> Void)? = nil
     var onFinishFreehandStroke: (([CLLocationCoordinate2D]) -> Void)? = nil
     var onMoveRouteWaypoint: ((Int, CLLocationCoordinate2D) -> Void)? = nil
 
@@ -30,6 +32,7 @@ struct WebMercatorMapView: UIViewRepresentable {
         view.semanticContentAttribute = .forceLeftToRight
         view.onTapCoordinate = onTapCoordinate
         view.onRegionChange = onRegionChange
+        view.onUserMovedMap = onUserMovedMap
         view.onFinishFreehandStroke = onFinishFreehandStroke
         view.onMoveRouteWaypoint = onMoveRouteWaypoint
         view.isFreehandDrawing = isFreehandDrawing
@@ -42,7 +45,8 @@ struct WebMercatorMapView: UIViewRepresentable {
             headingDegrees: activeHeadingDegrees,
             isRunning: isSessionRunning,
             pending: pendingCoordinate,
-            showActive: showActivePin
+            showActive: showActivePin,
+            user: userCoordinate
         )
         view.updateRoute(polyline: routePolyline, waypoints: routeWaypoints, isRunning: isSessionRunning)
         return view
@@ -51,6 +55,7 @@ struct WebMercatorMapView: UIViewRepresentable {
     func updateUIView(_ uiView: WebMercatorCanvasView, context: Context) {
         uiView.onTapCoordinate = onTapCoordinate
         uiView.onRegionChange = onRegionChange
+        uiView.onUserMovedMap = onUserMovedMap
         uiView.onFinishFreehandStroke = onFinishFreehandStroke
         uiView.onMoveRouteWaypoint = onMoveRouteWaypoint
         if uiView.isFreehandDrawing != isFreehandDrawing {
@@ -69,6 +74,7 @@ struct WebMercatorMapView: UIViewRepresentable {
             isRunning: isSessionRunning,
             pending: pendingCoordinate,
             showActive: showActivePin,
+            user: userCoordinate,
             deferLayout: true
         )
         uiView.updateRoute(polyline: routePolyline, waypoints: routeWaypoints, isRunning: isSessionRunning)
@@ -139,6 +145,7 @@ final class WebMercatorCanvasView: UIView, UIGestureRecognizerDelegate {
 
     var onTapCoordinate: ((CLLocationCoordinate2D) -> Void)?
     var onRegionChange: ((MKCoordinateRegion) -> Void)?
+    var onUserMovedMap: (() -> Void)?
     var onFinishFreehandStroke: (([CLLocationCoordinate2D]) -> Void)?
     var onMoveRouteWaypoint: ((Int, CLLocationCoordinate2D) -> Void)?
     var isFreehandDrawing: Bool = false {
@@ -180,6 +187,14 @@ final class WebMercatorCanvasView: UIView, UIGestureRecognizerDelegate {
     private let freehandOverlay = FreehandDrawingOverlayView()
     private let activePin = MapPinView(kind: .active)
     private let pendingPin = MapPinView(kind: .pending)
+    private let userDot: UIView = {
+        let dot = UIView(frame: CGRect(x: 0, y: 0, width: 22, height: 22))
+        dot.backgroundColor = UIColor.systemBlue
+        dot.layer.cornerRadius = 11
+        dot.layer.borderWidth = 2.5
+        dot.layer.borderColor = UIColor.white.cgColor
+        return dot
+    }()
     private var routeWaypointViews: [RouteBadgeView] = []
     private var routePolylineNorms: [CGPoint] = []
     private var routeWaypointNorms: [CGPoint] = []
@@ -193,6 +208,7 @@ final class WebMercatorCanvasView: UIView, UIGestureRecognizerDelegate {
 
     private var activeCoord = CLLocationCoordinate2D(latitude: 37.334606, longitude: -122.009102)
     private var pendingCoord: CLLocationCoordinate2D?
+    private var userCoord: CLLocationCoordinate2D?
     private var showActivePin = true
 
     private var tileViews: [DisplayTileKey: UIImageView] = [:]
@@ -296,6 +312,9 @@ final class WebMercatorCanvasView: UIView, UIGestureRecognizerDelegate {
         pinContainer.addSubview(activePin)
         pendingPin.isHidden = true
         pinContainer.addSubview(pendingPin)
+        userDot.isHidden = true
+        userDot.isUserInteractionEnabled = false
+        pinContainer.addSubview(userDot)
 
         freehandOverlay.convertPointToCoordinate = { [weak self] pt in
             guard let self else { return kCLLocationCoordinate2DInvalid }
@@ -421,11 +440,14 @@ final class WebMercatorCanvasView: UIView, UIGestureRecognizerDelegate {
         isRunning: Bool,
         pending: CLLocationCoordinate2D?,
         showActive: Bool = true,
+        user: CLLocationCoordinate2D? = nil,
         deferLayout: Bool = false
     ) {
         activeCoord = active
         pendingCoord = pending
+        userCoord = user
         showActivePin = showActive
+        userDot.isHidden = (user == nil)
         activePin.setRunning(isRunning)
         activePin.setHeading(headingDegrees)
         activePin.isHidden = !showActive
@@ -563,6 +585,9 @@ final class WebMercatorCanvasView: UIView, UIGestureRecognizerDelegate {
         let worldPixels = 256.0 * pow(2.0, currentZoom)
         switch gesture.state {
         case .began:
+            if !isCameraAnimating {
+                onUserMovedMap?()
+            }
             stopDisplayLink()
             panStartCenterNorm = centerNorm
             panNeedsRebaseAfterPinch = false
@@ -873,6 +898,10 @@ final class WebMercatorCanvasView: UIView, UIGestureRecognizerDelegate {
         if let pending = pendingCoord {
             let pendingPt = screenPoint(for: WebMercatorProjection.toNormalized(pending))
             pendingPin.center = CGPoint(x: pendingPt.x, y: pendingPt.y - pendingPin.bounds.height / 2.0)
+        }
+
+        if let user = userCoord {
+            userDot.center = screenPoint(for: WebMercatorProjection.toNormalized(user))
         }
 
         if isFreehandDrawing {

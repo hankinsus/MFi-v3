@@ -113,6 +113,27 @@ public enum LongJumpPlanner {
         return .reestablishSession
     }
 
+    /// In-app start never waits on the checklist. Past the screening radius the session
+    /// still starts, and the caller runs the existing one-tap refresh after MFi auth.
+    public static func inAppStartShouldRefreshAfterAuth(distanceFromRealMeters: Double?) -> Bool {
+        guard let distanceFromRealMeters, distanceFromRealMeters.isFinite else { return false }
+        return distanceFromRealMeters > screeningRadiusMeters
+    }
+
+    /// An in-app pin update past 15 km from the real position uses the same refresh,
+    /// except a small move of a fix that has already locked.
+    public static func inAppUpdateShouldRefreshAfterAuth(
+        distanceFromRealMeters: Double?,
+        moveStrategy: LongJumpStrategy,
+        locationAlreadyConfirmed: Bool
+    ) -> Bool {
+        guard inAppStartShouldRefreshAfterAuth(distanceFromRealMeters: distanceFromRealMeters) else {
+            return false
+        }
+        if moveStrategy == .reestablishSession { return true }
+        return !locationAlreadyConfirmed
+    }
+
     public static func classifyReportedFix(
         targetLatitude: Double,
         targetLongitude: Double,

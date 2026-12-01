@@ -1,7 +1,8 @@
 /* Tabs & Common */
+"tab.map" = "Map";
 "tab.location" = "Location";
 "tab.settings" = "Settings";
-"tab.logs" = "Diagnostics";
+"tab.logs" = "Logs";
 "common.alert.title" = "Notice";
 "common.ok" = "OK";
 "common.cancel" = "Cancel";
@@ -62,12 +63,12 @@
 "settings.apple_map_style" = "Apple Maps Style";
 "settings.appearance.footer" = "Uses Apple Maps (MapKit) by default. Switch to Global Street, OpenStreetMap, or Global Satellite for pure international WGS-84 tiles.";
 "settings.section.shortcuts" = "Shortcuts";
-"settings.shortcuts.start_summary" = "Pick favorite → Start GPS → Jump to Location Services to clear cache";
-"settings.shortcuts.stop_summary" = "Stop GPS → Attach 7s PiP timer & jump to Location Services for real GPS";
+"settings.shortcuts.start_summary" = "Pick a favorite and start GPS. Location Services opens only past 15 km.";
+"settings.shortcuts.stop_summary" = "Stop virtual GPS and restore the phone's real location.";
 "settings.shortcuts.open_app" = "Open Apple Shortcuts";
 "settings.shortcuts.copy_prefs_title" = "Copy Location Services Deep-Link";
 "settings.shortcuts.copied" = "Copied";
-"settings.shortcuts.footer" = "Search Reloc in the Shortcuts app to add these two actions. To chain Shortcuts' own Open URL action instead, pass prefs:root=Privacy&path=LOCATION after Start Virtual Location.";
+"settings.shortcuts.footer" = "Search Reloc in Shortcuts to add these actions. A start more than 15 km away tries to open Location Services. You can also chain Open URL with prefs:root=Privacy&path=LOCATION.";
 
 /* Map Picker */
 "map.search.placeholder" = "Search place or lat, lon";
@@ -90,7 +91,7 @@
 "map.status.auth_refresh" = "Authenticated · Refresh Needed";
 "map.status.auth_waking" = "Authenticated · Subscribing…";
 "map.status.connecting" = "Starting Location…";
-"map.status.idle" = "Ready · Pick a Point";
+"map.status.idle" = "Ready · Real Position";
 
 "map.altitude.resolving" = "Elevation…";
 "map.altitude.value" = "Alt %.1fm";
@@ -132,7 +133,7 @@
 "map.search.error.network" = "Search failed. Please check your network connection.";
 
 /* Places Sheet */
-"places.title" = "Saved & Routes";
+"places.title" = "Saved Places";
 "places.picker" = "Category";
 "places.tab.favorites" = "Places (%d)";
 "places.tab.routes" = "Routes (%d)";
@@ -230,22 +231,23 @@
 "gpx.error.invalid_xml" = "Invalid GPX XML format: %@";
 "gpx.error.no_coordinates" = "No valid coordinates found in this GPX file.";
 "gpx.error.stop_session_first" = "Stop the active route simulation before importing a GPX file.";
+"gpx.error.routes_removed" = "Route files are no longer imported. A GPX file with one point can still set the map pin.";
 
 /* Backup & Migration (JSON) */
 "settings.section.backup" = "Backup & Migration";
-"settings.backup.footer" = "Export all saved places and routes as a JSON backup for device transfer or sharing. Importing merges items safely without duplicates; you can also import GPX tracks directly here.";
-"backup.action.export" = "Export Places & Routes (JSON)";
+"settings.backup.footer" = "Export saved places as a JSON backup for device transfer or sharing. Importing merges places without duplicates and does not replace places already on this device.";
+"backup.action.export" = "Export Places (JSON)";
 "backup.action.import" = "Import Backup (JSON)";
-"backup.action.import_any" = "Import Backup or GPX";
-"backup.export.summary" = "%d places · %d routes";
-"backup.import.subtitle" = "Supports Reloc JSON backups & GPX files";
-"backup.import.success" = "Import complete: added %d places and %d routes.";
-"backup.import.success_with_updates" = "Import complete: added %d places and %d routes (%d updated).";
+"backup.action.import_any" = "Import Backup (JSON)";
+"backup.export.summary" = "%d places";
+"backup.import.subtitle" = "Reloc JSON backup of saved places";
+"backup.import.success" = "Import complete: added %d places.";
+"backup.import.success_with_updates" = "Import complete: added %d places (%d updated).";
 "backup.error.unreadable" = "Unable to read the selected backup file.";
 "backup.error.too_large" = "Backup file exceeds the 20 MB size limit.";
 "backup.error.invalid_format" = "Invalid backup JSON format: %@";
-"backup.error.empty" = "No valid places or routes found in this backup file.";
-"backup.error.nothing_to_export" = "No saved places or routes available to export yet.";
+"backup.error.empty" = "No valid places found in this backup file.";
+"backup.error.nothing_to_export" = "No saved places available to export yet.";
 
 /* Starter Favorites */
 "favorite.tokyo_station.name" = "Tokyo Station";
@@ -295,7 +297,7 @@
 "pip.step1.headline" = "① Turn OFF Location Services";
 "pip.step1.subtitle" = "A 7-second countdown starts automatically once off";
 "pip.step1.subtitle_seconds" = "A %ds countdown starts automatically once turned off";
-"pip.step1.distant_subtitle_seconds" = "Auto %ds timer; for >15 km ensure Wi-Fi is OFF in Settings";
+"pip.step1.distant_subtitle_seconds" = "Reloc cannot turn on Airplane Mode or Shadowrocket. Turn both on, then turn Location Services off. %ds countdown starts.";
 "pip.step1.restore.subtitle" = "Clears accessory cache; 7s countdown starts automatically";
 "pip.step2.headline" = "② Clearing System Location Cache";
 "pip.step2.restore.headline" = "② Clearing Accessory Cache";
@@ -338,12 +340,12 @@
 "intent.prompt.choose_favorite" = "Which saved place would you like to locate?";
 
 "intent.start_favorite.title" = "Start Virtual Location";
-"intent.start_favorite.desc" = "Pick a favorite, start virtual GPS, launch the 7s PiP refresh timer, and jump to iOS Location Services to clear cache (also outputs prefs: URL).";
+"intent.start_favorite.desc" = "Pick a saved place and start virtual GPS. The refresh guide and Location Services open only when that place is more than 15 km from your real position.";
 "intent.start_favorite.short" = "Start Location";
 "Locate ${place} and refresh cache" = "Locate ${place} and refresh cache";
 
 "intent.stop.title" = "Stop Virtual Location";
-"intent.stop.desc" = "Disconnect the virtual accessory, launch the 7s restore PiP timer, and jump straight to iOS Location Services to clear residual cache.";
+"intent.stop.desc" = "Stop virtual GPS and restore the phone's real location, the same as Stop and Restore in the app.";
 "intent.stop.short" = "Stop Location";
 "Stop virtual location and refresh cache" = "Stop virtual location and refresh cache";
 
@@ -408,7 +410,7 @@
 "proxy_rules.warning.footer" = "Only blocks gs-loc.apple.com and gs-loc-cn.apple.com. Do NOT blanket-block ls.apple.com, or Apple Maps tiles, search, and road routing will stop working.";
 
 /* Places Search, Grouping & Full Editor */
-"places.search.placeholder" = "Search saved places, groups, or routes";
+"places.search.placeholder" = "Search saved places or groups";
 "places.search.empty" = "No matching items";
 "places.group.all" = "All";
 "places.group.ungrouped" = "Ungrouped";
@@ -444,7 +446,7 @@
 "intent.start_route.short" = "Start Route";
 "Start route ${route}" = "Start route ${route}";
 "intent.start_coord.title" = "Start Location at Coordinates";
-"intent.start_coord.desc" = "Inject virtual GPS at custom latitude and longitude (supports WGS-84 and GCJ-02), ideal for Shortcuts and NFC automations.";
+"intent.start_coord.desc" = "Start virtual GPS at a latitude and longitude (WGS-84 or GCJ-02). Location Services opens only when that point is more than 15 km away.";
 "Locate at (${latitude}, ${longitude})" = "Locate at (${latitude}, ${longitude})";
 
 /* Accessory credentials */
@@ -453,28 +455,16 @@
 "mfi.source.imported" = "Imported on this device";
 "mfi.source.bundled" = "Bundled with this build";
 "mfi.source.none" = "Not imported";
-"mfi.subject" = "Subject";
-"mfi.serial" = "Serial";
-"mfi.validity" = "Validity (UTC)";
-"mfi.validity.range" = "%1$@ – %2$@";
-"mfi.validity.expired" = "Expired";
-"mfi.validity.not_yet" = "Not yet valid";
-"mfi.subject.unknown" = "Unknown subject";
 "mfi.none.body" = "Public builds do not include accessory credentials. Import your PKCS#7 certificate and unencrypted P-256 private key. They stay in this device's Keychain and are used before any bundled credentials.";
 "mfi.imported.body" = "These credentials stay in this device's Keychain and are never exported. Removing them falls back to bundled credentials when this build includes them.";
 "mfi.bundled.body" = "This build includes bundled credentials. Importing your own replaces them until you remove the import.";
 "mfi.unusable.body" = "Saved credentials could not be used. Import the certificate and key again, or remove them to fall back to a bundled copy.";
 "mfi.action.certificate" = "Choose Certificate";
 "mfi.action.key" = "Choose Private Key";
-"mfi.action.bundle" = "Import Zip or PEM";
-"mfi.action.paste" = "Paste PEM";
 "mfi.action.remove" = "Remove Imported Credentials";
 "mfi.action.clear_pending" = "Clear Selection";
 "mfi.pending.certificate" = "Certificate selected. Now choose the matching private key.";
 "mfi.pending.key" = "Private key selected. Now choose the matching certificate.";
-"mfi.paste.title" = "Paste PEM";
-"mfi.paste.help" = "Paste an unencrypted PKCS#8 or SEC1 private key and a certificate or PKCS#7 container. Nothing on this screen is exported.";
-"mfi.paste.import" = "Import";
 "mfi.import.success" = "Credentials saved on this device.";
 "mfi.remove.title" = "Remove Imported Credentials?";
 "mfi.remove.message" = "The Keychain copy will be deleted. Bundled credentials are used only when this build includes them.";
@@ -511,3 +501,30 @@
 "longjump.action.got_it" = "Got It";
 "longjump.action.rules" = "Proxy Rules";
 "longjump.banner.button" = "Checklist";
+
+/* Added settings, map link, and starter cities */
+"settings.diagnostics_tab" = "Record protocol logs";
+"map.locate.virtual" = "Show the active virtual pin";
+"map.locate.real" = "Show your real GPS position";
+"map.menu.paste_link" = "Paste map link or coordinates";
+"maplink.error.unparsed" = "That text has no usable coordinates. Paste an Amap, Apple Maps, or Google Maps link, or a latitude, longitude pair.";
+"intent.start_link.title" = "Start Shared Place";
+"intent.start_link.desc" = "Start at a place from an Amap, Apple Maps, or Google Maps link, or from pasted coordinates.";
+"intent.start_link.short" = "Shared Place";
+"intent.param.shared_text" = "Link or coordinates";
+"intent.prompt.shared_text" = "Paste a map link or coordinates";
+"favorite.city.new_york" = "New York";
+"favorite.city.los_angeles" = "Los Angeles";
+"favorite.city.london" = "London";
+"favorite.city.singapore" = "Singapore";
+"favorite.city.hong_kong" = "Hong Kong";
+"favorite.city.seoul" = "Seoul";
+
+"pip.jump.manual" = "Reloc could not open Privacy & Security → Location Services. Open that page yourself, turn Airplane Mode and Shadowrocket on, turn Location Services off, wait for the countdown, then turn it back on.";
+"map.jump.retry" = "Try opening Location Services again";
+"map.locate.follow" = "Center and follow your real GPS position";
+"map.locate.waiting" = "Waiting for a real GPS fix…";
+"map.status.real_waiting" = "Waiting for real GPS";
+"settings.diagnostics_tab.footer" = "Off stops new log events. The Logs tab stays in the bar.";
+"logs.recording_off.title" = "Logging is off";
+"logs.recording_off.subtitle" = "Protocol events are not being recorded. Turn Record protocol logs on in Settings to capture them again.";

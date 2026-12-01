@@ -1,15 +1,13 @@
 import CoreLocation
 import MapKit
 import SwiftUI
+import UIKit
 import UniformTypeIdentifiers
 
 struct MapPickerView: View {
     private enum PostPlacesAction {
-        case importGPX
         case importBackup
         case exportBackup
-        case exportRouteGPX(SavedRoute)
-        case exportFavoriteGPX(FavoriteLocation)
     }
 
     @ObservedObject var viewModel: RelocViewModel
@@ -33,18 +31,12 @@ struct MapPickerView: View {
         case manualCoordinate
         case places
         case share(SharedFileItem)
-        case proxyRules
-        case routeGoal
-        case paceEditor
 
         var id: String {
             switch self {
             case .manualCoordinate: return "manualCoordinate"
             case .places: return "places"
             case .share(let item): return "share-\(item.id.uuidString)"
-            case .proxyRules: return "proxyRules"
-            case .routeGoal: return "routeGoal"
-            case .paceEditor: return "paceEditor"
             }
         }
     }
@@ -115,13 +107,17 @@ struct MapPickerView: View {
                     freehandHeadCoordinate: viewModel.freehandContinuationHeadMapCoordinate,
                     freehandTailCoordinate: viewModel.freehandContinuationTailMapCoordinate,
                     canDragRouteWaypoints: viewModel.canDragRouteWaypoints,
+                    userCoordinate: viewModel.snapshot.isRunning ? nil : viewModel.displayedUserMapCoordinate,
                     mapSource: viewModel.mapSource,
                     cameraTarget: $cameraTarget,
                     onTapCoordinate: { coord in
                         handleMapTap(coord)
                     },
                     onRegionChange: { region in
-                        visibleMapRegion = region
+                        noteVisibleRegion(region)
+                    },
+                    onUserMovedMap: {
+                        viewModel.userPannedMap()
                     },
                     onFinishFreehandStroke: { coords in
                         RelocTheme.hapticMedium()
@@ -146,13 +142,17 @@ struct MapPickerView: View {
                     freehandHeadCoordinate: viewModel.freehandContinuationHeadMapCoordinate,
                     freehandTailCoordinate: viewModel.freehandContinuationTailMapCoordinate,
                     canDragRouteWaypoints: viewModel.canDragRouteWaypoints,
+                    userCoordinate: viewModel.snapshot.isRunning ? nil : viewModel.displayedUserMapCoordinate,
                     mapStyle: viewModel.mapStyle,
                     cameraTarget: $cameraTarget,
                     onTapCoordinate: { coord in
                         handleMapTap(coord)
                     },
                     onRegionChange: { region in
-                        visibleMapRegion = region
+                        noteVisibleRegion(region)
+                    },
+                    onUserMovedMap: {
+                        viewModel.userPannedMap()
                     },
                     onFinishFreehandStroke: { coords in
                         RelocTheme.hapticMedium()
@@ -169,35 +169,12 @@ struct MapPickerView: View {
             VStack(spacing: 10) {
                 Spacer(minLength: 0)
 
-                if !viewModel.isFreehandDrawing {
-                    HStack(alignment: .bottom) {
-                        if viewModel.isJoystickSessionActive {
-                            JoystickPadView(
-                                headingDegrees: viewModel.joystickProgress?.headingDegrees ?? 0,
-                                isMoving: viewModel.joystickProgress?.isMoving ?? false,
-                                isCruiseLocked: viewModel.joystickCruiseLocked,
-                                isWaitingForLock: viewModel.joystickProgress?.isWaitingForStartLock ?? true,
-                                onVectorChange: { mag, heading in
-                                    viewModel.updateJoystickInput(magnitude: mag, headingDegrees: heading)
-                                }
-                            )
-                        }
-                        Spacer()
-                        rightControlDock
-                    }
+                HStack(alignment: .bottom) {
+                    Spacer()
+                    rightControlDock
                 }
 
-                Group {
-                    if viewModel.isFreehandDrawing && !viewModel.isRouteSessionActive {
-                        compactFreehandDrawingCard
-                    } else if isRouteMode {
-                        routeControlCard
-                    } else if isJoystickMode {
-                        joystickControlCard
-                    } else {
-                        fixedLocationCard
-                    }
-                }
+                fixedLocationCard
                 .frame(maxWidth: floatingCardMaxWidth)
             }
             .padding(.horizontal, 12)
@@ -205,10 +182,7 @@ struct MapPickerView: View {
             .ignoresSafeArea(.keyboard, edges: .bottom)
 
             VStack(spacing: 10) {
-                if viewModel.isFreehandDrawing && !viewModel.isRouteSessionActive {
-                    freehandDrawingBanner
-                } else {
-                    searchBar
+                searchBar
                     if viewModel.mfiAvailability.source == .none && !hasSearchDropdown {
                         mfiImportBanner
                     }
@@ -221,14 +195,12 @@ struct MapPickerView: View {
                             interruptedRecoveryBanner(interrupted)
                         }
                     }
-                }
             }
             .frame(maxWidth: floatingCardMaxWidth)
             .padding(.horizontal, 12)
             .padding(.top, 8)
         }
         .ignoresSafeArea(.keyboard, edges: .bottom)
-        .toolbarBackground(.hidden, for: .tabBar)
         .relocOnChange(of: searchText) { newValue in
             handleSearchTextChange(newValue)
         }
@@ -256,15 +228,6 @@ struct MapPickerView: View {
                     onSelect: { coord in
                         cameraTarget = coord
                     },
-                    onImportGPX: {
-                        pendingPostPlacesAction = .importGPX
-                    },
-                    onExportGPX: { route in
-                        pendingPostPlacesAction = .exportRouteGPX(route)
-                    },
-                    onExportFavoriteGPX: { fav in
-                        pendingPostPlacesAction = .exportFavoriteGPX(fav)
-                    },
                     onExportBackup: {
                         pendingPostPlacesAction = .exportBackup
                     },
@@ -274,35 +237,10 @@ struct MapPickerView: View {
                 )
             case .share(let item):
                 ActivityShareSheet(url: item.url)
-            case .proxyRules:
-                AntiSnapbackRulesSheet()
-            case .routeGoal:
-                RouteGoalSheet(viewModel: viewModel)
-                    .presentationDetents([.fraction(0.62), .large])
-                    .presentationDragIndicator(.visible)
-            case .paceEditor:
-                RoutePaceSheet(viewModel: viewModel)
-                    .presentationDetents([.fraction(0.56), .large])
-                    .presentationDragIndicator(.visible)
             }
         }
-        .background {
-            Color.clear
-                .sheet(item: $viewModel.longJumpPrompt) { prompt in
-                    LongJumpChecklistSheet(
-                        prompt: prompt,
-                        onProceed: { viewModel.confirmLongJumpPrompt() },
-                        onClose: { viewModel.dismissLongJumpPrompt() },
-                        onProxyRules: {
-                            viewModel.dismissLongJumpPrompt()
-                            DispatchQueue.main.async {
-                                activeSheet = .proxyRules
-                            }
-                        }
-                    )
-                }
-        }
         .onAppear {
+            viewModel.controlMode = .fixed
             if let coord = viewModel.pendingCameraFocus {
                 cameraTarget = coord
                 viewModel.pendingCameraFocus = nil
@@ -352,35 +290,17 @@ struct MapPickerView: View {
         guard let action = pendingPostPlacesAction else { return }
         pendingPostPlacesAction = nil
         switch action {
-        case .importGPX:
-            presentGPXImporter()
         case .importBackup:
             presentDataImporter()
         case .exportBackup:
             if let url = viewModel.exportBackupArchive() {
                 activeSheet = .share(SharedFileItem(url: url))
             }
-        case .exportRouteGPX(let route):
-            if let url = viewModel.exportSavedRouteToGPX(route) {
-                activeSheet = .share(SharedFileItem(url: url))
-            }
-        case .exportFavoriteGPX(let fav):
-            if let url = viewModel.exportFavoriteToGPX(fav) {
-                activeSheet = .share(SharedFileItem(url: url))
-            }
-        }
-    }
-
-    private func presentGPXImporter() {
-        RelocDocumentPicker.present(kind: .gpx) { url in
-            if viewModel.importGPXFile(from: url) {
-                RelocTheme.hapticSuccess()
-            }
         }
     }
 
     private func presentDataImporter() {
-        RelocDocumentPicker.present(kind: .backupOrGPX) { url in
+        RelocDocumentPicker.present(kind: .jsonBackup) { url in
             if viewModel.importDataFile(from: url) {
                 RelocTheme.hapticSuccess()
             }
@@ -468,30 +388,49 @@ struct MapPickerView: View {
     }
 
     private var statusPillButton: some View {
-        Button(action: switchToConfig) {
-            HStack(spacing: 6) {
-                PulsingStatusDot(
-                    color: statusDotColor,
-                    isPulsing: viewModel.snapshot.isRunning
-                )
-                Text(statusPillTitle)
-                    .font(.caption.monospacedDigit().weight(.semibold))
-                    .foregroundStyle(Color.primary)
+        HStack(spacing: 6) {
+            PulsingStatusDot(
+                color: statusDotColor,
+                isPulsing: viewModel.snapshot.isRunning
+            )
+            Text(statusPillTitle)
+                .font(.caption.monospacedDigit().weight(.semibold))
+                .foregroundStyle(Color.primary)
+                .lineLimit(1)
+                .minimumScaleFactor(0.85)
+        }
+        .padding(.horizontal, 11)
+        .padding(.vertical, 6.5)
+        .background(.regularMaterial, in: Capsule())
+        .overlay(
+            Capsule().strokeBorder(Color.white.opacity(0.24), lineWidth: 0.7)
+        )
+        .shadow(color: .black.opacity(0.10), radius: 8, y: 3)
+        .accessibilityElement(children: .combine)
+    }
+
+    private var realCoordinateCapsule: some View {
+        HStack(spacing: 5) {
+            Image(systemName: "location.fill")
+                .font(.caption2)
+                .foregroundStyle(RelocTheme.emerald)
+            if let real = viewModel.realStatusFix {
+                Text(String(format: "%.4f, %.4f · %.0fm", real.latitude, real.longitude, real.altitude))
+                    .font(.system(size: 11, weight: .semibold, design: .monospaced))
                     .lineLimit(1)
                     .minimumScaleFactor(0.85)
-                Image(systemName: "chevron.forward")
-                    .font(.system(size: 10, weight: .bold))
-                    .foregroundStyle(Color.secondary)
+                    .environment(\.layoutDirection, .leftToRight)
+            } else {
+                Text(L10n.tr("map.status.real_waiting"))
+                    .font(.system(size: 11, weight: .semibold))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.85)
             }
-            .padding(.horizontal, 11)
-            .padding(.vertical, 6.5)
-            .background(.regularMaterial, in: Capsule())
-            .overlay(
-                Capsule().strokeBorder(Color.white.opacity(0.24), lineWidth: 0.7)
-            )
-            .shadow(color: .black.opacity(0.10), radius: 8, y: 3)
         }
-        .buttonStyle(.plain)
+        .padding(.horizontal, 10)
+        .padding(.vertical, 6.5)
+        .background(.regularMaterial, in: Capsule())
+        .overlay(Capsule().strokeBorder(Color.white.opacity(0.22), lineWidth: 0.7))
     }
 
     @ViewBuilder
@@ -540,50 +479,14 @@ struct MapPickerView: View {
                 .overlay(Capsule().strokeBorder(Color.white.opacity(0.22), lineWidth: 0.7))
             }
         } else {
-            VStack(alignment: .leading, spacing: 7) {
-                modeTogglePill
-                HStack {
-                    statusPillButton
-                    Spacer()
-                }
+            HStack(spacing: 8) {
+                statusPillButton
+                Spacer(minLength: 4)
+                realCoordinateCapsule
             }
         }
     }
 
-    private var modeTogglePill: some View {
-        HStack(spacing: 3) {
-            ForEach(LocationControlMode.allCases) { mode in
-                let selected = viewModel.controlMode == mode
-                Button {
-                    guard viewModel.controlMode != mode else { return }
-                    RelocTheme.hapticLight()
-                    withAnimation(.easeInOut(duration: 0.18)) {
-                        viewModel.controlMode = mode
-                    }
-                } label: {
-                    HStack(spacing: 5) {
-                        Image(systemName: mode.systemImage)
-                            .font(.system(size: 11, weight: .bold))
-                        Text(mode.title)
-                            .font(.caption.weight(.semibold))
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.8)
-                    }
-                    .frame(maxWidth: .infinity)
-                    .padding(.horizontal, 8)
-                    .padding(.vertical, 6.5)
-                    .background(selected ? RelocTheme.accent : Color.clear, in: Capsule())
-                    .foregroundStyle(selected ? .white : .primary)
-                    .contentShape(Capsule())
-                }
-                .buttonStyle(.plain)
-            }
-        }
-        .padding(3)
-        .background(.regularMaterial, in: Capsule())
-        .overlay(Capsule().strokeBorder(Color.white.opacity(0.24), lineWidth: 0.7))
-        .shadow(color: .black.opacity(0.10), radius: 8, y: 3)
-    }
 
     private var rightControlDock: some View {
         VStack(spacing: 10) {
@@ -613,27 +516,6 @@ struct MapPickerView: View {
                         }
                     }
                 }
-                Section(L10n.tr("map.menu.coordinates")) {
-                    Button { activeSheet = .manualCoordinate } label: {
-                        Label(L10n.tr("map.menu.manual_input"), systemImage: "number")
-                    }
-                    if !viewModel.isRouteSessionActive {
-                        Button { presentGPXImporter() } label: {
-                            Label(L10n.tr("gpx.action.import"), systemImage: "square.and.arrow.down")
-                        }
-                    }
-                    Button {
-                        if isRouteMode && viewModel.plannedRoutePoints.count >= 2 {
-                            if let url = viewModel.exportCurrentRouteToGPX(suggestedName: defaultRouteSaveName) {
-                                activeSheet = .share(SharedFileItem(url: url))
-                            }
-                        } else if let url = viewModel.exportCurrentPinToGPX() {
-                            activeSheet = .share(SharedFileItem(url: url))
-                        }
-                    } label: {
-                        Label(L10n.tr("gpx.action.export"), systemImage: "square.and.arrow.up")
-                    }
-                }
             } label: {
                 Image(systemName: "map.fill")
                     .font(.system(size: 16, weight: .semibold))
@@ -648,104 +530,20 @@ struct MapPickerView: View {
             .shadow(color: .black.opacity(0.14), radius: 8, y: 3)
             .accessibilityLabel(L10n.tr("map.menu.source"))
 
-            MapHUDIconButton(systemName: viewModel.snapshot.isRunning ? "scope" : "location.fill") {
+            MapHUDIconButton(systemName: viewModel.isFollowingRealLocation ? "location.fill" : (viewModel.snapshot.isRunning ? "scope" : "location.fill")) {
                 if viewModel.snapshot.isRunning {
                     pendingFlyToRealLocation = false
+                    viewModel.userPannedMap()
                     cameraTarget = viewModel.pendingMapCoordinate ?? viewModel.activeMapCoordinate
-                } else if let real = viewModel.coreLocation.latest,
-                          real.isProducedByAccessory != true,
-                          abs(real.timestamp.timeIntervalSinceNow) < 60.0 {
-                    pendingFlyToRealLocation = false
-                    cameraTarget = viewModel.toMapCoordinate(
-                        CLLocationCoordinate2D(latitude: real.latitude, longitude: real.longitude)
-                    )
                 } else {
-                    pendingFlyToRealLocation = true
-                    viewModel.coreLocation.requestOneShot()
+                    pendingFlyToRealLocation = false
+                    viewModel.beginFollowingRealLocation()
                 }
             }
-            .accessibilityLabel(viewModel.snapshot.isRunning ? L10n.tr("map.pin.active") : L10n.tr("tab.location"))
+            .accessibilityLabel(viewModel.snapshot.isRunning ? L10n.tr("map.locate.virtual") : L10n.tr("map.locate.follow"))
         }
     }
 
-    private var freehandDrawingBanner: some View {
-        let hasDrawn = viewModel.plannedRoutePoints.count >= 2 && viewModel.isFreehandAppending
-        return HStack(spacing: 8) {
-            Image(systemName: hasDrawn ? "point.topleft.down.curvedto.point.bottomright.up" : "scribble.variable")
-                .font(.caption.weight(.bold))
-                .foregroundStyle(.white)
-                .frame(width: 24, height: 24)
-                .background(hasDrawn ? RelocTheme.emerald : RelocTheme.accent, in: Circle())
-            Text(hasDrawn ? L10n.tr("route.freehand.continue_banner") : L10n.tr("route.freehand.banner"))
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(.primary)
-                .lineLimit(2)
-            Spacer(minLength: 4)
-            Button(hasDrawn ? L10n.tr("route.freehand.done") : L10n.tr("route.freehand.stop_draw")) {
-                RelocTheme.hapticLight()
-                viewModel.cancelFreehandDrawing()
-            }
-            .font(.caption.weight(.bold))
-            .padding(.horizontal, 10)
-            .padding(.vertical, 5)
-            .background(hasDrawn ? RelocTheme.emerald : RelocTheme.amber, in: Capsule())
-            .foregroundStyle(.white)
-        }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 8)
-        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-        .overlay(
-            RoundedRectangle(cornerRadius: 14, style: .continuous)
-                .strokeBorder((hasDrawn ? RelocTheme.emerald : RelocTheme.accent).opacity(0.45), lineWidth: 1)
-        )
-        .shadow(color: .black.opacity(0.10), radius: 8, y: 3)
-    }
-
-    private var compactFreehandDrawingCard: some View {
-        let hasDrawn = viewModel.plannedRoutePoints.count >= 2
-        return HStack(spacing: 8) {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(
-                    hasDrawn
-                        ? L10n.format("route.freehand.drawn_distance", RouteGeometry.formatDistance(viewModel.plannedRouteDistanceMeters))
-                        : L10n.tr("route.freehand.drawing_title")
-                )
-                    .font(.subheadline.weight(.bold))
-                    .monospacedDigit()
-                    .lineLimit(1)
-                Text(
-                    hasDrawn
-                        ? L10n.tr("route.freehand.continue_subtitle")
-                        : L10n.tr("route.freehand.drawing_subtitle")
-                )
-                    .font(.caption2)
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
-            }
-            Spacer(minLength: 4)
-            if viewModel.canUndoFreehandRoute {
-                routeMiniIconButton("arrow.uturn.backward") {
-                    viewModel.undoLastRouteWaypoint()
-                }
-            }
-            if hasDrawn {
-                routeMiniIconButton("arrow.counterclockwise") {
-                    viewModel.resetFreehandStrokeForRedraw()
-                }
-            }
-            Button(hasDrawn ? L10n.tr("route.freehand.done") : L10n.tr("route.freehand.stop_draw")) {
-                RelocTheme.hapticLight()
-                viewModel.cancelFreehandDrawing()
-            }
-            .font(.caption.weight(.bold))
-            .padding(.horizontal, 12)
-            .padding(.vertical, 7)
-            .background(hasDrawn ? RelocTheme.emerald : Color.secondary.opacity(0.16), in: Capsule())
-            .foregroundStyle(hasDrawn ? Color.white : Color.primary)
-            .buttonStyle(.plain)
-        }
-        .relocGlassCard(cornerRadius: 20, padding: 12)
-    }
 
     private var statusDotColor: Color {
         switch viewModel.injectionPhase {
@@ -1095,6 +893,12 @@ struct MapPickerView: View {
                             distanceFromRealPill(distMeters)
                         }
                     }
+                    if viewModel.isFollowingRealLocation, viewModel.displayedUserMapCoordinate == nil {
+                        Text(L10n.tr("map.locate.waiting"))
+                            .font(.caption2)
+                            .foregroundStyle(.secondary)
+                            .lineLimit(1)
+                    }
                 }
 
                 Spacer()
@@ -1174,8 +978,10 @@ struct MapPickerView: View {
                     .font(.caption)
                     .foregroundStyle(RelocTheme.crimson)
                     .lineLimit(2)
-            } else if viewModel.isInspectedLocationDistant, let distMeters = viewModel.distanceFromRealLocationMeters {
-                distantLocationWarningBanner(distMeters)
+            }
+
+            if viewModel.locationServicesJumpNeedsManual {
+                manualLocationServicesBanner
             }
 
             HStack(spacing: 10) {
@@ -1218,9 +1024,8 @@ struct MapPickerView: View {
     }
 
     private func distanceFromRealPill(_ meters: Double) -> some View {
-        let distant = meters > 15_000.0
-        return HStack(spacing: 3) {
-            Image(systemName: distant ? "exclamationmark.triangle.fill" : "ruler")
+        HStack(spacing: 3) {
+            Image(systemName: "ruler")
                 .font(.system(size: 8.5, weight: .bold))
             Text(RouteGeometry.formatDistance(meters))
                 .monospacedDigit()
@@ -1228,1064 +1033,33 @@ struct MapPickerView: View {
         .font(.caption2.weight(.semibold))
         .lineLimit(1)
         .fixedSize(horizontal: true, vertical: false)
-        .foregroundStyle(distant ? RelocTheme.amber : .secondary)
+        .foregroundStyle(RelocTheme.emerald)
         .padding(.horizontal, 6.5)
         .padding(.vertical, 2)
-        .background((distant ? RelocTheme.amber.opacity(0.16) : Color.secondary.opacity(0.12)), in: Capsule())
+        .background(RelocTheme.emerald.opacity(0.16), in: Capsule())
     }
 
-    private func distantLocationWarningBanner(_ meters: Double) -> some View {
-        HStack(spacing: 8) {
-            Image(systemName: "airplane.circle.fill")
-                .foregroundStyle(RelocTheme.amber)
-            Text(L10n.format("map.distant.warning", RouteGeometry.formatDistance(meters)))
+    private var manualLocationServicesBanner: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(L10n.tr("pip.jump.manual"))
                 .font(.caption2)
                 .foregroundStyle(.primary)
-                .lineLimit(2)
-            Spacer(minLength: 4)
-            VStack(alignment: .trailing, spacing: 6) {
-                Button(L10n.tr("longjump.banner.button")) {
-                    RelocTheme.hapticLight()
-                    viewModel.presentLongJumpChecklist()
-                }
-                .font(.caption2.weight(.bold))
-                .padding(.horizontal, 9)
-                .padding(.vertical, 5)
-                .background(RelocTheme.amber.opacity(0.18), in: Capsule())
-                .foregroundStyle(RelocTheme.amber)
-                .buttonStyle(.plain)
-
-                Button(L10n.tr("map.distant.rules_button")) {
-                    RelocTheme.hapticLight()
-                    activeSheet = .proxyRules
-                }
-                .font(.caption2.weight(.bold))
-                .padding(.horizontal, 9)
-                .padding(.vertical, 5)
-                .background(RelocTheme.amber.opacity(0.18), in: Capsule())
-                .foregroundStyle(RelocTheme.amber)
-                .buttonStyle(.plain)
-            }
-        }
-        .padding(9)
-        .background(RelocTheme.amber.opacity(0.11), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-    }
-
-    // MARK: - Bottom Joystick Control Card
-
-    private var joystickControlCard: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            sheetGrabber
-
-            HStack(alignment: .center, spacing: 10) {
-                ZStack {
-                    RoundedRectangle(cornerRadius: 12, style: .continuous)
-                        .fill((viewModel.isJoystickSessionActive ? RelocTheme.emerald : RelocTheme.accent).opacity(0.16))
-                        .frame(width: 40, height: 40)
-                    Image(systemName: "gamecontroller.fill")
-                        .font(.system(size: 18, weight: .semibold))
-                        .foregroundStyle(viewModel.isJoystickSessionActive ? RelocTheme.emerald : RelocTheme.accent)
-                }
-
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(joystickHeaderTitle)
-                        .font(.subheadline.weight(.bold))
-                        .lineLimit(1)
-                    Text(joystickHeaderSubtitle)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .monospacedDigit()
-                        .lineLimit(1)
-                }
-
-                Spacer(minLength: 4)
-
-                if let distMeters = viewModel.distanceFromRealLocationMeters, !viewModel.snapshot.isRunning {
-                    distanceFromRealPill(distMeters)
-                }
-            }
-
-            // 4 Quick Speed Presets
-            HStack(spacing: 6) {
-                ForEach(RouteTransportPreset.allCases) { preset in
-                    let isClose = abs(viewModel.joystickSpeedMps - preset.defaultSpeedMps) < 0.35
-                    Button {
-                        RelocTheme.hapticLight()
-                        viewModel.joystickSpeedMps = preset.defaultSpeedMps
-                    } label: {
-                        HStack(spacing: 4) {
-                            Image(systemName: preset.systemImage)
-                                .font(.system(size: 11, weight: .semibold))
-                            Text(preset.title)
-                                .font(.caption2.weight(.semibold))
-                                .lineLimit(1)
-                        }
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 6)
-                        .background(isClose ? RelocTheme.accent : Color.secondary.opacity(0.12), in: Capsule())
-                        .foregroundStyle(isClose ? .white : .primary)
-                    }
-                    .buttonStyle(.plain)
-                }
-            }
-
-            // Real-time Speed Slider
-            VStack(spacing: 2) {
-                HStack {
-                    Text(L10n.tr("joystick.speed.label"))
-                        .font(.caption2.weight(.semibold))
-                        .foregroundStyle(.secondary)
-                    Spacer()
-                    Text(joystickSpeedLabel(viewModel.joystickSpeedMps))
-                        .font(.caption2.monospacedDigit().weight(.semibold))
-                        .foregroundStyle(RelocTheme.accent)
-                }
-                Slider(value: $viewModel.joystickSpeedMps, in: 0.5...25.0, step: 0.2)
-                    .tint(RelocTheme.accent)
-            }
-
-            if viewModel.locationAuthorizationStatus == .denied || viewModel.locationAuthorizationStatus == .restricted {
-                HStack(spacing: 8) {
-                    Image(systemName: "location.slash.fill").foregroundStyle(RelocTheme.crimson)
-                    Text(L10n.tr("map.permission.denied")).font(.caption.weight(.semibold))
-                    Spacer()
-                    Button(L10n.tr("common.enable")) { viewModel.openAppSettings() }
-                        .font(.caption.weight(.bold))
-                        .padding(.horizontal, 10)
-                        .padding(.vertical, 5)
-                        .background(RelocTheme.crimson, in: Capsule())
-                        .foregroundStyle(.white)
-                }
-                .padding(10)
-                .background(RelocTheme.crimson.opacity(0.12), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-            } else if viewModel.isLocationReducedAccuracy {
-                HStack(spacing: 8) {
-                    Image(systemName: "scope").foregroundStyle(RelocTheme.amber)
-                    Text(L10n.tr("map.permission.reduced")).font(.caption.weight(.semibold))
-                    Spacer()
-                    Button(L10n.tr("common.enable")) { viewModel.openAppSettings() }
-                        .font(.caption.weight(.bold))
-                        .padding(.horizontal, 10)
-                        .padding(.vertical, 5)
-                        .background(RelocTheme.amber, in: Capsule())
-                        .foregroundStyle(.white)
-                }
-                .padding(10)
-                .background(RelocTheme.amber.opacity(0.14), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-            } else if viewModel.snapshot.isRunning {
-                liveTriggerStatusBanner
-            } else if viewModel.isRestoringRealLocation {
-                restoreLocationStatusBanner
-            } else if viewModel.isInspectedLocationDistant, let distMeters = viewModel.distanceFromRealLocationMeters {
-                distantLocationWarningBanner(distMeters)
-            }
-
-            HStack(spacing: 10) {
-                if viewModel.isJoystickSessionActive {
-                    RelocPrimaryButton(
-                        title: viewModel.joystickCruiseLocked ? L10n.tr("joystick.cruise.unlock") : L10n.tr("joystick.cruise.lock"),
-                        systemImage: viewModel.joystickCruiseLocked ? "lock.open.fill" : "lock.fill",
-                        gradient: viewModel.joystickCruiseLocked
-                            ? LinearGradient(colors: [RelocTheme.amber, Color(red: 0.85, green: 0.48, blue: 0.08)], startPoint: .topLeading, endPoint: .bottomTrailing)
-                            : RelocTheme.emeraldGradient
-                    ) {
-                        viewModel.toggleJoystickCruiseLock()
-                    }
-                    RelocPrimaryButton(
-                        title: L10n.tr("map.button.stop_restore"),
-                        systemImage: "stop.fill",
-                        gradient: RelocTheme.crimsonGradient
-                    ) {
-                        showStopConfirm = true
-                    }
-                } else {
-                    RelocPrimaryButton(
-                        title: L10n.tr("joystick.button.start"),
-                        systemImage: "gamecontroller.fill",
-                        gradient: RelocTheme.accentGradient,
-                        disabled: !viewModel.canStartSession
-                    ) {
-                        viewModel.requestStartJoystick()
-                    }
-                }
-            }
-        }
-        .relocGlassCard(cornerRadius: 24, padding: 14)
-        .background {
-            RoundedRectangle(cornerRadius: 24, style: .continuous)
-                .fill(Color.clear)
-                .contentShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
-                .onTapGesture {}
-        }
-    }
-
-    private var joystickHeaderTitle: String {
-        if viewModel.isJoystickSessionActive, let joy = viewModel.joystickProgress {
-            if joy.isWaitingForStartLock {
-                return L10n.tr("joystick.status.waiting_lock")
-            } else if joy.isCruiseLocked {
-                return L10n.tr("joystick.status.cruising")
-            } else if joy.isMoving {
-                return L10n.tr("joystick.status.moving")
-            } else {
-                return L10n.tr("joystick.status.ready")
-            }
-        }
-        return L10n.format("joystick.idle.title", viewModel.selectedPlaceName)
-    }
-
-    private var joystickHeaderSubtitle: String {
-        if viewModel.isJoystickSessionActive, let joy = viewModel.joystickProgress {
-            let heading = RouteGeometry.formatHeading(joy.headingDegrees)
-            let speed = RouteGeometry.formatSpeedKmh(joy.currentSpeedMps)
-            let dist = RouteGeometry.formatDistance(joy.traveledMeters)
-            return "\(heading) · \(speed) · \(dist)"
-        }
-        return L10n.tr("joystick.idle.subtitle")
-    }
-
-    private func joystickSpeedLabel(_ mps: Double) -> String {
-        let kmh = RouteGeometry.formatSpeedKmh(mps)
-        if mps <= 6.5, let pace = RouteGeometry.formatPacePerKm(mps) {
-            return "\(kmh) · \(pace)"
-        }
-        return String(format: "%@ (%.1f m/s)", kmh, mps)
-    }
-
-    // MARK: - Bottom Trajectory / Route Control Card
-
-    @ViewBuilder
-    private var routeControlCard: some View {
-        let cardInner = VStack(alignment: .leading, spacing: 10) {
-            sheetGrabber
-
-            // Header: Route title, stats & quick edit buttons
-            HStack(alignment: .center, spacing: 10) {
-                ZStack {
-                    RoundedRectangle(cornerRadius: 12, style: .continuous)
-                        .fill((viewModel.isRouteSessionActive ? RelocTheme.emerald : RelocTheme.accent).opacity(0.16))
-                        .frame(width: 40, height: 40)
-                    if viewModel.isPlanningRoute {
-                        ProgressView().controlSize(.small)
-                    } else {
-                        Image(systemName: viewModel.isRouteSessionActive ? viewModel.routePreset.systemImage : viewModel.routeCreationMode.systemImage)
-                            .font(.system(size: 18, weight: .semibold))
-                            .foregroundStyle(viewModel.isRouteSessionActive ? RelocTheme.emerald : RelocTheme.accent)
-                    }
-                }
-
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(routeHeaderTitle)
-                        .font(.subheadline.weight(.bold))
-                        .lineLimit(1)
-                    Text(routeHeaderSubtitle)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .monospacedDigit()
-                        .lineLimit(1)
-                }
-
-                Spacer(minLength: 4)
-
-                if !viewModel.isRouteSessionActive {
-                    if !viewModel.routeWaypoints.isEmpty || viewModel.plannedRoutePoints.count >= 2 {
-                        HStack(spacing: 6) {
-                            if viewModel.plannedRoutePoints.count >= 2 && !viewModel.isPlanningRoute {
-                                routeMiniIconButton(
-                                    viewModel.activeSavedRouteID != nil ? "bookmark.fill" : "bookmark",
-                                    tint: viewModel.activeSavedRouteID != nil ? RelocTheme.emerald : RelocTheme.accent
-                                ) {
-                                    saveRouteName = defaultRouteSaveName
-                                    showSaveRouteAlert = true
-                                }
-                            }
-                            routeMiniIconButton("arrow.uturn.backward") {
-                                viewModel.undoLastRouteWaypoint()
-                            }
-                            Menu {
-                                if viewModel.plannedRoutePoints.count >= 2 || viewModel.routeWaypoints.count >= 2 {
-                                    Button {
-                                        RelocTheme.hapticLight()
-                                        viewModel.reverseRouteWaypoints()
-                                    } label: {
-                                        Label(L10n.tr("route.action.reverse"), systemImage: "arrow.up.arrow.down")
-                                    }
-                                }
-                                if viewModel.plannedRoutePoints.count >= 2 && !viewModel.isPlanningRoute {
-                                    Button {
-                                        saveRouteName = defaultRouteSaveName
-                                        showSaveRouteAlert = true
-                                    } label: {
-                                        Label(L10n.tr("route.save.title"), systemImage: "bookmark")
-                                    }
-                                    Button {
-                                        if let url = viewModel.exportCurrentRouteToGPX(suggestedName: defaultRouteSaveName) {
-                                            activeSheet = .share(SharedFileItem(url: url))
-                                        }
-                                    } label: {
-                                        Label(L10n.tr("gpx.action.export"), systemImage: "square.and.arrow.up")
-                                    }
-                                }
-                                Button {
-                                    presentGPXImporter()
-                                } label: {
-                                    Label(L10n.tr("gpx.action.import"), systemImage: "square.and.arrow.down")
-                                }
-                                Divider()
-                                Button(role: .destructive) {
-                                    RelocTheme.hapticMedium()
-                                    viewModel.clearRoute()
-                                } label: {
-                                    Label(L10n.tr("common.clear"), systemImage: "trash")
-                                }
-                            } label: {
-                                Image(systemName: "ellipsis")
-                                    .font(.system(size: 13, weight: .bold))
-                                    .foregroundStyle(Color(uiColor: .label).opacity(0.75))
-                                    .frame(width: 30, height: 30)
-                                    .background(Color.secondary.opacity(0.12), in: Circle())
-                            }
-                            .tint(.primary)
-                        }
-                    } else {
-                        Button {
-                            RelocTheme.hapticLight()
-                            presentGPXImporter()
-                        } label: {
-                            HStack(spacing: 4) {
-                                Image(systemName: "square.and.arrow.down")
-                                    .font(.system(size: 10.5, weight: .bold))
-                                Text(L10n.tr("gpx.action.import_short"))
-                                    .font(.caption2.weight(.semibold))
-                                    .lineLimit(1)
-                            }
-                            .padding(.horizontal, 10)
-                            .padding(.vertical, 6)
-                            .background(RelocTheme.accent.opacity(0.14), in: Capsule())
-                            .foregroundStyle(RelocTheme.accent)
-                        }
-                        .buttonStyle(.plain)
-                    }
-                }
-            }
-
-            if !viewModel.isRouteSessionActive {
-                HStack(spacing: 6) {
-                    ForEach(RouteCreationMode.allCases) { mode in
-                        let selected = viewModel.routeCreationMode == mode
-                        Button {
-                            RelocTheme.hapticLight()
-                            withAnimation(.easeInOut(duration: 0.16)) {
-                                viewModel.routeCreationMode = mode
-                            }
-                        } label: {
-                            HStack(spacing: 4) {
-                                Image(systemName: mode.systemImage)
-                                    .font(.system(size: 10.5, weight: .semibold))
-                                Text(mode.title)
-                                    .font(.caption2.weight(.semibold))
-                                    .lineLimit(1)
-                            }
-                            .padding(.horizontal, 10)
-                            .padding(.vertical, 5.5)
-                            .background(selected ? RelocTheme.accent.opacity(0.16) : Color.secondary.opacity(0.10), in: Capsule())
-                            .foregroundStyle(selected ? RelocTheme.accent : .secondary)
-                        }
-                        .buttonStyle(.plain)
-                    }
-
-                    Spacer(minLength: 4)
-
-                    if viewModel.routeCreationMode == .freehand {
-                        HStack(spacing: 5) {
-                            if viewModel.canContinueFreehandRoute && !viewModel.isFreehandDrawing {
-                                Button {
-                                    RelocTheme.hapticLight()
-                                    viewModel.beginFreehandDrawing(append: true)
-                                } label: {
-                                    HStack(spacing: 3) {
-                                        Image(systemName: "plus")
-                                            .font(.system(size: 10, weight: .bold))
-                                        Text(L10n.tr("route.freehand.continue"))
-                                            .font(.caption2.weight(.bold))
-                                            .lineLimit(1)
-                                    }
-                                    .padding(.horizontal, 9)
-                                    .padding(.vertical, 5.5)
-                                    .background(RelocTheme.accent, in: Capsule())
-                                    .foregroundStyle(.white)
-                                }
-                                .buttonStyle(.plain)
-                            }
-                            Button {
-                                RelocTheme.hapticLight()
-                                if viewModel.isFreehandDrawing {
-                                    viewModel.cancelFreehandDrawing()
-                                } else {
-                                    viewModel.beginFreehandDrawing(append: false)
-                                }
-                            } label: {
-                                let hasExisting = viewModel.plannedRoutePoints.count >= 2 && !viewModel.isFreehandDrawing
-                                HStack(spacing: 4) {
-                                    Image(systemName: viewModel.isFreehandDrawing ? "xmark" : (hasExisting ? "arrow.counterclockwise" : "pencil"))
-                                        .font(.system(size: 10, weight: .bold))
-                                    Text(
-                                        viewModel.isFreehandDrawing
-                                            ? L10n.tr("route.freehand.stop_draw")
-                                            : (hasExisting
-                                                ? L10n.tr("route.freehand.redraw")
-                                                : L10n.tr("route.freehand.start_draw"))
-                                    )
-                                    .font(.caption2.weight(.bold))
-                                    .lineLimit(1)
-                                }
-                                .padding(.horizontal, 9)
-                                .padding(.vertical, 5.5)
-                                .background(
-                                    viewModel.isFreehandDrawing
-                                        ? RelocTheme.amber
-                                        : (hasExisting ? Color.secondary.opacity(0.14) : RelocTheme.accent),
-                                    in: Capsule()
-                                )
-                                .foregroundStyle(viewModel.isFreehandDrawing || !hasExisting ? Color.white : Color.primary)
-                            }
-                            .buttonStyle(.plain)
-                        }
-                    }
-                }
-            }
-
-            if !viewModel.isRouteSessionActive && !viewModel.savedRoutes.isEmpty {
-                savedRoutePresetsStrip
-            }
-
-            if let notice = viewModel.routePlanningNotice, !viewModel.isRouteSessionActive {
-                HStack(spacing: 6) {
-                    Image(systemName: "info.circle.fill")
-                        .font(.caption2)
-                        .foregroundStyle(RelocTheme.amber)
-                    Text(notice)
-                        .font(.caption2)
-                        .foregroundStyle(.secondary)
-                        .lineLimit(2)
-                }
-            }
-
-            if viewModel.isRouteSessionActive, let prog = viewModel.trajectoryProgress {
-                // Live trajectory progress & free pace/speed control
-                VStack(alignment: .leading, spacing: 6) {
-                    ProgressView(value: prog.progress)
-                        .tint(prog.isPaused ? RelocTheme.amber : RelocTheme.emerald)
-
-                    routeSpeedControlRow(liveSpeedMps: prog.currentSpeedMps)
-                }
-            } else {
-                // 4 Transport Presets
-                HStack(spacing: 6) {
-                    ForEach(RouteTransportPreset.allCases) { preset in
-                        let selected = viewModel.routePreset == preset
-                        Button {
-                            RelocTheme.hapticLight()
-                            viewModel.routePreset = preset
-                        } label: {
-                            HStack(spacing: 4) {
-                                Image(systemName: preset.systemImage)
-                                    .font(.system(size: 11, weight: .semibold))
-                                Text(preset.title)
-                                    .font(.caption2.weight(.semibold))
-                                    .lineLimit(1)
-                            }
-                            .frame(maxWidth: .infinity)
-                            .padding(.vertical, 6.5)
-                            .background(selected ? RelocTheme.accent : Color.secondary.opacity(0.12), in: Capsule())
-                            .foregroundStyle(selected ? .white : .primary)
-                        }
-                        .buttonStyle(.plain)
-                    }
-                }
-
-                // Speed / Pace Slider + Fine Stepper + Tappable Exact Editor
-                routeSpeedControlRow(liveSpeedMps: nil)
-
-                // Loop Mode + Realistic Motion toggle
-                HStack(spacing: 6) {
-                    ForEach(RouteLoopMode.allCases) { loop in
-                        let selected = viewModel.routeLoopMode == loop
-                        Button {
-                            RelocTheme.hapticLight()
-                            viewModel.routeLoopMode = loop
-                        } label: {
-                            HStack(spacing: 3) {
-                                Image(systemName: loop.systemImage)
-                                    .font(.system(size: 10, weight: .semibold))
-                                Text(loop.title)
-                                    .font(.caption2.weight(.semibold))
-                                    .lineLimit(1)
-                                    .minimumScaleFactor(0.85)
-                            }
-                            .padding(.horizontal, 8)
-                            .padding(.vertical, 5.5)
-                            .background(selected ? RelocTheme.accent.opacity(0.16) : Color.secondary.opacity(0.10), in: Capsule())
-                            .foregroundStyle(selected ? RelocTheme.accent : .secondary)
-                        }
-                        .buttonStyle(.plain)
-                    }
-
-                    Spacer(minLength: 2)
-
-                    Button {
-                        RelocTheme.hapticLight()
-                        viewModel.routeRealisticMotionEnabled.toggle()
-                    } label: {
-                        HStack(spacing: 3) {
-                            Image(systemName: "waveform.path")
-                                .font(.system(size: 10, weight: .bold))
-                            Text(L10n.tr("route.realistic.short"))
-                                .font(.caption2.weight(.semibold))
-                                .lineLimit(1)
-                        }
-                        .padding(.horizontal, 8)
-                        .padding(.vertical, 5.5)
-                        .background(
-                            viewModel.routeRealisticMotionEnabled ? RelocTheme.emerald.opacity(0.16) : Color.secondary.opacity(0.10),
-                            in: Capsule()
-                        )
-                        .foregroundStyle(viewModel.routeRealisticMotionEnabled ? RelocTheme.emerald : .secondary)
-                    }
-                    .buttonStyle(.plain)
-                }
-
-                // Stop Goal + Brief Stops Row
-                HStack(spacing: 6) {
-                    Button {
-                        RelocTheme.hapticLight()
-                        activeSheet = .routeGoal
-                    } label: {
-                        HStack(spacing: 4) {
-                            Image(systemName: viewModel.routeStopGoalKind.systemImage)
-                                .font(.system(size: 10, weight: .bold))
-                            Text(routeGoalSummaryLabel)
-                                .font(.caption2.weight(.semibold))
-                                .lineLimit(1)
-                        }
-                        .padding(.horizontal, 9)
-                        .padding(.vertical, 5.5)
-                        .background(
-                            viewModel.routeStopGoalKind != .none ? RelocTheme.accent.opacity(0.16) : Color.secondary.opacity(0.10),
-                            in: Capsule()
-                        )
-                        .foregroundStyle(viewModel.routeStopGoalKind != .none ? RelocTheme.accent : .secondary)
-                    }
-                    .buttonStyle(.plain)
-
-                    Button {
-                        RelocTheme.hapticLight()
-                        viewModel.routeBriefStopsEnabled.toggle()
-                    } label: {
-                        HStack(spacing: 4) {
-                            Image(systemName: "pause.circle")
-                                .font(.system(size: 10, weight: .bold))
-                            Text(L10n.tr("route.brief_stops.short"))
-                                .font(.caption2.weight(.semibold))
-                                .lineLimit(1)
-                        }
-                        .padding(.horizontal, 9)
-                        .padding(.vertical, 5.5)
-                        .background(
-                            viewModel.routeBriefStopsEnabled ? RelocTheme.amber.opacity(0.16) : Color.secondary.opacity(0.10),
-                            in: Capsule()
-                        )
-                        .foregroundStyle(viewModel.routeBriefStopsEnabled ? RelocTheme.amber : .secondary)
-                    }
-                    .buttonStyle(.plain)
-
-                    Spacer(minLength: 2)
-
-                    if let distMeters = viewModel.distanceFromRealLocationMeters {
-                        distanceFromRealPill(distMeters)
-                    }
-                }
-
-                // Mid-route start progress scrubber when route is ready
-                if viewModel.plannedRoutePoints.count >= 2 && !viewModel.isPlanningRoute {
-                    HStack(spacing: 8) {
-                        Text(L10n.tr("route.start_progress.label"))
-                            .font(.caption2.weight(.semibold))
-                            .foregroundStyle(.secondary)
-                        Slider(value: $viewModel.routeStartProgress, in: 0.0...0.95, step: 0.01)
-                            .tint(RelocTheme.emerald)
-                        Text(
-                            viewModel.routeStartProgress > 0.005
-                                ? "\(Int((viewModel.routeStartProgress * 100).rounded()))%"
-                                : L10n.tr("route.pin.start")
-                        )
-                        .font(.caption2.monospacedDigit().weight(.semibold))
-                        .foregroundStyle(viewModel.routeStartProgress > 0.005 ? RelocTheme.emerald : .secondary)
-                        .frame(minWidth: 34, alignment: .trailing)
-                    }
-                }
-            }
-
-            // Shared permission / live / restore / error banners
-            if viewModel.locationAuthorizationStatus == .denied || viewModel.locationAuthorizationStatus == .restricted {
-                HStack(spacing: 8) {
-                    Image(systemName: "location.slash.fill").foregroundStyle(RelocTheme.crimson)
-                    Text(L10n.tr("map.permission.denied")).font(.caption.weight(.semibold))
-                    Spacer()
-                    Button(L10n.tr("common.enable")) {
-                        viewModel.openAppSettings()
-                    }
+                .fixedSize(horizontal: false, vertical: true)
+            Button {
+                RelocTheme.hapticMedium()
+                viewModel.openLocationServicesSettings()
+            } label: {
+                Label(L10n.tr("map.jump.retry"), systemImage: "arrow.up.forward.app")
                     .font(.caption.weight(.bold))
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 5)
-                    .background(RelocTheme.crimson, in: Capsule())
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 8)
+                    .background(RelocTheme.accent, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
                     .foregroundStyle(.white)
-                }
-                .padding(10)
-                .background(RelocTheme.crimson.opacity(0.12), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-            } else if viewModel.isLocationReducedAccuracy {
-                HStack(spacing: 8) {
-                    Image(systemName: "scope").foregroundStyle(RelocTheme.amber)
-                    Text(L10n.tr("map.permission.reduced")).font(.caption.weight(.semibold))
-                    Spacer()
-                    Button(L10n.tr("common.enable")) {
-                        viewModel.openAppSettings()
-                    }
-                    .font(.caption.weight(.bold))
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 5)
-                    .background(RelocTheme.amber, in: Capsule())
-                    .foregroundStyle(.white)
-                }
-                .padding(10)
-                .background(RelocTheme.amber.opacity(0.14), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-            } else if viewModel.snapshot.isRunning {
-                liveTriggerStatusBanner
-            } else if viewModel.isRestoringRealLocation {
-                restoreLocationStatusBanner
-            } else if viewModel.realLocationRestoredNotice {
-                HStack(spacing: 8) {
-                    Image(systemName: "checkmark.circle.fill").foregroundStyle(RelocTheme.emerald)
-                    Text(L10n.tr("map.restored.notice"))
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(RelocTheme.emerald)
-                    Spacer()
-                }
-                .padding(10)
-                .background(RelocTheme.emerald.opacity(0.12), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-            } else if let err = viewModel.snapshot.lastError {
-                Text(L10n.format("map.last_error", err))
-                    .font(.caption)
-                    .foregroundStyle(RelocTheme.crimson)
-                    .lineLimit(2)
-            } else if viewModel.isInspectedLocationDistant,
-                      viewModel.plannedRoutePoints.count >= 2,
-                      let distMeters = viewModel.distanceFromRealLocationMeters {
-                distantLocationWarningBanner(distMeters)
             }
-
-            // Primary Action CTA
-            HStack(spacing: 10) {
-                if viewModel.isRouteSessionActive {
-                    let isPaused = viewModel.trajectoryProgress?.isPaused ?? false
-                    RelocPrimaryButton(
-                        title: isPaused ? L10n.tr("route.button.resume") : L10n.tr("route.button.pause"),
-                        systemImage: isPaused ? "play.fill" : "pause.fill",
-                        gradient: isPaused ? RelocTheme.emeraldGradient : LinearGradient(colors: [RelocTheme.amber, Color(red: 0.85, green: 0.48, blue: 0.08)], startPoint: .topLeading, endPoint: .bottomTrailing)
-                    ) {
-                        viewModel.toggleTrajectoryPause()
-                    }
-                    RelocPrimaryButton(
-                        title: L10n.tr("map.button.stop_restore"),
-                        systemImage: "stop.fill",
-                        gradient: RelocTheme.crimsonGradient
-                    ) {
-                        showStopConfirm = true
-                    }
-                } else {
-                    RelocPrimaryButton(
-                        title: L10n.tr("route.button.start"),
-                        systemImage: "play.fill",
-                        gradient: RelocTheme.emeraldGradient,
-                        disabled: !viewModel.canStartRouteSession
-                    ) {
-                        viewModel.requestStartRoute()
-                    }
-                }
-            }
+            .buttonStyle(.plain)
         }
-        if verticalSizeClass == .compact {
-            ScrollView(.vertical, showsIndicators: false) {
-                cardInner
-            }
-            .frame(maxHeight: 220)
-            .relocGlassCard(cornerRadius: 24, padding: 14)
-            .background {
-                RoundedRectangle(cornerRadius: 24, style: .continuous)
-                    .fill(Color.clear)
-                    .contentShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
-                    .onTapGesture {}
-            }
-        } else {
-            cardInner
-                .relocGlassCard(cornerRadius: 24, padding: 14)
-                .background {
-                    RoundedRectangle(cornerRadius: 24, style: .continuous)
-                        .fill(Color.clear)
-                        .contentShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
-                        .onTapGesture {}
-                }
-        }
-    }
-
-    private func routeMiniIconButton(_ systemName: String, tint: Color = .secondary, action: @escaping () -> Void) -> some View {
-        Button {
-            RelocTheme.hapticLight()
-            action()
-        } label: {
-            Image(systemName: systemName)
-                .font(.system(size: 12, weight: .semibold))
-                .foregroundStyle(tint)
-                .frame(width: 30, height: 30)
-                .background(Color.secondary.opacity(0.12), in: Circle())
-        }
-        .buttonStyle(.plain)
-    }
-
-    private var savedRoutePresetsStrip: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 6) {
-                ForEach(viewModel.savedRoutes) { route in
-                    let isSelected = viewModel.activeSavedRouteID == route.id
-                    let speedTag: String = {
-                        if route.preset.usesPaceControl, let pace = RouteGeometry.formatPacePerKm(route.speedMetersPerSecond) {
-                            return pace
-                        }
-                        return RouteGeometry.formatSpeedKmh(route.speedMetersPerSecond)
-                    }()
-                    Button {
-                        RelocTheme.hapticLight()
-                        viewModel.loadSavedRoute(route)
-                        if let first = viewModel.routeMapWaypointCoordinates.first ?? viewModel.routeMapPolylineCoordinates.first {
-                            cameraTarget = first
-                        }
-                    } label: {
-                        HStack(spacing: 5) {
-                            Image(systemName: isSelected ? "checkmark.circle.fill" : route.preset.systemImage)
-                                .font(.system(size: 10.5, weight: .semibold))
-                                .foregroundStyle(isSelected ? .white : RelocTheme.accent)
-                            Text(route.name)
-                                .font(.caption2.weight(.semibold))
-                                .lineLimit(1)
-                                .frame(maxWidth: 112, alignment: .leading)
-                            Text("· \(speedTag)")
-                                .font(.system(size: 10, weight: .medium).monospacedDigit())
-                                .opacity(isSelected ? 0.88 : 0.65)
-                                .lineLimit(1)
-                        }
-                        .padding(.horizontal, 9)
-                        .padding(.vertical, 5.5)
-                        .background(
-                            isSelected ? RelocTheme.accent : Color.secondary.opacity(0.11),
-                            in: Capsule()
-                        )
-                        .foregroundStyle(isSelected ? Color.white : Color.primary)
-                    }
-                    .buttonStyle(.plain)
-                }
-
-                Button {
-                    RelocTheme.hapticLight()
-                    activeSheet = .places
-                } label: {
-                    HStack(spacing: 3) {
-                        Image(systemName: "bookmark.fill")
-                            .font(.system(size: 9.5, weight: .bold))
-                        Text(L10n.tr("route.presets.manage"))
-                            .font(.caption2.weight(.semibold))
-                            .lineLimit(1)
-                    }
-                    .padding(.horizontal, 8)
-                    .padding(.vertical, 5.5)
-                    .background(Color.secondary.opacity(0.09), in: Capsule())
-                    .foregroundStyle(.secondary)
-                }
-                .buttonStyle(.plain)
-            }
-            .padding(.vertical, 1)
-        }
-    }
-
-    private func routeSpeedControlRow(liveSpeedMps: Double?) -> some View {
-        let preset = viewModel.routePreset
-        let isPaceMode = preset.usesPaceControl
-        let targetBadgeText: String = {
-            if liveSpeedMps != nil {
-                if isPaceMode, let pace = RouteGeometry.formatPacePerKm(viewModel.routeSpeedMps) {
-                    return L10n.format("route.pace.target_short", pace)
-                }
-                return L10n.format("route.pace.target_short", RouteGeometry.formatSpeedKmh(viewModel.routeSpeedMps))
-            }
-            return configuredSpeedLabel
-        }()
-
-        return VStack(spacing: 3) {
-            HStack(spacing: 6) {
-                if let liveMps = liveSpeedMps {
-                    Image(systemName: "speedometer")
-                        .font(.caption2.weight(.semibold))
-                        .foregroundStyle(RelocTheme.emerald)
-                    Text(liveSpeedLabel(liveMps))
-                        .font(.caption2.monospacedDigit().weight(.semibold))
-                        .foregroundStyle(.primary)
-                        .lineLimit(1)
-                } else {
-                    Text(isPaceMode ? L10n.tr("route.pace.label") : L10n.tr("route.speed.label"))
-                        .font(.caption2.weight(.semibold))
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1)
-                }
-
-                Spacer(minLength: 4)
-
-                Button {
-                    RelocTheme.hapticLight()
-                    activeSheet = .paceEditor
-                } label: {
-                    HStack(spacing: 3) {
-                        Text(targetBadgeText)
-                            .font(.caption2.monospacedDigit().weight(.semibold))
-                            .lineLimit(1)
-                        Image(systemName: "slider.horizontal.3")
-                            .font(.system(size: 9.5, weight: .bold))
-                    }
-                    .padding(.horizontal, 8)
-                    .padding(.vertical, 3.5)
-                    .background(RelocTheme.accent.opacity(0.13), in: Capsule())
-                    .foregroundStyle(RelocTheme.accent)
-                }
-                .buttonStyle(.plain)
-            }
-
-            HStack(spacing: 6) {
-                routeSpeedStepButton(systemName: "minus") {
-                    nudgeRouteSpeed(faster: false)
-                }
-                if isPaceMode {
-                    Slider(
-                        value: paceSliderBinding,
-                        in: 0...(preset.paceRangeSecondsPerKm.upperBound - preset.paceRangeSecondsPerKm.lowerBound),
-                        step: 5.0
-                    )
-                    .tint(RelocTheme.accent)
-                } else {
-                    Slider(
-                        value: kmhSliderBinding,
-                        in: preset.speedRangeKmh,
-                        step: preset.speedStepKmh
-                    )
-                    .tint(RelocTheme.accent)
-                }
-                routeSpeedStepButton(systemName: "plus") {
-                    nudgeRouteSpeed(faster: true)
-                }
-            }
-        }
-    }
-
-    private func routeSpeedStepButton(systemName: String, action: @escaping () -> Void) -> some View {
-        Button {
-            RelocTheme.hapticLight()
-            action()
-        } label: {
-            Image(systemName: systemName)
-                .font(.system(size: 10.5, weight: .bold))
-                .foregroundStyle(.primary)
-                .frame(width: 24, height: 24)
-                .background(Color.secondary.opacity(0.13), in: Circle())
-        }
-        .buttonStyle(.plain)
-    }
-
-    /// Inverted pace slider binding for walking/running: moving right increases speed (decreases s/km).
-    private var paceSliderBinding: Binding<Double> {
-        let range = viewModel.routePreset.paceRangeSecondsPerKm
-        let span = range.upperBound - range.lowerBound
-        return Binding<Double>(
-            get: {
-                let currentPace = 1000.0 / max(0.3, viewModel.routeSpeedMps)
-                let clamped = min(range.upperBound, max(range.lowerBound, currentPace))
-                return range.upperBound - clamped
-            },
-            set: { newSliderValue in
-                let clampedSlider = min(span, max(0.0, newSliderValue))
-                let targetPace = max(30.0, range.upperBound - clampedSlider)
-                viewModel.routeSpeedMps = min(50.0, max(0.3, 1000.0 / targetPace))
-            }
-        )
-    }
-
-    /// Clamped km/h slider binding for cycling/driving.
-    private var kmhSliderBinding: Binding<Double> {
-        let range = viewModel.routePreset.speedRangeKmh
-        return Binding<Double>(
-            get: {
-                let kmh = viewModel.routeSpeedMps * 3.6
-                return min(range.upperBound, max(range.lowerBound, kmh))
-            },
-            set: { newKmh in
-                viewModel.routeSpeedMps = min(50.0, max(0.3, newKmh / 3.6))
-            }
-        )
-    }
-
-    private func nudgeRouteSpeed(faster: Bool) {
-        let preset = viewModel.routePreset
-        if preset.usesPaceControl {
-            let currentPaceSec = Int((1000.0 / max(0.3, viewModel.routeSpeedMps)).rounded())
-            let nextPaceSec = faster
-                ? max(60, currentPaceSec - 5)
-                : min(1800, currentPaceSec + 5)
-            viewModel.routeSpeedMps = min(50.0, max(0.3, 1000.0 / Double(nextPaceSec)))
-        } else {
-            let stepKmh: Double = preset == .driving ? 5.0 : 1.0
-            let currentKmh = (viewModel.routeSpeedMps * 3.6).rounded()
-            let nextKmh = faster
-                ? min(180.0, currentKmh + stepKmh)
-                : max(2.0, currentKmh - stepKmh)
-            viewModel.routeSpeedMps = min(50.0, max(0.3, nextKmh / 3.6))
-        }
-    }
-
-    private var defaultRouteSaveName: String {
-        if let imported = viewModel.importedRouteTitle, !imported.isEmpty {
-            return imported
-        }
-        if viewModel.isCurrentRouteFreehand {
-            return "\(L10n.tr("route.creation.freehand")) \(RouteGeometry.formatDistance(viewModel.plannedRouteDistanceMeters))"
-        }
-        if let first = viewModel.routeWaypoints.first?.name,
-           let last = viewModel.routeWaypoints.last?.name,
-           first != last {
-            return "\(first) → \(last)"
-        }
-        return "\(viewModel.routePreset.title) \(RouteGeometry.formatDistance(viewModel.plannedRouteDistanceMeters))"
-    }
-
-    private var routeGoalSummaryLabel: String {
-        switch viewModel.routeStopGoalKind {
-        case .none:
-            return L10n.tr("route.goal.chip.none")
-        case .distance:
-            return L10n.format("route.goal.chip.distance", viewModel.routeTargetDistanceKm)
-        case .laps:
-            return L10n.format("route.goal.chip.laps", viewModel.routeTargetLaps)
-        }
-    }
-
-    private var routeHeaderTitle: String {
-        if viewModel.isRouteSessionActive, let prog = viewModel.trajectoryProgress {
-            if prog.isCompleted {
-                return L10n.tr("route.status.completed")
-            } else if prog.isPaused {
-                return L10n.tr("route.status.paused")
-            } else if prog.isWaitingForStartLock {
-                return prog.cumulativeTraveledMeters > 1.0
-                    ? L10n.tr("route.status.waiting_relock")
-                    : L10n.tr("route.status.waiting_lock")
-            } else if prog.isBriefStopping {
-                return L10n.tr("route.status.brief_stop")
-            } else if let maxLaps = prog.targetLaps, viewModel.routeLoopMode != .once {
-                return L10n.format("route.status.moving_lap_goal", prog.lapCount, maxLaps)
-            } else if viewModel.routeLoopMode != .once {
-                return L10n.format("route.status.moving_lap", prog.lapCount)
-            } else {
-                return L10n.tr("route.status.moving")
-            }
-        }
-        if viewModel.isPlanningRoute {
-            return L10n.tr("route.planning.calculating")
-        }
-        if viewModel.isFreehandDrawing {
-            return L10n.tr("route.freehand.drawing_title")
-        }
-        if viewModel.isCurrentRouteFreehand {
-            if viewModel.plannedRoutePoints.count >= 2 {
-                if let imported = viewModel.importedRouteTitle, !imported.isEmpty {
-                    return "\(imported) · \(RouteGeometry.formatDistance(viewModel.plannedRouteDistanceMeters))"
-                }
-                let key = viewModel.routeLoopMode == .loop
-                    ? "route.freehand.ready_loop_title"
-                    : "route.freehand.ready_title"
-                return L10n.format(key, RouteGeometry.formatDistance(viewModel.plannedRouteDistanceMeters))
-            }
-            return L10n.tr("route.freehand.empty_title")
-        }
-        switch viewModel.routeWaypoints.count {
-        case 0:
-            return L10n.tr("route.planning.empty_title")
-        case 1:
-            return L10n.tr("route.planning.need_end_title")
-        default:
-            return L10n.format("route.planning.ready_title", RouteGeometry.formatDistance(viewModel.plannedRouteDistanceMeters))
-        }
-    }
-
-    private var routeHeaderSubtitle: String {
-        if viewModel.isRouteSessionActive, let prog = viewModel.trajectoryProgress {
-            let pct = Int((prog.progress * 100).rounded())
-            let speedForETA = max(prog.currentSpeedMps, viewModel.routeSpeedMps)
-            if let goalDist = prog.targetTotalDistanceMeters, goalDist > 0 {
-                let traveled = RouteGeometry.formatDistance(prog.cumulativeTraveledMeters)
-                let target = RouteGeometry.formatDistance(goalDist)
-                let rem = max(0, goalDist - prog.cumulativeTraveledMeters)
-                let eta = prog.isCompleted ? L10n.tr("route.eta.done") : RouteGeometry.formatETA(seconds: rem / max(0.3, speedForETA))
-                return "\(traveled) / \(target) · \(pct)% · ETA \(eta)"
-            }
-            let traveled = RouteGeometry.formatDistance(prog.traveledMeters)
-            let total = RouteGeometry.formatDistance(prog.totalDistanceMeters)
-            let remainingMeters = prog.isReversing ? prog.traveledMeters : max(0, prog.totalDistanceMeters - prog.traveledMeters)
-            let eta = prog.isCompleted ? L10n.tr("route.eta.done") : RouteGeometry.formatETA(seconds: remainingMeters / max(0.3, speedForETA))
-            return "\(traveled) / \(total) · \(pct)% · ETA \(eta)"
-        }
-        if viewModel.isFreehandDrawing {
-            return L10n.tr("route.freehand.drawing_subtitle")
-        }
-        if viewModel.isCurrentRouteFreehand {
-            if viewModel.plannedRoutePoints.count >= 2 {
-                let eta = RouteGeometry.formatETA(seconds: viewModel.plannedRouteDistanceMeters / max(0.3, viewModel.routeSpeedMps))
-                return L10n.format("route.freehand.ready_subtitle", viewModel.routeLoopMode.title, eta)
-            }
-            return L10n.tr("route.freehand.empty_subtitle")
-        }
-        switch viewModel.routeWaypoints.count {
-        case 0:
-            return L10n.tr("route.planning.empty_subtitle")
-        case 1:
-            return L10n.format("route.planning.start_selected", viewModel.routeWaypoints[0].name)
-        default:
-            let eta = RouteGeometry.formatETA(seconds: viewModel.plannedRouteDistanceMeters / max(0.3, viewModel.routeSpeedMps))
-            return L10n.format("route.planning.ready_subtitle", viewModel.routeWaypoints.count, eta)
-        }
-    }
-
-    private var configuredSpeedLabel: String {
-        let mps = viewModel.routeSpeedMps
-        let kmh = RouteGeometry.formatSpeedKmh(mps)
-        if (viewModel.routePreset == .running || viewModel.routePreset == .walking),
-           let pace = RouteGeometry.formatPacePerKm(mps) {
-            return "\(kmh) · \(pace)"
-        }
-        return String(format: "%@ (%.1f m/s)", kmh, mps)
-    }
-
-    private func liveSpeedLabel(_ mps: Double) -> String {
-        let kmh = RouteGeometry.formatSpeedKmh(mps)
-        if (viewModel.routePreset == .running || viewModel.routePreset == .walking),
-           let pace = RouteGeometry.formatPacePerKm(mps) {
-            return "\(kmh) · \(pace)"
-        }
-        return kmh
+        .padding(10)
+        .background(RelocTheme.accent.opacity(0.10), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
     }
 
     @ViewBuilder
@@ -2393,20 +1167,6 @@ struct MapPickerView: View {
                             .background(Color.secondary.opacity(0.14), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
                             .foregroundStyle(.primary)
                     }
-                }
-                if viewModel.isDistantFromRealLocation {
-                    Button {
-                        RelocTheme.hapticLight()
-                        viewModel.presentLongJumpChecklist()
-                    } label: {
-                        Text(L10n.tr("longjump.banner.button"))
-                            .font(.caption2.weight(.bold))
-                            .frame(maxWidth: .infinity)
-                            .padding(.vertical, 6)
-                            .background(RelocTheme.amber.opacity(0.18), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
-                            .foregroundStyle(RelocTheme.amber)
-                    }
-                    .buttonStyle(.plain)
                 }
             }
             .padding(10)
@@ -2551,11 +1311,54 @@ struct MapPickerView: View {
         if !searchResults.isEmpty {
             searchResults = []
         }
-        guard !trimmed.isEmpty, parseCoordinateInput(trimmed) == nil else {
+        if sharedTextLooksLikeLink(trimmed) {
+            searchCompleter.clear()
+            if MapLinkParser.parse(trimmed) != nil {
+                applySharedLocationText(trimmed)
+            }
+            return
+        }
+        guard !trimmed.isEmpty, parseCoordinateInput(trimmed) == nil, MapLinkParser.parse(trimmed) == nil else {
             searchCompleter.clear()
             return
         }
         searchCompleter.update(query: trimmed, region: currentSearchRegion)
+    }
+
+    private func noteVisibleRegion(_ region: MKCoordinateRegion) {
+        guard isSearchFocused || hasSearchDropdown else { return }
+        if let current = visibleMapRegion {
+            let moved = abs(current.center.latitude - region.center.latitude) + abs(current.center.longitude - region.center.longitude)
+            let span = abs(current.span.latitudeDelta - region.span.latitudeDelta)
+            if moved < 0.002 && span < 0.002 { return }
+        }
+        visibleMapRegion = region
+    }
+
+    private func sharedTextLooksLikeLink(_ text: String) -> Bool {
+        let lower = text.lowercased()
+        return lower.contains("://") || lower.contains("amap.com") || lower.contains("maps.apple") || lower.contains("google.") || lower.contains("goo.gl")
+    }
+
+    /// A pasted map link or coordinate pair uses the same parser as Shortcuts.
+    /// Text that does not parse is left for place search and never becomes a guessed coordinate.
+    private func applySharedLocationText(_ text: String) {
+        guard MapLinkParser.parse(text) != nil else {
+            searchStatusMessage = L10n.tr("maplink.error.unparsed")
+            return
+        }
+        searchGeneration += 1
+        isSearchFocused = false
+        activeSearch?.cancel()
+        activeSearch = nil
+        activeNominatimSearchTask?.cancel()
+        activeNominatimSearchTask = nil
+        isSearching = false
+        searchStatusMessage = nil
+        searchCompleter.clear()
+        searchResults = []
+        searchText = ""
+        Task { await viewModel.startFromSharedLocationText(text) }
     }
 
     private static func makePlaceSearchResult(from item: MKMapItem, index: Int) -> PlaceSearchResult {
@@ -2686,6 +1489,14 @@ struct MapPickerView: View {
         searchStatusMessage = nil
         searchCompleter.clear()
 
+        if MapLinkParser.parse(trimmed) != nil {
+            applySharedLocationText(trimmed)
+            return
+        }
+        if sharedTextLooksLikeLink(trimmed) {
+            searchStatusMessage = L10n.tr("maplink.error.unparsed")
+            return
+        }
         if let coord = parseCoordinateInput(trimmed) {
             if isRouteMode && !viewModel.isRouteSessionActive {
                 if viewModel.routeCreationMode == .freehand {
@@ -3078,10 +1889,12 @@ private struct InteractiveMKMapView: UIViewRepresentable {
     var freehandHeadCoordinate: CLLocationCoordinate2D? = nil
     var freehandTailCoordinate: CLLocationCoordinate2D? = nil
     var canDragRouteWaypoints: Bool = false
+    var userCoordinate: CLLocationCoordinate2D? = nil
     let mapStyle: MapDisplayStyle
     @Binding var cameraTarget: CLLocationCoordinate2D?
     let onTapCoordinate: (CLLocationCoordinate2D) -> Void
     var onRegionChange: ((MKCoordinateRegion) -> Void)? = nil
+    var onUserMovedMap: (() -> Void)? = nil
     var onFinishFreehandStroke: (([CLLocationCoordinate2D]) -> Void)? = nil
     var onMoveRouteWaypoint: ((Int, CLLocationCoordinate2D) -> Void)? = nil
 
@@ -3089,6 +1902,7 @@ private struct InteractiveMKMapView: UIViewRepresentable {
         Coordinator(
             onTapCoordinate: onTapCoordinate,
             onRegionChange: onRegionChange,
+            onUserMovedMap: onUserMovedMap,
             onFinishFreehandStroke: onFinishFreehandStroke,
             onMoveRouteWaypoint: onMoveRouteWaypoint
         )
@@ -3154,6 +1968,7 @@ private struct InteractiveMKMapView: UIViewRepresentable {
         let mapView = uiView.mapView
         context.coordinator.onTapCoordinate = onTapCoordinate
         context.coordinator.onRegionChange = onRegionChange
+        context.coordinator.onUserMovedMap = onUserMovedMap
         context.coordinator.onFinishFreehandStroke = onFinishFreehandStroke
         context.coordinator.onMoveRouteWaypoint = onMoveRouteWaypoint
         context.coordinator.isSessionRunning = isSessionRunning
@@ -3234,6 +2049,24 @@ private struct InteractiveMKMapView: UIViewRepresentable {
             context.coordinator.pendingAnnotation = nil
         }
 
+        if let user = userCoordinate {
+            if let existing = context.coordinator.userAnnotation {
+                if abs(existing.coordinate.latitude - user.latitude) > 1e-7 ||
+                    abs(existing.coordinate.longitude - user.longitude) > 1e-7 {
+                    existing.coordinate = user
+                }
+            } else {
+                let ann = TaggedAnnotation(kind: .user)
+                ann.coordinate = user
+                ann.title = L10n.tr("map.locate.follow")
+                mapView.addAnnotation(ann)
+                context.coordinator.userAnnotation = ann
+            }
+        } else if let existing = context.coordinator.userAnnotation {
+            mapView.removeAnnotation(existing)
+            context.coordinator.userAnnotation = nil
+        }
+
         context.coordinator.syncRoute(on: mapView, polyline: routePolyline, waypoints: routeWaypoints, isRunning: isSessionRunning)
 
         if let target = cameraTarget {
@@ -3263,7 +2096,7 @@ private struct InteractiveMKMapView: UIViewRepresentable {
     }
 
     final class TaggedAnnotation: MKPointAnnotation {
-        enum Kind { case active, pending }
+        enum Kind { case active, pending, user }
         let kind: Kind
         let isDirectional: Bool
         init(kind: Kind, isDirectional: Bool = false) {
@@ -3291,6 +2124,7 @@ private struct InteractiveMKMapView: UIViewRepresentable {
     final class Coordinator: NSObject, MKMapViewDelegate, UIGestureRecognizerDelegate {
         var onTapCoordinate: (CLLocationCoordinate2D) -> Void
         var onRegionChange: ((MKCoordinateRegion) -> Void)?
+        var onUserMovedMap: (() -> Void)?
         var onFinishFreehandStroke: (([CLLocationCoordinate2D]) -> Void)?
         var onMoveRouteWaypoint: ((Int, CLLocationCoordinate2D) -> Void)?
         weak var doubleTapRecognizer: UITapGestureRecognizer?
@@ -3301,6 +2135,7 @@ private struct InteractiveMKMapView: UIViewRepresentable {
         var canDragRouteWaypoints = false
         var activeAnnotation: TaggedAnnotation?
         var pendingAnnotation: TaggedAnnotation?
+        var userAnnotation: TaggedAnnotation?
         var routeOverlay: MKPolyline?
         var routeWaypointAnnotations: [RoutePinAnnotation] = []
         var lastPolylineSignature = ""
@@ -3318,11 +2153,13 @@ private struct InteractiveMKMapView: UIViewRepresentable {
         init(
             onTapCoordinate: @escaping (CLLocationCoordinate2D) -> Void,
             onRegionChange: ((MKCoordinateRegion) -> Void)?,
+            onUserMovedMap: (() -> Void)?,
             onFinishFreehandStroke: (([CLLocationCoordinate2D]) -> Void)?,
             onMoveRouteWaypoint: ((Int, CLLocationCoordinate2D) -> Void)?
         ) {
             self.onTapCoordinate = onTapCoordinate
             self.onRegionChange = onRegionChange
+            self.onUserMovedMap = onUserMovedMap
             self.onFinishFreehandStroke = onFinishFreehandStroke
             self.onMoveRouteWaypoint = onMoveRouteWaypoint
         }
@@ -3584,6 +2421,16 @@ private struct InteractiveMKMapView: UIViewRepresentable {
             )
         }
 
+        func mapView(_ mapView: MKMapView, regionWillChangeAnimated animated: Bool) {
+            guard let gestureView = mapView.subviews.first else { return }
+            let interacting = gestureView.gestureRecognizers?.contains { recognizer in
+                recognizer.state == .began || recognizer.state == .changed
+            } ?? false
+            if interacting {
+                onUserMovedMap?()
+            }
+        }
+
         func mapView(_ mapView: MKMapView, regionDidChangeAnimated animated: Bool) {
             let region = mapView.region
             DispatchQueue.main.async { [weak self] in
@@ -3628,6 +2475,13 @@ private struct InteractiveMKMapView: UIViewRepresentable {
                 return view
             }
             guard let tagged = annotation as? TaggedAnnotation else { return nil }
+            if tagged.kind == .user {
+                let id = "reloc.user"
+                let view = (mapView.dequeueReusableAnnotationView(withIdentifier: id) as? UserLocationDotView)
+                    ?? UserLocationDotView(annotation: annotation, reuseIdentifier: id)
+                view.annotation = annotation
+                return view
+            }
             if tagged.kind == .active && tagged.isDirectional {
                 let id = "reloc.active.heading"
                 let view = (mapView.dequeueReusableAnnotationView(withIdentifier: id) as? HeadingPuckAnnotationView)
@@ -3673,365 +2527,20 @@ private struct InteractiveMKMapView: UIViewRepresentable {
     }
 }
 
-// MARK: - Route Goal Sheet (Target Distance / Target Laps / Brief Stops)
 
-private struct RouteGoalSheet: View {
-    @ObservedObject var viewModel: RelocViewModel
-    @Environment(\.dismiss) private var dismiss
-
-    private let distancePresets: [Double] = [1.0, 2.0, 3.0, 5.0, 10.0]
-    private let lapPresets: [Int] = [2, 3, 5, 8, 10]
-
-    var body: some View {
-        NavigationStack {
-            Form {
-                Section {
-                    Picker(L10n.tr("route.goal.mode.label"), selection: $viewModel.routeStopGoalKind) {
-                        ForEach(RouteStopGoalKind.allCases) { kind in
-                            Text(kind.title).tag(kind)
-                        }
-                    }
-                    .pickerStyle(.segmented)
-                } header: {
-                    Text(L10n.tr("route.goal.section.header"))
-                } footer: {
-                    Text(L10n.tr("route.goal.section.footer"))
-                }
-
-                if viewModel.routeStopGoalKind == .distance {
-                    Section(L10n.tr("route.goal.distance.header")) {
-                        Stepper(
-                            value: $viewModel.routeTargetDistanceKm,
-                            in: 0.2...100.0,
-                            step: 0.2
-                        ) {
-                            Text(L10n.format("route.goal.distance.value", viewModel.routeTargetDistanceKm))
-                                .monospacedDigit()
-                                .font(.headline)
-                        }
-                        ScrollView(.horizontal, showsIndicators: false) {
-                            HStack(spacing: 8) {
-                                ForEach(distancePresets, id: \.self) { km in
-                                    let selected = abs(viewModel.routeTargetDistanceKm - km) < 0.05
-                                    Button {
-                                        RelocTheme.hapticLight()
-                                        viewModel.routeTargetDistanceKm = km
-                                    } label: {
-                                        Text(String(format: "%.0f km", km))
-                                            .font(.caption.monospacedDigit().weight(.semibold))
-                                            .padding(.horizontal, 12)
-                                            .padding(.vertical, 6)
-                                            .background(selected ? RelocTheme.accent : Color.secondary.opacity(0.14), in: Capsule())
-                                            .foregroundStyle(selected ? .white : .primary)
-                                    }
-                                    .buttonStyle(.plain)
-                                }
-                            }
-                            .padding(.vertical, 2)
-                        }
-                    }
-                } else if viewModel.routeStopGoalKind == .laps {
-                    Section {
-                        Stepper(value: $viewModel.routeTargetLaps, in: 1...100, step: 1) {
-                            Text(L10n.format("route.goal.laps.value", viewModel.routeTargetLaps))
-                                .monospacedDigit()
-                                .font(.headline)
-                        }
-                        ScrollView(.horizontal, showsIndicators: false) {
-                            HStack(spacing: 8) {
-                                ForEach(lapPresets, id: \.self) { laps in
-                                    let selected = viewModel.routeTargetLaps == laps
-                                    Button {
-                                        RelocTheme.hapticLight()
-                                        viewModel.routeTargetLaps = laps
-                                    } label: {
-                                        Text(L10n.format("route.goal.laps.short", laps))
-                                            .font(.caption.monospacedDigit().weight(.semibold))
-                                            .padding(.horizontal, 12)
-                                            .padding(.vertical, 6)
-                                            .background(selected ? RelocTheme.accent : Color.secondary.opacity(0.14), in: Capsule())
-                                            .foregroundStyle(selected ? .white : .primary)
-                                    }
-                                    .buttonStyle(.plain)
-                                }
-                            }
-                            .padding(.vertical, 2)
-                        }
-                    } header: {
-                        Text(L10n.tr("route.goal.laps.header"))
-                    } footer: {
-                        if viewModel.routeLoopMode == .once {
-                            Text(L10n.tr("route.goal.laps.once_hint"))
-                                .foregroundStyle(RelocTheme.amber)
-                        }
-                    }
-                }
-
-                Section {
-                    Toggle(isOn: $viewModel.routeBriefStopsEnabled) {
-                        Label {
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(L10n.tr("route.brief_stops.title"))
-                                Text(L10n.tr("route.brief_stops.subtitle"))
-                                    .font(.caption)
-                                    .foregroundStyle(.secondary)
-                            }
-                        } icon: {
-                            SettingsIconBadge(systemName: "pause.circle.fill", color: RelocTheme.amber)
-                        }
-                    }
-                }
-            }
-            .navigationTitle(L10n.tr("route.goal.title"))
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .confirmationAction) {
-                    Button(L10n.tr("common.ok")) { dismiss() }
-                }
-            }
-        }
-    }
-}
-
-// MARK: - Free Pace & Speed Editor Sheet
-
-private struct RoutePaceSheet: View {
-    @ObservedObject var viewModel: RelocViewModel
-    @Environment(\.dismiss) private var dismiss
-
-    @State private var paceMinutes: Int = 5
-    @State private var paceSeconds: Int = 30
-    @State private var kmhText: String = ""
-    @State private var isSyncingFields = false
-
-    private var usesPace: Bool {
-        viewModel.routePreset.usesPaceControl
+private final class UserLocationDotView: MKAnnotationView {
+    override init(annotation: MKAnnotation?, reuseIdentifier: String?) {
+        super.init(annotation: annotation, reuseIdentifier: reuseIdentifier)
+        frame = CGRect(x: 0, y: 0, width: 22, height: 22)
+        centerOffset = .zero
+        isEnabled = false
+        backgroundColor = UIColor.systemBlue
+        layer.cornerRadius = 11
+        layer.borderWidth = 2.5
+        layer.borderColor = UIColor.white.cgColor
     }
 
-    private var totalPaceSeconds: Int {
-        max(60, min(1800, paceMinutes * 60 + paceSeconds))
-    }
-
-    var body: some View {
-        NavigationStack {
-            Form {
-                Section {
-                    VStack(spacing: 6) {
-                        if usesPace {
-                            Text(RouteGeometry.formatPaceSeconds(totalPaceSeconds))
-                                .font(.system(size: 32, weight: .bold, design: .rounded).monospacedDigit())
-                                .foregroundStyle(RelocTheme.accent)
-                            Text(RouteGeometry.formatSpeedKmh(viewModel.routeSpeedMps))
-                                .font(.subheadline.monospacedDigit())
-                                .foregroundStyle(.secondary)
-                        } else {
-                            Text(RouteGeometry.formatSpeedKmh(viewModel.routeSpeedMps))
-                                .font(.system(size: 32, weight: .bold, design: .rounded).monospacedDigit())
-                                .foregroundStyle(RelocTheme.accent)
-                            Text(String(format: "%.1f m/s", viewModel.routeSpeedMps))
-                                .font(.subheadline.monospacedDigit())
-                                .foregroundStyle(.secondary)
-                        }
-                        if viewModel.plannedRouteDistanceMeters >= 10.0 {
-                            let eta = RouteGeometry.formatETA(
-                                seconds: viewModel.plannedRouteDistanceMeters / max(0.3, viewModel.routeSpeedMps)
-                            )
-                            Text("\(RouteGeometry.formatDistance(viewModel.plannedRouteDistanceMeters)) · \(eta)")
-                                .font(.caption.monospacedDigit())
-                                .foregroundStyle(.secondary)
-                        }
-                    }
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 6)
-                }
-
-                if usesPace {
-                    Section(L10n.tr("route.pace.custom_header")) {
-                        HStack(spacing: 12) {
-                            Stepper(value: $paceMinutes, in: 1...30) {
-                                HStack {
-                                    Text(L10n.tr("route.pace.minutes"))
-                                        .foregroundStyle(.secondary)
-                                    Spacer()
-                                    Text("\(paceMinutes)'")
-                                        .font(.headline.monospacedDigit())
-                                }
-                            }
-                        }
-
-                        HStack(spacing: 12) {
-                            Stepper(value: $paceSeconds, in: 0...59) {
-                                HStack {
-                                    Text(L10n.tr("route.pace.seconds"))
-                                        .foregroundStyle(.secondary)
-                                    Spacer()
-                                    Text(String(format: "%02d\"", paceSeconds))
-                                        .font(.headline.monospacedDigit())
-                                }
-                            }
-                        }
-
-                        HStack(spacing: 8) {
-                            paceNudgeChip(label: "+10s", deltaSeconds: 10)
-                            paceNudgeChip(label: "+5s", deltaSeconds: 5)
-                            paceNudgeChip(label: "-5s", deltaSeconds: -5)
-                            paceNudgeChip(label: "-10s", deltaSeconds: -10)
-                        }
-                        .padding(.vertical, 2)
-                    }
-
-                    Section(L10n.tr("route.pace.presets_header")) {
-                        LazyVGrid(columns: [GridItem(.adaptive(minimum: 78), spacing: 8)], spacing: 8) {
-                            ForEach(viewModel.routePreset.quickPacePresetsSeconds, id: \.self) { sec in
-                                let selected = abs(totalPaceSeconds - sec) <= 1
-                                Button {
-                                    RelocTheme.hapticLight()
-                                    applyPaceSeconds(sec)
-                                } label: {
-                                    Text(RouteGeometry.formatPaceSeconds(sec))
-                                        .font(.caption.monospacedDigit().weight(.semibold))
-                                        .frame(maxWidth: .infinity)
-                                        .padding(.vertical, 7)
-                                        .background(selected ? RelocTheme.accent : Color.secondary.opacity(0.13), in: Capsule())
-                                        .foregroundStyle(selected ? .white : .primary)
-                                }
-                                .buttonStyle(.plain)
-                            }
-                        }
-                        .padding(.vertical, 4)
-                    }
-                }
-
-                Section(L10n.tr("route.pace.kmh_header")) {
-                    HStack(spacing: 10) {
-                        TextField("km/h", text: $kmhText)
-                            .keyboardType(.decimalPad)
-                            .font(.body.monospacedDigit())
-                            .onSubmit { applyKmhInput() }
-                        Text("km/h")
-                            .font(.subheadline)
-                            .foregroundStyle(.secondary)
-                        Button(L10n.tr("common.apply")) {
-                            RelocTheme.hapticLight()
-                            applyKmhInput()
-                        }
-                        .font(.caption.weight(.bold))
-                        .padding(.horizontal, 11)
-                        .padding(.vertical, 6)
-                        .background(RelocTheme.accent, in: Capsule())
-                        .foregroundStyle(.white)
-                        .buttonStyle(.plain)
-                    }
-
-                    if !usesPace {
-                        LazyVGrid(columns: [GridItem(.adaptive(minimum: 74), spacing: 8)], spacing: 8) {
-                            ForEach(viewModel.routePreset.quickSpeedPresetsKmh, id: \.self) { kmh in
-                                let selected = abs(viewModel.routeSpeedMps * 3.6 - kmh) < 0.6
-                                Button {
-                                    RelocTheme.hapticLight()
-                                    applySpeedKmh(kmh)
-                                } label: {
-                                    Text(String(format: "%.0f km/h", kmh))
-                                        .font(.caption.monospacedDigit().weight(.semibold))
-                                        .frame(maxWidth: .infinity)
-                                        .padding(.vertical, 7)
-                                        .background(selected ? RelocTheme.accent : Color.secondary.opacity(0.13), in: Capsule())
-                                        .foregroundStyle(selected ? .white : .primary)
-                                }
-                                .buttonStyle(.plain)
-                            }
-                        }
-                        .padding(.vertical, 4)
-                    }
-                }
-            }
-            .navigationTitle(usesPace ? L10n.tr("route.pace.sheet_title") : L10n.tr("route.speed.sheet_title"))
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .confirmationAction) {
-                    Button(L10n.tr("common.ok")) {
-                        applyKmhInputIfEdited()
-                        dismiss()
-                    }
-                }
-            }
-            .onAppear {
-                syncFromViewModel()
-            }
-            .relocOnChange(of: paceMinutes) { _ in
-                guard !isSyncingFields else { return }
-                commitPaceFields()
-            }
-            .relocOnChange(of: paceSeconds) { _ in
-                guard !isSyncingFields else { return }
-                commitPaceFields()
-            }
-        }
-    }
-
-    private func paceNudgeChip(label: String, deltaSeconds: Int) -> some View {
-        Button {
-            RelocTheme.hapticLight()
-            applyPaceSeconds(totalPaceSeconds + deltaSeconds)
-        } label: {
-            Text(label)
-                .font(.caption.monospacedDigit().weight(.semibold))
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, 6)
-                .background(Color.secondary.opacity(0.13), in: Capsule())
-                .foregroundStyle(.primary)
-        }
-        .buttonStyle(.plain)
-    }
-
-    private func syncFromViewModel() {
-        isSyncingFields = true
-        let sec = max(60, min(1800, Int((1000.0 / max(0.3, viewModel.routeSpeedMps)).rounded())))
-        paceMinutes = sec / 60
-        paceSeconds = sec % 60
-        kmhText = String(format: "%.1f", viewModel.routeSpeedMps * 3.6)
-        isSyncingFields = false
-    }
-
-    private func commitPaceFields() {
-        let clamped = max(60, min(1800, paceMinutes * 60 + paceSeconds))
-        let mps = min(50.0, max(0.3, 1000.0 / Double(clamped)))
-        viewModel.routeSpeedMps = mps
-        isSyncingFields = true
-        kmhText = String(format: "%.1f", mps * 3.6)
-        isSyncingFields = false
-    }
-
-    private func applyPaceSeconds(_ sec: Int) {
-        let clamped = max(60, min(1800, sec))
-        isSyncingFields = true
-        paceMinutes = clamped / 60
-        paceSeconds = clamped % 60
-        let mps = min(50.0, max(0.3, 1000.0 / Double(clamped)))
-        viewModel.routeSpeedMps = mps
-        kmhText = String(format: "%.1f", mps * 3.6)
-        isSyncingFields = false
-    }
-
-    private func applySpeedKmh(_ kmh: Double) {
-        let clamped = min(180.0, max(1.1, kmh))
-        let mps = clamped / 3.6
-        viewModel.routeSpeedMps = mps
-        syncFromViewModel()
-    }
-
-    private func applyKmhInput() {
-        guard let kmh = L10n.parseDouble(kmhText), kmh.isFinite else { return }
-        applySpeedKmh(kmh)
-    }
-
-    private func applyKmhInputIfEdited() {
-        let formattedCurrent = String(format: "%.1f", viewModel.routeSpeedMps * 3.6)
-        guard kmhText.trimmingCharacters(in: .whitespacesAndNewlines) != formattedCurrent,
-              let kmh = L10n.parseDouble(kmhText),
-              kmh.isFinite else { return }
-        applySpeedKmh(kmh)
-    }
+    required init?(coder: NSCoder) { nil }
 }
 
 private enum ManualCoordinateDatum: String, CaseIterable, Identifiable {
