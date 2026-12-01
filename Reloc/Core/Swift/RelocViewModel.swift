@@ -14,7 +14,8 @@ public enum InjectionPhase: Equatable, Sendable {
     case activeConfirmed
 }
 
-/// Why the long-jump checklist is on screen. Starting actions wait until the user continues.
+/// Why the long-jump checklist is on screen. It explains a snapback or a manual browse.
+/// Starting and updating a pin do not wait on it.
 public enum LongJumpPrompt: String, Identifiable, Equatable, Sendable {
     case startFixed
     case startRoute
@@ -272,6 +273,8 @@ public final class RelocViewModel: ObservableObject {
     @Published public var needsLocationServiceRefresh = false
     /// Non-nil while the long-jump checklist should be presented.
     @Published public var longJumpPrompt: LongJumpPrompt?
+    /// In-app start/update past 15 km: run the one-tap refresh once MFi auth succeeds.
+    private var pendingDistantRefreshAfterAuth = false
     @Published public var isLocationRefreshGuideActive = false
     @Published public var isRestoringRealLocation = false
     @Published public var needsRestoreLocationRefresh = false
@@ -1582,44 +1585,75 @@ public final class RelocViewModel: ObservableObject {
 
     public func requestStartFixed() {
         guard canStartSession else { return }
-        if isInspectedLocationDistant {
-            longJumpPrompt = .startFixed
-            return
-        }
+        pendingDistantRefreshAfterAuth = LongJumpPlanner.inAppStartShouldRefreshAfterAuth(
+            distanceFromRealMeters: distanceFromRealLocationMeters
+        )
         start(mode: .send)
+        if !snapshot.isRunning {
+            pendingDistantRefreshAfterAuth = false
+        }
     }
 
     public func requestStartRoute() {
         guard canStartSession, plannedRoutePoints.count >= 2 else { return }
-        if isInspectedLocationDistant {
-            longJumpPrompt = .startRoute
-            return
-        }
+        pendingDistantRefreshAfterAuth = LongJumpPlanner.inAppStartShouldRefreshAfterAuth(
+            distanceFromRealMeters: distanceFromRealLocationMeters
+        )
         startRouteSession()
+        if !snapshot.isRunning {
+            pendingDistantRefreshAfterAuth = false
+        }
     }
 
     public func requestStartJoystick() {
         guard canStartSession else { return }
-        if isInspectedLocationDistant {
-            longJumpPrompt = .startJoystick
-            return
-        }
+        pendingDistantRefreshAfterAuth = LongJumpPlanner.inAppStartShouldRefreshAfterAuth(
+            distanceFromRealMeters: distanceFromRealLocationMeters
+        )
         startJoystickSession()
+        if !snapshot.isRunning {
+            pendingDistantRefreshAfterAuth = false
+        }
     }
 
     public func requestApplyPendingUpdate() {
         guard let pending = pendingLocation else { return }
         let origin = session?.currentComparisonLocation() ?? targetLocation
-        if LongJumpPlanner.strategy(
+        let strategy = LongJumpPlanner.strategy(
             fromLatitude: origin.latitude,
             fromLongitude: origin.longitude,
             toLatitude: pending.latitude,
             toLongitude: pending.longitude
-        ) == .reestablishSession {
-            longJumpPrompt = .updatePin
+        )
+        let distanceFromReal: Double?
+        if let real = lastKnownRealLocation {
+            distanceFromReal = LongJumpPlanner.distanceMeters(
+                fromLatitude: real.latitude,
+                fromLongitude: real.longitude,
+                toLatitude: pending.latitude,
+                toLongitude: pending.longitude
+            )
+        } else {
+            distanceFromReal = nil
+        }
+        let refresh = LongJumpPlanner.inAppUpdateShouldRefreshAfterAuth(
+            distanceFromRealMeters: distanceFromReal,
+            moveStrategy: strategy,
+            locationAlreadyConfirmed: isAccessoryLocationConfirmed
+        )
+        applyPendingLocationUpdate()
+        guard snapshot.isRunning else { return }
+        guard refresh else {
+            pendingDistantRefreshAfterAuth = false
             return
         }
-        applyPendingLocationUpdate()
+        if snapshot.authenticated {
+            pendingDistantRefreshAfterAuth = false
+            guard !isLocationRefreshGuideActive else { return }
+            launchOneTapLocationRefresh()
+        } else {
+            pendingDistantRefreshAfterAuth = true
+        }
     }
 
     public func presentLongJumpChecklist() {
@@ -1633,13 +1667,13 @@ public final class RelocViewModel: ObservableObject {
         longJumpPrompt = nil
         switch prompt {
         case .startFixed:
-            start(mode: .send)
+            requestStartFixed()
         case .startRoute:
-            startRouteSession()
+            requestStartRoute()
         case .startJoystick:
-            startJoystickSession()
+            requestStartJoystick()
         case .updatePin:
-            applyPendingLocationUpdate()
+            requestApplyPendingUpdate()
         case .rebound:
             launchOneTapLocationRefresh()
         case .browse, nil:
@@ -2258,6 +2292,7 @@ public final class RelocViewModel: ObservableObject {
                         }
                         self.isAccessoryLocationConfirmed = false
                         self.needsLocationServiceRefresh = false
+                        self.pendingDistantRefreshAfterAuth = false
                         self.injectionPhase = .idle
                         if self.isLocationRefreshGuideActive {
                             self.isLocationRefreshGuideActive = false
@@ -2358,6 +2393,7 @@ public final class RelocViewModel: ObservableObject {
         didReassertUnconfirmedScreening = false
         distantSnapbackCount = 0
         longJumpPrompt = nil
+        pendingDistantRefreshAfterAuth = false
         resetDeadReckoningTracker()
         needsLocationServiceRefresh = false
         injectionPhase = .idle
@@ -2591,6 +2627,16 @@ public final class RelocViewModel: ObservableObject {
                 self.needsLocationServiceRefresh = true
             }
         }
+        launchPendingDistantRefreshAfterAuth()
+    }
+
+    /// After MFi auth, a far in-app start uses the same PiP countdown and Settings jump
+    /// as the one-tap refresh button. Near starts leave this flag unset.
+    private func launchPendingDistantRefreshAfterAuth() {
+        guard pendingDistantRefreshAfterAuth, snapshot.isRunning, snapshot.authenticated else { return }
+        pendingDistantRefreshAfterAuth = false
+        guard !isLocationRefreshGuideActive else { return }
+        launchOneTapLocationRefresh()
     }
 
     private func handleLocationSubscribed() {

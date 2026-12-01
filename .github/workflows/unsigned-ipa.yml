@@ -53,6 +53,14 @@ jobs:
           echo "MFi resource directory (names only):"
           find Reloc/Resources/MFi -type f -print
 
+      - name: Test far-start gating
+        run: |
+          set -euo pipefail
+          swiftc -o "$RUNNER_TEMP/longjump-tests" \
+            Tests/LongJumpLogicTests.swift \
+            Reloc/Core/Swift/LongJumpPlanner.swift
+          "$RUNNER_TEMP/longjump-tests"
+
       - name: Show Xcode and the Reloc scheme
         run: |
           set -euo pipefail
