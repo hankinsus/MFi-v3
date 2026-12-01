@@ -1,0 +1,166 @@
+# Builds an unsigned Reloc.ipa for SideStore (or any other sideload signer).
+#
+# This follows the repository's documented source build: xcodebuild with
+# CODE_SIGNING_ALLOWED=NO, then a Payload/*.app zip. No Apple Developer
+# certificate, provisioning profile, or MFi credential is used. The app still
+# expects the user to import their own certificate.p7b and identity.pk8 from
+# Settings after install; those files are gitignored and must not be in the IPA.
+name: Unsigned IPA
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+      - 'cursor/**'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: unsigned-ipa-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ipa:
+    name: Build unsigned IPA
+    runs-on: macos-15
+    timeout-minutes: 45
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_16.4.app/Contents/Developer
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Refuse credential files in the checkout
+        run: |
+          set -euo pipefail
+          hits=$(find . -path './.git' -prune -o -type f \( \
+            -iname 'certificate.p7b' -o \
+            -iname 'identity.pk8' -o \
+            -iname '*.pem' -o \
+            -iname '*.pk8' -o \
+            -iname '*.p7b' -o \
+            -iname '*.p12' -o \
+            -iname '*.pfx' \
+          \) -print)
+          if [ -n "$hits" ]; then
+            echo "Refusing to build. Credential filenames are present in the checkout."
+            echo "File contents were not read."
+            printf '%s\n' "$hits"
+            exit 1
+          fi
+          echo "MFi resource directory (names only):"
+          find Reloc/Resources/MFi -type f -print
+
+      - name: Show Xcode and the Reloc scheme
+        run: |
+          set -euo pipefail
+          xcodebuild -version
+          xcodebuild -showsdks | grep -E 'iphoneos|iOS'
+          xcodebuild -project Reloc.xcodeproj -list
+
+      - name: Build Reloc unsigned
+        run: |
+          set -euo pipefail
+          xcodebuild build \
+            -project Reloc.xcodeproj \
+            -scheme Reloc \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build/DerivedData \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            "CODE_SIGN_IDENTITY=" \
+            "DEVELOPMENT_TEAM=" \
+            "PROVISIONING_PROFILE_SPECIFIER=" \
+            "PROVISIONING_PROFILE=" \
+            ARCHS=arm64 \
+            ONLY_ACTIVE_ARCH=NO
+
+      - name: Package unsigned IPA
+        run: |
+          set -euo pipefail
+          app="build/DerivedData/Build/Products/Release-iphoneos/Reloc.app"
+          if [ ! -d "$app" ]; then
+            echo "Release-iphoneos/Reloc.app was not produced."
+            find build/DerivedData/Build/Products -name '*.app' -maxdepth 4 -print || true
+            exit 1
+          fi
+          rm -rf build/Payload
+          mkdir -p build/Payload
+          ditto "$app" build/Payload/Reloc.app
+          # Drop Finder metadata so the archive is a plain Payload zip.
+          find build/Payload -name '.DS_Store' -delete
+          rm -rf build/Reloc.ipa
+          (cd build && zip -qry -X Reloc.ipa Payload)
+          test -f build/Reloc.ipa
+
+      - name: Verify IPA has no MFi key files
+        run: |
+          set -euo pipefail
+          ipa="build/Reloc.ipa"
+          echo "ZIP listing:"
+          unzip -l "$ipa"
+          listing=$(unzip -l "$ipa")
+          echo "$listing" | grep -E 'Payload/Reloc\.app/Info\.plist$' >/dev/null
+          echo "$listing" | grep -E 'Payload/Reloc\.app/Reloc$' >/dev/null
+          forbidden=$(printf '%s\n' "$listing" | grep -Ei 'certificate\.p7b|identity\.pk8|\.pem$|\.pk8$|\.p7b$|\.p12$|\.pfx$' || true)
+          if [ -n "$forbidden" ]; then
+            echo "IPA contains forbidden credential files:"
+            printf '%s\n' "$forbidden"
+            exit 1
+          fi
+          tree_hits=$(find build/Payload/Reloc.app -type f \( \
+            -iname 'certificate.p7b' -o \
+            -iname 'identity.pk8' -o \
+            -iname '*.pem' -o \
+            -iname '*.pk8' -o \
+            -iname '*.p7b' -o \
+            -iname '*.p12' -o \
+            -iname '*.pfx' \
+          \) -print)
+          if [ -n "$tree_hits" ]; then
+            echo "Built Payload/Reloc.app contains forbidden credential files (names only):"
+            printf '%s\n' "$tree_hits"
+            exit 1
+          fi
+          echo "No certificate.p7b, identity.pk8, or other key/certificate files in the IPA."
+
+      - name: Record bundle identity and SHA-256
+        run: |
+          set -euo pipefail
+          plist="build/Payload/Reloc.app/Info.plist"
+          bundle_id=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$plist")
+          short_version=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$plist")
+          build_version=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$plist")
+          minimum_os=$(/usr/libexec/PlistBuddy -c 'Print :MinimumOSVersion' "$plist")
+          sha=$(shasum -a 256 build/Reloc.ipa | awk '{print $1}')
+          echo "CFBundleIdentifier=$bundle_id"
+          echo "CFBundleShortVersionString=$short_version"
+          echo "CFBundleVersion=$build_version"
+          echo "MinimumOSVersion=$minimum_os"
+          echo "SHA256=$sha"
+          echo "Mach-O:"
+          file build/Payload/Reloc.app/Reloc
+          echo "Codesign:"
+          codesign -dv build/Payload/Reloc.app 2>&1 || true
+          {
+            echo "### Unsigned Reloc IPA"
+            echo ""
+            echo "- Bundle ID: \`$bundle_id\`"
+            echo "- Version: \`$short_version\` (\`$build_version\`)"
+            echo "- Minimum OS: \`$minimum_os\`"
+            echo "- SHA-256: \`$sha\`"
+            echo "- MFi key files in IPA: none"
+            echo "- Git commit: \`${GITHUB_SHA}\`"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload unsigned IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: Reloc-unsigned-ipa
+          path: build/Reloc.ipa
+          if-no-files-found: error
+          retention-days: 90
