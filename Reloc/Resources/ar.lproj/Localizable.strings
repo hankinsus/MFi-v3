@@ -513,6 +513,8 @@
 "longjump.banner.button" = "قائمة التحقق";
 
 /* Added settings, map link, and starter cities */
+"settings.wifi_mode" = "وضع Wi-Fi";
+"settings.wifi_mode.footer" = "عند التشغيل: الأهداف الأبعد من 15 كم تُفعّل نمط الطيران ثم تفتح خدمات الموقع. عند الإيقاف: لا يُفعَّل نمط الطيران حتى للمسافات البعيدة، ليبقى الاتصال الخلوي.";
 "settings.diagnostics_tab" = "تسجيل سجل البروتوكول";
 "map.locate.virtual" = "الانتقال إلى الموقع الافتراضي";
 "map.locate.real" = "الانتقال إلى موقع GPS الحقيقي";

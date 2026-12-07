@@ -55,6 +55,19 @@ struct ConfigurationView: View {
                         }
                     }
 
+                    Toggle(isOn: $viewModel.wifiModeEnabled) {
+                        Label {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(L10n.tr("settings.wifi_mode"))
+                                Text(L10n.tr("settings.wifi_mode.footer"))
+                                    .font(.caption)
+                                    .foregroundStyle(.secondary)
+                            }
+                        } icon: {
+                            SettingsIconBadge(systemName: "wifi", color: RelocTheme.accent)
+                        }
+                    }
+
                     Toggle(isOn: $viewModel.showDiagnosticsTab) {
                         Label {
                             VStack(alignment: .leading, spacing: 2) {

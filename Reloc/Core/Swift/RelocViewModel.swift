@@ -53,6 +53,9 @@ public final class RelocViewModel: ObservableObject {
             keepAlive.setBackgroundIndicatorEnabled(backgroundLocationIndicatorEnabled)
         }
     }
+    @Published public var wifiModeEnabled: Bool {
+        didSet { store.wifiModeEnabled = wifiModeEnabled }
+    }
     @Published public var showDiagnosticsTab: Bool {
         didSet {
             store.showDiagnosticsTab = showDiagnosticsTab
@@ -430,6 +433,7 @@ public final class RelocViewModel: ObservableObject {
         self.gcj02CorrectionEnabled = store.gcj02CorrectionEnabled
         self.microJitterEnabled = store.microJitterEnabled
         self.backgroundLocationIndicatorEnabled = store.backgroundLocationIndicatorEnabled
+        self.wifiModeEnabled = store.wifiModeEnabled
         self.showDiagnosticsTab = store.showDiagnosticsTab
         self.appearanceMode = store.appearanceMode
         self.appLanguage = store.appLanguage
@@ -2512,6 +2516,7 @@ public final class RelocViewModel: ObservableObject {
         settingsJumpArmed = false
         settingsJumpToken += 1
         beginRealLocationRecovery()
+        presentRestoreLocationGuideAndJump()
     }
 
     // MARK: - Post-Stop Real GPS Recovery
@@ -2621,9 +2626,23 @@ public final class RelocViewModel: ObservableObject {
         }
     }
 
+    /// Stop/restore guide. Always pairs with Shortcut 「定位服务」, never airplane mode.
+    private func presentRestoreLocationGuideAndJump() {
+        refreshCountdownTask?.cancel()
+        refreshCountdownTask = nil
+        isRestoreRefreshGuideActive = true
+        isRestoringRealLocation = true
+        lastRestoreAuthStatus = coreLocation.authorizationStatus
+        LocationRefreshPresenter.shared.startLocationRefreshGuide(countdownSeconds: 7, isDistant: false)
+        LocationRefreshPresenter.shared.updateLocationRefresh(
+            step: 1,
+            headline: L10n.tr("pip.step1.headline"),
+            subtitle: L10n.tr("pip.step1.restore.subtitle")
+        )
+        scheduleSettingsJumpAfterGuide { $0.isRestoreRefreshGuideActive }
+    }
+
     public func launchOneTapRestoreRefresh(skipAutoSettingsJump: Bool = false) {
-        restoreTask?.cancel()
-        restoreTask = nil
         refreshCountdownTask?.cancel()
         refreshCountdownTask = nil
         isRestoreRefreshGuideActive = true
@@ -3398,12 +3417,14 @@ public final class RelocViewModel: ObservableObject {
 
     /// Used after 「开始定位」 or 「强制刷新」 has already started the countdown guide.
     public func openLocationServicesSettings() {
-        beginLocationServicesShortcut(armOverlay: true)
+        let restoring = isRestoringRealLocation || isRestoreRefreshGuideActive
+        beginLocationServicesShortcut(armOverlay: true, forceServicesOnly: restoring)
     }
 
-    private func beginLocationServicesShortcut(armOverlay: Bool) {
+    private func beginLocationServicesShortcut(armOverlay: Bool, forceServicesOnly: Bool = false) {
         // App-Prefs: and the app's own settings URL are not used.
-        pendingLocationShortcut = currentLocationShortcut
+        // Restore always stays on 「定位服务」 so real GPS and the network remain available.
+        pendingLocationShortcut = forceServicesOnly ? .services : currentLocationShortcut
         settingsJumpToken += 1
         let token = settingsJumpToken
         locationServicesJumpNeedsManual = false
@@ -3465,6 +3486,7 @@ public final class RelocViewModel: ObservableObject {
     private var pendingLocationShortcut: LocationShortcutKind = .services
 
     private var currentLocationShortcut: LocationShortcutKind {
+        guard wifiModeEnabled else { return .services }
         guard let meters = distanceFromRealLocationMeters, meters.isFinite, meters > 15_000 else {
             return .services
         }

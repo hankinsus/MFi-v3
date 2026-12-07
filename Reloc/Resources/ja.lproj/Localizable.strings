@@ -513,6 +513,8 @@
 "longjump.banner.button" = "チェックリスト";
 
 /* Added settings, map link, and starter cities */
+"settings.wifi_mode" = "Wi-Fi モード";
+"settings.wifi_mode.footer" = "オン: 15 km を超えると機内モードをオンにしてから位置情報サービスを開きます。オフ: 超距でも機内モードは使わず、基地局通信を維持します。";
 "settings.diagnostics_tab" = "プロトコルログを記録";
 "map.locate.virtual" = "仮想位置へ移動";
 "map.locate.real" = "実際の GPS 位置へ移動";

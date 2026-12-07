@@ -513,6 +513,8 @@
 "longjump.banner.button" = "Checklist";
 
 /* Added settings, map link, and starter cities */
+"settings.wifi_mode" = "Wi-Fi Mode";
+"settings.wifi_mode.footer" = "On: targets beyond 15 km turn Airplane Mode on, then open Location Services. Off: never turn Airplane Mode on, so cellular can stay up.";
 "settings.diagnostics_tab" = "Record protocol logs";
 "map.locate.virtual" = "Show the active virtual pin";
 "map.locate.real" = "Show your real GPS position";

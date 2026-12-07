@@ -513,6 +513,8 @@
 "longjump.banner.button" = "操作清单";
 
 /* Added settings, map link, and starter cities */
+"settings.wifi_mode" = "Wi-Fi 模式";
+"settings.wifi_mode.footer" = "开启后，超过 15 公里会先打开飞行模式再进入定位服务；关闭后即使超距也不开飞行模式，适合走基站时保持网络。";
 "settings.diagnostics_tab" = "记录协议日志";
 "map.locate.virtual" = "飞到当前虚拟定位";
 "map.locate.real" = "飞到本机真实 GPS";

@@ -513,6 +513,8 @@
 "longjump.banner.button" = "점검 목록";
 
 /* Added settings, map link, and starter cities */
+"settings.wifi_mode" = "Wi-Fi 모드";
+"settings.wifi_mode.footer" = "켜면 15 km를 넘을 때 비행기 모드를 켠 뒤 위치 서비스를 엽니다. 끄면 거리가 멀어도 비행기 모드를 쓰지 않아 기지국 통신을 유지합니다.";
 "settings.diagnostics_tab" = "프로토콜 로그 기록";
 "map.locate.virtual" = "가상 위치로 이동";
 "map.locate.real" = "실제 GPS 위치로 이동";

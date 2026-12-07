@@ -297,6 +297,7 @@ public final class CredentialStore {
         static let microJitter = "reloc.microJitter"
         static let backgroundLocationIndicator = "reloc.backgroundLocationIndicator"
         static let showDiagnosticsTab = "reloc.showDiagnosticsTab"
+        static let wifiMode = "reloc.wifiMode"
         static let appearance = "reloc.appearance"
         static let language = L10n.languageDefaultsKey
         static let mapStyle = "reloc.mapStyle"
@@ -359,6 +360,15 @@ public final class CredentialStore {
             return defaults.bool(forKey: Keys.showDiagnosticsTab)
         }
         set { defaults.set(newValue, forKey: Keys.showDiagnosticsTab) }
+    }
+
+    /// ON: targets beyond 15 km run the airplane Shortcut. OFF: always use Location Services only.
+    public var wifiModeEnabled: Bool {
+        get {
+            if defaults.object(forKey: Keys.wifiMode) == nil { return true }
+            return defaults.bool(forKey: Keys.wifiMode)
+        }
+        set { defaults.set(newValue, forKey: Keys.wifiMode) }
     }
 
     public var backgroundLocationIndicatorEnabled: Bool {
