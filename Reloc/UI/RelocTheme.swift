@@ -92,6 +92,7 @@ struct MapHUDIconButton: View {
     let systemName: String
     var isActive: Bool = false
     var activeColor: Color = RelocTheme.accent
+    var tint: Color? = nil
     let action: () -> Void
 
     var body: some View {
@@ -101,7 +102,7 @@ struct MapHUDIconButton: View {
         } label: {
             Image(systemName: systemName)
                 .font(.system(size: 16, weight: .semibold))
-                .foregroundStyle(isActive ? .white : .primary)
+                .foregroundStyle(isActive ? .white : (tint ?? .primary))
                 .frame(width: 42, height: 42)
                 .background(
                     Group {

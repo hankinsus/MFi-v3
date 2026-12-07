@@ -78,7 +78,7 @@
 "map.menu.style" = "Apple 地图样式";
 "map.menu.coordinates" = "坐标";
 "map.menu.manual_input" = "手动输入经纬度";
-"map.pin.active" = "当前位置";
+"map.pin.active" = "选择位置";
 "map.pin.pending" = "待更新位置";
 "map.unknown_place" = "未知地点";
 "map.selected_place" = "选中位置";
@@ -88,10 +88,17 @@
 "map.status.confirmed" = "外设定位已生效 ✓";
 "map.status.pending_refresh" = "待刷新生效 · ACK %d";
 "map.status.switching" = "切换定位中 · ACK %d";
-"map.status.auth_refresh" = "已鉴权 · 待刷新订阅";
-"map.status.auth_waking" = "已鉴权 · 唤醒订阅中…";
+"map.status.auth_refresh" = "已鉴权 · 待刷新定位";
+"map.status.auth_waking" = "已鉴权 · 唤醒定位中…";
 "map.status.connecting" = "正在启动定位…";
 "map.status.idle" = "已就绪 · 真实位置";
+"map.status.real" = "真实位置";
+"map.status.ready_pick" = "已就绪 · 选点定位";
+"map.hud.location_services" = "定位服务";
+"map.airplane.hint" = "飞行模式请在控制中心开关。这里只显示当前状态。";
+"map.airplane.on" = "飞行模式开";
+"map.airplane.off" = "飞行模式关";
+"map.airplane.unknown" = "飞行模式状态未知";
 
 "map.altitude.resolving" = "海拔解析中…";
 "map.altitude.value" = "海拔 %.1fm";
@@ -103,7 +110,7 @@
 "map.stop_confirm.button" = "停止并恢复";
 "map.stop_confirm.message" = "停止后系统将逐步切回本机真实 GPS 位置。";
 
-"map.permission.denied" = "未开启定位权限，无法自动触发外设订阅";
+"map.permission.denied" = "未开启定位权限，无法自动触发外设定位";
 "map.permission.reduced" = "未开启「精确位置」，可能导致外设 GPS 无法锁定或偏移";
 "map.restored.notice" = "已恢复本机真实 GPS 定位";
 "map.last_error" = "上次错误：%@";
@@ -119,12 +126,12 @@
 
 "map.live.confirmed.title" = "外设 GPS 已 100% 生效";
 "map.live.confirmed.subtitle" = "系统已确认外设来源（isProducedByAccessory = true），可直接切去任意 App";
-"map.live.waiting_sub.detail" = "MFi 鉴权已通过，但系统尚未订阅外设 GPS。点击下方一键刷新（含悬浮 7 秒倒计时）即可唤醒订阅。";
+"map.live.waiting_sub.detail" = "MFi 鉴权已通过，但系统尚未开始外设定位。";
 "map.live.pending_lock.detail" = "NMEA 已连通，但系统仍在沿用本机缓存定位。点击下方一键刷新（含悬浮 7 秒倒计时）即可 100% 强制切换。";
 "map.live.pending_lock.distant_detail" = "目标距真实位置 >15 km，已被系统 Wi-Fi / 基站筛选（CLNmeaScreener）拦截。点击下方一键刷新；开启飞行模式时请同时在系统「设置 → 无线局域网」彻底关闭 Wi-Fi（控制中心仅断开仍会扫描），或配合防回弹规则使用。";
 "map.live.refresh_button" = "一键刷新定位服务（浮窗指引）";
 "map.live.connecting" = "正在建立本机外设通道并完成 MFi 鉴权…";
-"map.live.waking_sub" = "鉴权成功，正在自动唤醒系统外设 GPS 订阅…";
+"map.live.waking_sub" = "鉴权成功，正在自动唤醒系统外设 GPS 定位…";
 "map.live.injecting" = "正在高速注入 NMEA 坐标，等待系统锁定外设源…";
 "map.live.force_refresh" = "强制刷新";
 
@@ -307,7 +314,7 @@
 "pip.step3.restore.subtitle" = "打开开关后将立即切回本机真实 GPS";
 "pip.step3.reopened.headline" = "③ 系统已重新打开定位服务";
 "pip.step3.reopened.subtitle" = "正在极速锁定外设 GPS，请稍候 1–2 秒…";
-"pip.step3.subscribed.headline" = "③ 系统已重新订阅外设 GPS";
+"pip.step3.subscribed.headline" = "③ 系统已重新开启外设定位";
 "pip.step3.subscribed.subtitle" = "正在极速锁定目标坐标，请稍候 1–2 秒…";
 "pip.step3.retry_longer.headline" = "仍未锁定 · 请再关闭一次";
 "pip.step3.retry_longer.subtitle" = "直接再次关闭「定位服务」将倒数 %d 秒，并确认设置中 Wi-Fi 已关闭";
@@ -391,7 +398,7 @@
 "map.distant.warning" = "距当前真实位置 %@（>15 km），建议使用更长刷新倒计时或防回弹规则";
 "map.distant.rules_button" = "防回弹规则";
 "settings.refresh_countdown.title" = "刷新浮窗倒计时";
-"settings.refresh_countdown.auto" = "自动 (7s / 18s)";
+"settings.refresh_countdown.auto" = "自动 (3s / 18s)";
 "settings.refresh_countdown.seconds" = "%d 秒";
 "route.action.reverse" = "反向路线";
 "settings.proxy_rules.title" = "远距离防回弹代理规则";
@@ -525,6 +532,6 @@
 "map.locate.follow" = "定位并跟随本机真实位置";
 "map.locate.waiting" = "正在获取本机真实位置…";
 "map.status.real_waiting" = "正在获取真实位置";
-"settings.diagnostics_tab.footer" = "关闭后不再记录新的协议事件。三个分页都会保留。";
+"settings.diagnostics_tab.footer" = "关闭后不再记录新的协议事件。";
 "logs.recording_off.title" = "日志记录已关闭";
 "logs.recording_off.subtitle" = "当前没有记录协议事件。在设置里打开「记录协议日志」后才会继续写入。";

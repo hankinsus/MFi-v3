@@ -93,7 +93,7 @@ public enum RefreshCountdownPreset: Int, CaseIterable, Codable, Identifiable, Se
     public func effectiveSeconds(isDistant: Bool) -> Int {
         switch self {
         case .auto:
-            return isDistant ? 18 : 7
+            return isDistant ? 18 : 3
         case .sec7, .sec15, .sec30:
             return rawValue
         }
@@ -319,6 +319,7 @@ public final class CredentialStore {
         static let lastLatitude = "reloc.lastLat"
         static let lastLongitude = "reloc.lastLon"
         static let lastAltitude = "reloc.lastAlt"
+        static let hasUserTarget = "reloc.hasUserTarget"
     }
 
     public var intervalSeconds: Double {
@@ -388,6 +389,18 @@ public final class CredentialStore {
     public var mapSource: MapSource {
         get { defaults.string(forKey: Keys.mapSource).flatMap(MapSource.init) ?? .appleNative }
         set { defaults.set(newValue.rawValue, forKey: Keys.mapSource) }
+    }
+
+    /// True after the user picks or starts a point. A missing key on an older install
+    /// follows the saved coordinate; a fresh install has neither and stays on real GPS.
+    public var hasUserSelectedTarget: Bool {
+        get {
+            if defaults.object(forKey: Keys.hasUserTarget) != nil {
+                return defaults.bool(forKey: Keys.hasUserTarget)
+            }
+            return defaults.object(forKey: Keys.lastLatitude) != nil
+        }
+        set { defaults.set(newValue, forKey: Keys.hasUserTarget) }
     }
 
     public var lastTargetLocation: TargetLocation {

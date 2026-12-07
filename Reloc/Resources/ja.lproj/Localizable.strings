@@ -78,7 +78,7 @@
 "map.menu.style" = "Appleマップのスタイル";
 "map.menu.coordinates" = "座標";
 "map.menu.manual_input" = "座標を入力";
-"map.pin.active" = "適用中の位置";
+"map.pin.active" = "選択した位置";
 "map.pin.pending" = "更新予定の位置";
 "map.unknown_place" = "名称不明の場所";
 "map.selected_place" = "選択中の場所";
@@ -88,10 +88,17 @@
 "map.status.confirmed" = "アクセサリGPS有効 ✓";
 "map.status.pending_refresh" = "更新が必要 · ACK %d";
 "map.status.switching" = "GPSロック中 · ACK %d";
-"map.status.auth_refresh" = "認証済み · 更新が必要";
-"map.status.auth_waking" = "認証済み · 購読中…";
+"map.status.auth_refresh" = "認証済み · 位置情報の更新待ち";
+"map.status.auth_waking" = "認証済み · 位置情報を起動中…";
 "map.status.connecting" = "位置情報を開始中…";
 "map.status.idle" = "準備完了 · 実際の位置";
+"map.status.real" = "実際の位置";
+"map.status.ready_pick" = "準備完了 · 地点選択";
+"map.hud.location_services" = "位置情報サービス";
+"map.airplane.hint" = "機内モードはコントロールセンターで切り替えてください。このアイコンは状態の表示だけです。";
+"map.airplane.on" = "機内モード オン";
+"map.airplane.off" = "機内モード オフ";
+"map.airplane.unknown" = "機内モード不明";
 
 "map.altitude.resolving" = "標高取得中…";
 "map.altitude.value" = "標高 %.1fm";
@@ -103,7 +110,7 @@
 "map.stop_confirm.button" = "停止して復元";
 "map.stop_confirm.message" = "停止すると、iOSは端末の本来のGPS位置情報に切り替わります。";
 
-"map.permission.denied" = "位置情報の権限がオフのため、アクセサリ購読を開始できません。";
+"map.permission.denied" = "位置情報の権限がオフのため、アクセサリ位置情報を開始できません。";
 "map.permission.reduced" = "「正確な位置情報」がオフのため、アクセサリGPSがロックできない、またはずれる場合があります。";
 "map.restored.notice" = "端末の本来のGPS位置情報に戻りました";
 "map.last_error" = "直前のエラー：%@";
@@ -119,12 +126,12 @@
 
 "map.live.confirmed.title" = "アクセサリGPSが有効です";
 "map.live.confirmed.subtitle" = "外部ソース確認済み（isProducedByAccessory = true）。他のアプリに切り替えて問題ありません。";
-"map.live.waiting_sub.detail" = "MFi認証は完了しましたが、iOSがまだアクセサリGPSを購読していません。下からワンタップ更新（7秒PiPタイマー付き）を実行してください。";
+"map.live.waiting_sub.detail" = "MFi認証は完了しましたが、iOSがまだアクセサリ位置情報を開始していません。";
 "map.live.pending_lock.detail" = "NMEAは接続済みですが、iOSがキャッシュ済みの位置情報を保持しています。下からワンタップ更新（7秒PiPタイマー付き）を実行してください。";
 "map.live.pending_lock.distant_detail" = "指定地点が現在地から15km以上離れており、iOSのWi-Fi／基地局検証（CLNmeaScreener）によりブロックされています。下から更新してください。機内モード使用時は「設定 → Wi-Fi」でWi-Fiを完全にオフ（コントロールセンターではスキャン継続）にするか、防回弾ルールを併用してください。";
 "map.live.refresh_button" = "位置情報サービスをワンタップ更新（PiPガイド）";
 "map.live.connecting" = "ローカルアクセサリ通信路の作成とMFi認証を実行中…";
-"map.live.waking_sub" = "認証完了。システムのアクセサリGPS購読を起動中…";
+"map.live.waking_sub" = "認証完了。システムのアクセサリGPS位置情報を起動中…";
 "map.live.injecting" = "高速NMEAストリームを送信中、システムロックを待機しています…";
 "map.live.force_refresh" = "更新";
 
@@ -307,7 +314,7 @@
 "pip.step3.restore.subtitle" = "オンにするとiOSが本来のGPSへ即座に復帰します";
 "pip.step3.reopened.headline" = "③ 位置情報サービスを再開";
 "pip.step3.reopened.subtitle" = "アクセサリGPSをロック中、1〜2秒お待ちください…";
-"pip.step3.subscribed.headline" = "③ アクセサリGPSを購読済み";
+"pip.step3.subscribed.headline" = "③ アクセサリ位置情報を開始";
 "pip.step3.subscribed.subtitle" = "目標座標をロック中、1〜2秒お待ちください…";
 "pip.step3.retry_longer.headline" = "未ロック · もう一度オフにしてください";
 "pip.step3.retry_longer.subtitle" = "位置情報サービスを再度オフで %d 秒待機（設定で Wi-Fi もオフ推奨）";
@@ -391,7 +398,7 @@
 "map.distant.warning" = "現在地から %@（15 km 超）：長めのリフレッシュまたはプロキシルールを推奨";
 "map.distant.rules_button" = "対策ルール";
 "settings.refresh_countdown.title" = "PiP カウントダウン時間";
-"settings.refresh_countdown.auto" = "自動 (7s / 18s)";
+"settings.refresh_countdown.auto" = "自動 (3s / 18s)";
 "settings.refresh_countdown.seconds" = "%d 秒";
 "route.action.reverse" = "ルートを反転";
 "settings.proxy_rules.title" = "遠距離戻し防止プロキシルール";
@@ -525,6 +532,6 @@
 "map.locate.follow" = "実際のGPS位置を中央に表示して追従";
 "map.locate.waiting" = "実際のGPSを取得しています…";
 "map.status.real_waiting" = "実際のGPSを待っています";
-"settings.diagnostics_tab.footer" = "オフにすると新しいログは記録されません。タブは残ります。";
+"settings.diagnostics_tab.footer" = "オフにすると新しいログは記録されません。";
 "logs.recording_off.title" = "ログ記録はオフです";
 "logs.recording_off.subtitle" = "プロトコルイベントは記録されていません。設定の「プロトコルログを記録」をオンにすると再開します。";

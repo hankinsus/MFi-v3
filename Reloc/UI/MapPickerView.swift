@@ -102,12 +102,12 @@ struct MapPickerView: View {
                     pendingCoordinate: (isRouteMode || viewModel.isJoystickSessionActive) ? nil : viewModel.pendingMapCoordinate,
                     routePolyline: viewModel.routeMapPolylineCoordinates,
                     routeWaypoints: viewModel.routeMapWaypointCoordinates,
-                    showActivePin: !isRouteMode || viewModel.isRouteSessionActive || viewModel.routeStartPreviewCoordinate != nil,
+                    showActivePin: showsSelectedPin,
                     isFreehandDrawing: viewModel.isFreehandDrawing,
                     freehandHeadCoordinate: viewModel.freehandContinuationHeadMapCoordinate,
                     freehandTailCoordinate: viewModel.freehandContinuationTailMapCoordinate,
                     canDragRouteWaypoints: viewModel.canDragRouteWaypoints,
-                    userCoordinate: viewModel.snapshot.isRunning ? nil : viewModel.displayedUserMapCoordinate,
+                    userCoordinate: viewModel.displayedUserMapCoordinate,
                     mapSource: viewModel.mapSource,
                     cameraTarget: $cameraTarget,
                     onTapCoordinate: { coord in
@@ -137,12 +137,12 @@ struct MapPickerView: View {
                     pendingCoordinate: (isRouteMode || viewModel.isJoystickSessionActive) ? nil : viewModel.pendingMapCoordinate,
                     routePolyline: viewModel.routeMapPolylineCoordinates,
                     routeWaypoints: viewModel.routeMapWaypointCoordinates,
-                    showActivePin: !isRouteMode || viewModel.isRouteSessionActive || viewModel.routeStartPreviewCoordinate != nil,
+                    showActivePin: showsSelectedPin,
                     isFreehandDrawing: viewModel.isFreehandDrawing,
                     freehandHeadCoordinate: viewModel.freehandContinuationHeadMapCoordinate,
                     freehandTailCoordinate: viewModel.freehandContinuationTailMapCoordinate,
                     canDragRouteWaypoints: viewModel.canDragRouteWaypoints,
-                    userCoordinate: viewModel.snapshot.isRunning ? nil : viewModel.displayedUserMapCoordinate,
+                    userCoordinate: viewModel.displayedUserMapCoordinate,
                     mapStyle: viewModel.mapStyle,
                     cameraTarget: $cameraTarget,
                     onTapCoordinate: { coord in
@@ -241,6 +241,7 @@ struct MapPickerView: View {
         }
         .onAppear {
             viewModel.controlMode = .fixed
+            viewModel.refreshAirplaneMode()
             if let coord = viewModel.pendingCameraFocus {
                 cameraTarget = coord
                 viewModel.pendingCameraFocus = nil
@@ -482,14 +483,52 @@ struct MapPickerView: View {
             HStack(spacing: 8) {
                 statusPillButton
                 Spacer(minLength: 4)
-                realCoordinateCapsule
+                if viewModel.isViewingSelection {
+                    selectedCoordinateCapsule
+                } else {
+                    realCoordinateCapsule
+                }
             }
         }
+    }
+
+    private var selectedCoordinateCapsule: some View {
+        let loc = viewModel.inspectedLocation
+        return HStack(spacing: 5) {
+            Image(systemName: "mappin")
+                .font(.caption2)
+                .foregroundStyle(RelocTheme.accent)
+            Text(String(format: "%.4f, %.4f · %.0fm", loc.latitude, loc.longitude, loc.altitude))
+                .font(.system(size: 11, weight: .semibold, design: .monospaced))
+                .lineLimit(1)
+                .minimumScaleFactor(0.85)
+                .environment(\.layoutDirection, .leftToRight)
+        }
+        .padding(.horizontal, 10)
+        .padding(.vertical, 6.5)
+        .background(.regularMaterial, in: Capsule())
+        .overlay(Capsule().strokeBorder(Color.white.opacity(0.22), lineWidth: 0.7))
     }
 
 
     private var rightControlDock: some View {
         VStack(spacing: 10) {
+            MapHUDIconButton(systemName: "location.fill", isActive: true, activeColor: RelocTheme.accent) {
+                viewModel.openLocationServicesSettings()
+            }
+            .accessibilityLabel(L10n.tr("map.hud.location_services"))
+
+            MapHUDIconButton(
+                systemName: viewModel.airplaneModeOn == false ? "airplane.slash" : "airplane",
+                isActive: viewModel.airplaneModeOn == true,
+                activeColor: RelocTheme.amber,
+                tint: viewModel.airplaneModeOn == nil ? Color(uiColor: .tertiaryLabel) : nil
+            ) {
+                viewModel.refreshAirplaneMode()
+                viewModel.alertMessage = L10n.tr("map.airplane.hint")
+            }
+            .accessibilityLabel(airplaneAccessibilityLabel)
+
             MapHUDIconButton(systemName: "bookmark.fill") {
                 activeSheet = .places
             }
@@ -544,6 +583,14 @@ struct MapPickerView: View {
         }
     }
 
+    private var airplaneAccessibilityLabel: String {
+        switch viewModel.airplaneModeOn {
+        case true: return L10n.tr("map.airplane.on")
+        case false: return L10n.tr("map.airplane.off")
+        case nil: return L10n.tr("map.airplane.unknown")
+        }
+    }
+
 
     private var statusDotColor: Color {
         switch viewModel.injectionPhase {
@@ -571,8 +618,15 @@ struct MapPickerView: View {
         case .connecting:
             return L10n.tr("map.status.connecting")
         case .idle:
-            return L10n.tr("map.status.idle")
+            return viewModel.isViewingSelection
+                ? L10n.tr("map.status.ready_pick")
+                : L10n.tr("map.status.real")
         }
+    }
+
+    private var showsSelectedPin: Bool {
+        let routeVisible = !isRouteMode || viewModel.isRouteSessionActive || viewModel.routeStartPreviewCoordinate != nil
+        return routeVisible && (viewModel.isViewingSelection || viewModel.snapshot.isRunning)
     }
 
     private var searchCompletionsContent: some View {
@@ -831,9 +885,12 @@ struct MapPickerView: View {
                         .lineLimit(1)
                     HStack(spacing: 5) {
                         let hasAddress = !viewModel.selectedPlaceAddress.isEmpty
+                        let canShowCoordinates = viewModel.isViewingSelection || viewModel.realStatusFix != nil
                         Text(hasAddress
                              ? viewModel.selectedPlaceAddress
-                             : String(format: "%.5f, %.5f", viewModel.inspectedLocation.latitude, viewModel.inspectedLocation.longitude))
+                             : (canShowCoordinates
+                                ? String(format: "%.4f, %.4f", viewModel.inspectedLocation.latitude, viewModel.inspectedLocation.longitude)
+                                : L10n.tr("map.status.real_waiting")))
                             .font(.caption)
                             .foregroundStyle(.secondary)
                             .lineLimit(1)
@@ -882,14 +939,16 @@ struct MapPickerView: View {
                         }
                         .buttonStyle(.plain)
 
-                        Text(String(format: "%.5f, %.5f", viewModel.inspectedLocation.latitude, viewModel.inspectedLocation.longitude))
-                            .font(.caption2.monospacedDigit())
-                            .foregroundStyle(.secondary)
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.8)
-                            .environment(\.layoutDirection, .leftToRight)
+                        if viewModel.isViewingSelection || viewModel.realStatusFix != nil {
+                            Text(String(format: "%.4f, %.4f", viewModel.inspectedLocation.latitude, viewModel.inspectedLocation.longitude))
+                                .font(.caption2.monospacedDigit())
+                                .foregroundStyle(.secondary)
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.8)
+                                .environment(\.layoutDirection, .leftToRight)
+                        }
 
-                        if let distMeters = viewModel.distanceFromRealLocationMeters {
+                        if let distMeters = viewModel.distanceFromRealLocationMeters, viewModel.isViewingSelection || viewModel.snapshot.isRunning {
                             distanceFromRealPill(distMeters)
                         }
                     }
@@ -980,7 +1039,7 @@ struct MapPickerView: View {
                     .lineLimit(2)
             }
 
-            if viewModel.locationServicesJumpNeedsManual {
+            if viewModel.locationServicesJumpNeedsManual && !viewModel.isAccessoryLocationConfirmed {
                 manualLocationServicesBanner
             }
 
@@ -1007,7 +1066,7 @@ struct MapPickerView: View {
                         title: L10n.tr("map.button.start"),
                         systemImage: "paperplane.fill",
                         gradient: RelocTheme.accentGradient,
-                        disabled: !viewModel.canStartSession
+                        disabled: viewModel.store.hasUserSelectedTarget && !viewModel.canStartSession
                     ) {
                         viewModel.requestStartFixed()
                     }
@@ -1128,49 +1187,6 @@ struct MapPickerView: View {
             }
             .padding(10)
             .background(RelocTheme.emerald.opacity(0.12), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-
-        case .injectingPendingLock where viewModel.needsLocationServiceRefresh,
-             .waitingSubscription where viewModel.needsLocationServiceRefresh:
-            VStack(alignment: .leading, spacing: 8) {
-                HStack(spacing: 7) {
-                    Image(systemName: "bolt.circle.fill").foregroundStyle(RelocTheme.amber)
-                    Text(
-                        viewModel.injectionPhase == .waitingSubscription
-                            ? L10n.tr("map.live.waiting_sub.detail")
-                            : (viewModel.isDistantFromRealLocation
-                                ? L10n.tr("map.live.pending_lock.distant_detail")
-                                : L10n.tr("map.live.pending_lock.detail"))
-                    )
-                        .font(.caption2)
-                        .foregroundStyle(.primary)
-                }
-                HStack(spacing: 8) {
-                    Button {
-                        RelocTheme.hapticMedium()
-                        viewModel.launchOneTapLocationRefresh()
-                    } label: {
-                        Label(L10n.tr("map.live.refresh_button"), systemImage: "pip.enter")
-                            .font(.caption.weight(.bold))
-                            .frame(maxWidth: .infinity)
-                            .padding(.vertical, 8)
-                            .background(RelocTheme.amber, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
-                            .foregroundStyle(.white)
-                    }
-                    Button {
-                        RelocTheme.hapticLight()
-                        viewModel.retryAutoLock()
-                    } label: {
-                        Text(L10n.tr("common.retry"))
-                            .font(.caption.weight(.semibold))
-                            .padding(.horizontal, 12)
-                            .padding(.vertical, 8)
-                            .background(Color.secondary.opacity(0.14), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
-                            .foregroundStyle(.primary)
-                    }
-                }
-            }
-            .padding(10)
-            .background(RelocTheme.amber.opacity(0.12), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
 
         default:
             HStack(spacing: 8) {

@@ -72,6 +72,10 @@ private func testInAppStartDoesNotWaitOnChecklist() {
         ),
         "an unconfirmed far update still refreshes after auth"
     )
+    check(LongJumpPlanner.locationServicesCountdownSeconds(isDistant: false, attempt: 0) == 3, "near countdown starts at 3s")
+    check(LongJumpPlanner.locationServicesCountdownSeconds(isDistant: false, attempt: 1) == 6, "near retry countdown is 6s")
+    check(LongJumpPlanner.locationServicesCountdownSeconds(isDistant: true, attempt: 0) == 18, "far countdown stays 18s")
+    check(LongJumpPlanner.locationServicesCountdownSeconds(isDistant: true, attempt: 2) == 25, "far recovery countdown stays longer")
     check(
         !LongJumpPlanner.inAppUpdateShouldRefreshAfterAuth(
             distanceFromRealMeters: 2_000,

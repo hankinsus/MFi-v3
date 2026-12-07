@@ -372,9 +372,20 @@ struct ConfigurationView: View {
                 } footer: {
                     Text(L10n.tr("settings.backup.footer"))
                 }
+
+                Section {
+                    Color.clear
+                        .frame(height: 28)
+                        .listRowBackground(Color.clear)
+                        .accessibilityHidden(true)
+                }
             }
             .navigationTitle(L10n.tr("settings.title"))
             .navigationBarTitleDisplayMode(.inline)
+            .toolbarBackground(.visible, for: .navigationBar)
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                Color.clear.frame(height: 20)
+            }
             .sheet(item: $sharedFileItem) { item in
                 ActivityShareSheet(url: item.url)
             }

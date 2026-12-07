@@ -78,7 +78,7 @@
 "map.menu.style" = "Apple Maps Style";
 "map.menu.coordinates" = "Coordinates";
 "map.menu.manual_input" = "Enter Coordinates";
-"map.pin.active" = "Active Location";
+"map.pin.active" = "Selected Location";
 "map.pin.pending" = "Pending Location";
 "map.unknown_place" = "Unknown Place";
 "map.selected_place" = "Selected Location";
@@ -88,10 +88,17 @@
 "map.status.confirmed" = "Accessory GPS Active ✓";
 "map.status.pending_refresh" = "Refresh Needed · ACK %d";
 "map.status.switching" = "Locking GPS · ACK %d";
-"map.status.auth_refresh" = "Authenticated · Refresh Needed";
-"map.status.auth_waking" = "Authenticated · Subscribing…";
+"map.status.auth_refresh" = "Authenticated · Refresh Location";
+"map.status.auth_waking" = "Authenticated · Waking location…";
 "map.status.connecting" = "Starting Location…";
 "map.status.idle" = "Ready · Real Position";
+"map.status.real" = "Real Position";
+"map.status.ready_pick" = "Ready · Selected Point";
+"map.hud.location_services" = "Location Services";
+"map.airplane.hint" = "Switch Airplane Mode in Control Center. This icon only shows the current state.";
+"map.airplane.on" = "Airplane Mode on";
+"map.airplane.off" = "Airplane Mode off";
+"map.airplane.unknown" = "Airplane Mode unknown";
 
 "map.altitude.resolving" = "Elevation…";
 "map.altitude.value" = "Alt %.1fm";
@@ -103,7 +110,7 @@
 "map.stop_confirm.button" = "Stop & Restore";
 "map.stop_confirm.message" = "After stopping, iOS will switch back to your device's real GPS location.";
 
-"map.permission.denied" = "Location permission is off; cannot trigger accessory subscription.";
+"map.permission.denied" = "Location permission is off; cannot start accessory location.";
 "map.permission.reduced" = "Precise Location is off; accessory GPS may fail to lock or drift.";
 "map.restored.notice" = "Restored device's real GPS location";
 "map.last_error" = "Last error: %@";
@@ -119,12 +126,12 @@
 
 "map.live.confirmed.title" = "Accessory GPS Active";
 "map.live.confirmed.subtitle" = "Verified external source (isProducedByAccessory = true). Safe to switch apps.";
-"map.live.waiting_sub.detail" = "MFi auth succeeded, but iOS hasn't subscribed to accessory GPS yet. Tap below for a 1-tap refresh (with 7s PiP timer).";
+"map.live.waiting_sub.detail" = "MFi auth succeeded, but iOS has not started accessory location yet.";
 "map.live.pending_lock.detail" = "NMEA connected, but iOS is still holding its cached location. Tap below for a 1-tap refresh (with 7s PiP timer).";
 "map.live.pending_lock.distant_detail" = "Target is >15 km from your real location and blocked by iOS Wi-Fi/Cell screening (CLNmeaScreener). Tap refresh below; when using Airplane Mode, also turn Wi-Fi fully OFF in Settings → Wi-Fi (Control Center still scans), or use anti-snapback rules.";
 "map.live.refresh_button" = "1-Tap Refresh Location Services (PiP Guide)";
 "map.live.connecting" = "Creating local accessory channel & MFi auth…";
-"map.live.waking_sub" = "Authenticated. Waking system accessory GPS subscription…";
+"map.live.waking_sub" = "Authenticated. Waking system accessory GPS location…";
 "map.live.injecting" = "Streaming high-rate NMEA, waiting for system lock…";
 "map.live.force_refresh" = "Refresh";
 
@@ -307,7 +314,7 @@
 "pip.step3.restore.subtitle" = "iOS will switch back to real GPS immediately";
 "pip.step3.reopened.headline" = "③ Location Services Re-enabled";
 "pip.step3.reopened.subtitle" = "Locking accessory GPS, please wait 1–2s…";
-"pip.step3.subscribed.headline" = "③ Accessory GPS Subscribed";
+"pip.step3.subscribed.headline" = "③ Accessory location is on";
 "pip.step3.subscribed.subtitle" = "Locking target coordinates, please wait 1–2s…";
 "pip.step3.retry_longer.headline" = "Still Locking · Toggle OFF Again";
 "pip.step3.retry_longer.subtitle" = "Turn Location Services OFF again for %ds & verify Wi-Fi is OFF in Settings";
@@ -391,7 +398,7 @@
 "map.distant.warning" = "%@ from real GPS (>15 km): longer refresh or anti-snapback proxy rules recommended.";
 "map.distant.rules_button" = "Proxy Rules";
 "settings.refresh_countdown.title" = "PiP Refresh Countdown";
-"settings.refresh_countdown.auto" = "Auto (7s / 18s)";
+"settings.refresh_countdown.auto" = "Auto (3s / 18s)";
 "settings.refresh_countdown.seconds" = "%d sec";
 "route.action.reverse" = "Reverse Route";
 "settings.proxy_rules.title" = "Anti-Snapback Proxy Rules";
@@ -525,6 +532,6 @@
 "map.locate.follow" = "Center and follow your real GPS position";
 "map.locate.waiting" = "Waiting for a real GPS fix…";
 "map.status.real_waiting" = "Waiting for real GPS";
-"settings.diagnostics_tab.footer" = "Off stops new log events. The Logs tab stays in the bar.";
+"settings.diagnostics_tab.footer" = "Off stops new log events.";
 "logs.recording_off.title" = "Logging is off";
 "logs.recording_off.subtitle" = "Protocol events are not being recorded. Turn Record protocol logs on in Settings to capture them again.";

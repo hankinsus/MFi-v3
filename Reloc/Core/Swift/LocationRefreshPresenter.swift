@@ -24,6 +24,7 @@ final class LocationRefreshPresenter: NSObject, ObservableObject {
     private var possibleObserver: NSKeyValueObservation?
     private var dismissTimer: Timer?
     private var heartbeatTimer: Timer?
+    private var resignObserver: NSObjectProtocol?
 
     private struct RenderCacheKey: Equatable {
         let outcome: Outcome
@@ -56,6 +57,15 @@ final class LocationRefreshPresenter: NSObject, ObservableObject {
 
     private override init() {
         super.init()
+        resignObserver = NotificationCenter.default.addObserver(
+            forName: UIApplication.willResignActiveNotification,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            Task { @MainActor in
+                self?.promoteInlineGuideToPictureInPicture()
+            }
+        }
     }
 
     func startLocationRefreshGuide(countdownSeconds: Int = 7, isDistant: Bool = false) {
@@ -63,7 +73,7 @@ final class LocationRefreshPresenter: NSObject, ObservableObject {
         dismissTimer = nil
         stopHeartbeat()
 
-        let clampedSecs = max(5, min(30, countdownSeconds))
+        let clampedSecs = max(3, min(30, countdownSeconds))
         self.stepIndex = 1
         self.headline = L10n.tr("pip.step1.headline")
         self.subtitle = isDistant
@@ -221,14 +231,16 @@ final class LocationRefreshPresenter: NSObject, ObservableObject {
         guard let window = Self.activeKeyWindow() else { return false }
 
         if hostView == nil {
-            let view = SampleBufferHostView(frame: CGRect(x: 16, y: 120, width: 320, height: 112))
+            let view = SampleBufferHostView(frame: .zero)
             view.backgroundColor = .clear
             view.isUserInteractionEnabled = false
-            view.alpha = 0.02 // Must stay non-zero & attached in window hierarchy for PiP eligibility
             window.addSubview(view)
             hostView = view
         } else if hostView?.superview == nil {
             window.addSubview(hostView!)
+        }
+        if let hostView {
+            placeGuide(hostView, in: window)
         }
 
         guard let displayLayer = hostView?.displayLayer else { return false }
@@ -258,7 +270,30 @@ final class LocationRefreshPresenter: NSObject, ObservableObject {
         return true
     }
 
+    /// Keeps the countdown card above the tab bar while Reloc is on screen.
+    /// System PiP starts only when the app resigns, so the card can sit over Settings.
+    private func placeGuide(_ view: SampleBufferHostView, in window: UIWindow) {
+        let width = min(340, window.bounds.width - 28)
+        let height: CGFloat = 118
+        let reserved = 96 + window.safeAreaInsets.bottom
+        view.frame = CGRect(
+            x: (window.bounds.width - width) / 2,
+            y: window.bounds.height - reserved - height - 8,
+            width: width,
+            height: height
+        )
+        view.layer.cornerRadius = 18
+        view.clipsToBounds = true
+        view.alpha = 1
+        view.isUserInteractionEnabled = false
+    }
+
     private func tryStartPiPIfDesired() {
+        guard wantsAutoStart, UIApplication.shared.applicationState != .active else { return }
+        promoteInlineGuideToPictureInPicture()
+    }
+
+    private func promoteInlineGuideToPictureInPicture() {
         guard wantsAutoStart, let pip = pipController else { return }
         if !pip.isPictureInPictureActive && pip.isPictureInPicturePossible {
             pip.startPictureInPicture()

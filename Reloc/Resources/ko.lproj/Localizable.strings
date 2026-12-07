@@ -78,7 +78,7 @@
 "map.menu.style" = "Apple 지도 스타일";
 "map.menu.coordinates" = "좌표";
 "map.menu.manual_input" = "좌표 직접 입력";
-"map.pin.active" = "현재 위치";
+"map.pin.active" = "선택한 위치";
 "map.pin.pending" = "변경 예정 위치";
 "map.unknown_place" = "알 수 없는 장소";
 "map.selected_place" = "선택된 위치";
@@ -88,10 +88,17 @@
 "map.status.confirmed" = "외장 GPS 활성 ✓";
 "map.status.pending_refresh" = "새로고침 필요 · ACK %d";
 "map.status.switching" = "GPS 잠금 중 · ACK %d";
-"map.status.auth_refresh" = "인증 완료 · 새로고침 필요";
-"map.status.auth_waking" = "인증 완료 · 구독 요청 중…";
+"map.status.auth_refresh" = "인증 완료 · 위치 새로고침 필요";
+"map.status.auth_waking" = "인증 완료 · 위치 깨우는 중…";
 "map.status.connecting" = "위치 시작 중…";
 "map.status.idle" = "준비됨 · 실제 위치";
+"map.status.real" = "실제 위치";
+"map.status.ready_pick" = "준비됨 · 지점 선택";
+"map.hud.location_services" = "위치 서비스";
+"map.airplane.hint" = "비행기 모드는 제어 센터에서 전환하세요. 이 아이콘은 상태만 보여 줍니다.";
+"map.airplane.on" = "비행기 모드 켜짐";
+"map.airplane.off" = "비행기 모드 꺼짐";
+"map.airplane.unknown" = "비행기 모드 알 수 없음";
 
 "map.altitude.resolving" = "고도 조회 중…";
 "map.altitude.value" = "고도 %.1fm";
@@ -103,7 +110,7 @@
 "map.stop_confirm.button" = "중지 및 복원";
 "map.stop_confirm.message" = "중지하면 iOS가 기기의 실제 GPS 위치로 전환합니다.";
 
-"map.permission.denied" = "위치 권한이 꺼져 있어 외장 GPS 구독을 시작할 수 없습니다.";
+"map.permission.denied" = "위치 권한이 꺼져 있어 외장 GPS 위치를 시작할 수 없습니다.";
 "map.permission.reduced" = "'정확한 위치'가 꺼져 있어 외장 GPS가 잠기지 않거나 오차가 발생할 수 있습니다.";
 "map.restored.notice" = "기기의 실제 GPS 위치로 복원되었습니다";
 "map.last_error" = "마지막 오류: %@";
@@ -119,12 +126,12 @@
 
 "map.live.confirmed.title" = "외장 GPS가 100% 활성화됨";
 "map.live.confirmed.subtitle" = "시스템이 외장 소스(isProducedByAccessory = true)를 확인했습니다. 다른 앱으로 전환해도 됩니다.";
-"map.live.waiting_sub.detail" = "MFi 인증은 완료되었으나 시스템이 외장 GPS를 아직 구독하지 않았습니다. 아래 원탭 새로고침을 실행해 주세요.";
+"map.live.waiting_sub.detail" = "MFi 인증은 완료되었으나 시스템이 외장 GPS 위치를 아직 시작하지 않았습니다.";
 "map.live.pending_lock.detail" = "NMEA 스트림이 연결되었으나 iOS가 기존 캐시 위치를 유지 중입니다. 아래 원탭 새로고침으로 강제 전환할 수 있습니다.";
 "map.live.pending_lock.distant_detail" = "목표가 실제 위치에서 15 km 이상 떨어져 iOS Wi-Fi/기지국 검증(CLNmeaScreener)에 의해 차단되었습니다. 아래 새로고침을 실행하세요. 에어플레인 모드 사용 시 '설정 → Wi-Fi'에서 Wi-Fi를 완전히 끄거나(제어 센터 해제는 스캔 유지) 프록시 규칙을 함께 사용하세요.";
 "map.live.refresh_button" = "위치 서비스 원탭 새로고침 (PiP 안내)";
 "map.live.connecting" = "로컬 가상 액세서리 채널 생성 및 MFi 인증 중…";
-"map.live.waking_sub" = "인증 완료. 시스템 외장 GPS 구독 활성화 중…";
+"map.live.waking_sub" = "인증 완료. 시스템 외장 GPS 위치 활성화 중…";
 "map.live.injecting" = "고속 NMEA 좌표 주입 중, 시스템 잠금 대기 중…";
 "map.live.force_refresh" = "새로고침";
 
@@ -307,7 +314,7 @@
 "pip.step3.restore.subtitle" = "켜면 기기의 실제 GPS로 즉시 전환됩니다";
 "pip.step3.reopened.headline" = "③ 위치 서비스가 다시 켜짐";
 "pip.step3.reopened.subtitle" = "외장 GPS 잠금 중, 1~2초 기다려 주세요…";
-"pip.step3.subscribed.headline" = "③ 외장 GPS 구독 완료";
+"pip.step3.subscribed.headline" = "③ 외장 GPS 위치 시작";
 "pip.step3.subscribed.subtitle" = "목표 좌표 잠금 중, 1~2초 기다려 주세요…";
 "pip.step3.retry_longer.headline" = "아직 잠금 안 됨 · 다시 꺼주세요";
 "pip.step3.retry_longer.subtitle" = "위치 서비스를 다시 끄면 %d초 대기합니다 (설정에서 Wi-Fi도 끄기)";
@@ -391,7 +398,7 @@
 "map.distant.warning" = "실제 위치에서 %@ 떨어짐 (>15 km): 긴 카운트다운 또는 프록시 규칙 사용을 권장합니다";
 "map.distant.rules_button" = "프록시 규칙";
 "settings.refresh_countdown.title" = "PiP 새로고침 카운트다운";
-"settings.refresh_countdown.auto" = "자동 (7s / 18s)";
+"settings.refresh_countdown.auto" = "자동 (3s / 18s)";
 "settings.refresh_countdown.seconds" = "%d초";
 "route.action.reverse" = "경로 반전";
 "settings.proxy_rules.title" = "장거리 복귀 방지 프록시 규칙";
@@ -525,6 +532,6 @@
 "map.locate.follow" = "실제 GPS 위치를 가운데 두고 따라가기";
 "map.locate.waiting" = "실제 GPS를 가져오는 중…";
 "map.status.real_waiting" = "실제 GPS 대기 중";
-"settings.diagnostics_tab.footer" = "끄면 새 로그를 기록하지 않습니다. 탭은 그대로 있습니다.";
+"settings.diagnostics_tab.footer" = "끄면 새 로그를 기록하지 않습니다.";
 "logs.recording_off.title" = "로그 기록이 꺼져 있습니다";
 "logs.recording_off.subtitle" = "프로토콜 이벤트를 기록하지 않습니다. 설정에서 프로토콜 로그 기록을 켜면 다시 저장됩니다.";

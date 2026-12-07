@@ -92,8 +92,12 @@ struct ContentView: View {
         .padding(.vertical, 6)
         .background {
             RoundedRectangle(cornerRadius: 28, style: .continuous)
-                .fill(Color(uiColor: .systemBackground))
-                .shadow(color: .black.opacity(0.16), radius: 18, y: 8)
+                .fill(.ultraThinMaterial)
+                .shadow(color: .black.opacity(0.18), radius: 16, y: 6)
+        }
+        .overlay {
+            RoundedRectangle(cornerRadius: 28, style: .continuous)
+                .strokeBorder(Color.primary.opacity(0.14), lineWidth: 0.7)
         }
         .accessibilityElement(children: .contain)
     }

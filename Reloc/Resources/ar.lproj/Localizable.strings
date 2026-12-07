@@ -78,7 +78,7 @@
 "map.menu.style" = "نمط خرائط Apple";
 "map.menu.coordinates" = "الإحداثيات";
 "map.menu.manual_input" = "إدخال الإحداثيات";
-"map.pin.active" = "الموقع النشط";
+"map.pin.active" = "الموقع المحدد";
 "map.pin.pending" = "الموقع المعلق";
 "map.unknown_place" = "مكان غير معروف";
 "map.selected_place" = "الموقع المحدد";
@@ -88,10 +88,17 @@
 "map.status.confirmed" = "GPS الإكسسوار نشط ✓";
 "map.status.pending_refresh" = "يلزم التحديث · ACK %d";
 "map.status.switching" = "جارٍ قفل GPS · ACK %d";
-"map.status.auth_refresh" = "تمت المصادقة · يلزم التحديث";
-"map.status.auth_waking" = "تمت المصادقة · جارٍ الاشتراك…";
+"map.status.auth_refresh" = "تمت المصادقة · يلزم تحديث الموقع";
+"map.status.auth_waking" = "تمت المصادقة · جارٍ تحديد الموقع…";
 "map.status.connecting" = "جارٍ بدء الموقع…";
 "map.status.idle" = "جاهز · الموقع الحقيقي";
+"map.status.real" = "الموقع الحقيقي";
+"map.status.ready_pick" = "جاهز · نقطة محددة";
+"map.hud.location_services" = "خدمات الموقع";
+"map.airplane.hint" = "يُبدَّل نمط الطيران من مركز التحكم. هذه الأيقونة تعرض الحالة فقط.";
+"map.airplane.on" = "نمط الطيران يعمل";
+"map.airplane.off" = "نمط الطيران متوقف";
+"map.airplane.unknown" = "حالة نمط الطيران غير معروفة";
 
 "map.altitude.resolving" = "جارٍ حساب الارتفاع…";
 "map.altitude.value" = "الارتفاع %.1f م";
@@ -103,7 +110,7 @@
 "map.stop_confirm.button" = "إيقاف واستعادة";
 "map.stop_confirm.message" = "بعد الإيقاف، سيعود iOS إلى موقع GPS الحقيقي لجهازك.";
 
-"map.permission.denied" = "صلاحية الموقع معطلة؛ لا يمكن تفعيل اشتراك الإكسسوار.";
+"map.permission.denied" = "صلاحية الموقع معطلة؛ لا يمكن بدء موقع الإكسسوار.";
 "map.permission.reduced" = "الموقع الدقيق معطل؛ قد يفشل GPS الإكسسوار في القفل أو ينجرف.";
 "map.restored.notice" = "تمت استعادة موقع GPS الحقيقي للجهاز";
 "map.last_error" = "آخر خطأ: %@";
@@ -119,12 +126,12 @@
 
 "map.live.confirmed.title" = "GPS الإكسسوار نشط";
 "map.live.confirmed.subtitle" = "تم التحقق من المصدر الخارجي (isProducedByAccessory = true). آمن التبديل بين التطبيقات.";
-"map.live.waiting_sub.detail" = "نجحت مصادقة MFi، لكن iOS لم يشترك في GPS الإكسسوار بعد. انقر أدناه للتحديث بنقرة واحدة (مع مؤقت PiP 7 ثوانٍ).";
+"map.live.waiting_sub.detail" = "نجحت مصادقة MFi، لكن النظام لم يبدأ موقع الإكسسوار بعد.";
 "map.live.pending_lock.detail" = "متصل بـ NMEA، لكن iOS لا يزال يحتفظ بموقعه المؤقت. انقر أدناه للتحديث بنقرة واحدة (مع مؤقت PiP 7 ثوانٍ).";
 "map.live.pending_lock.distant_detail" = "الهدف يبعد أكثر من 15 كم عن موقعك الحقيقي ومحجوب بواسطة فلترة Wi-Fi/شبكة iOS (CLNmeaScreener). انقر على التحديث أدناه؛ عند استخدام وضع الطيران، أوقف Wi-Fi تمامًا من الإعدادات ← Wi-Fi (مركز التحكم لا يزال يمسح)، أو استخدم قواعد منع الارتداد.";
 "map.live.refresh_button" = "تحديث خدمات الموقع بنقرة واحدة (دليل PiP)";
 "map.live.connecting" = "جارٍ إنشاء قناة الإكسسوار المحلية ومصادقة MFi…";
-"map.live.waking_sub" = "تمت المصادقة. جارٍ إيقاظ اشتراك GPS الإكسسوار…";
+"map.live.waking_sub" = "تمت المصادقة. جارٍ إيقاظ موقع GPS الإكسسوار…";
 "map.live.injecting" = "جارٍ بث NMEA بمعدل عالٍ، في انتظار قفل النظام…";
 "map.live.force_refresh" = "تحديث";
 
@@ -307,7 +314,7 @@
 "pip.step3.restore.subtitle" = "سيعود iOS إلى GPS الحقيقي فورًا";
 "pip.step3.reopened.headline" = "③ أُعيد تفعيل خدمات الموقع";
 "pip.step3.reopened.subtitle" = "جارٍ قفل GPS الإكسسوار، انتظر من 1 إلى 2 ثانية…";
-"pip.step3.subscribed.headline" = "③ تم الاشتراك في GPS الإكسسوار";
+"pip.step3.subscribed.headline" = "③ تم تفعيل موقع GPS الإكسسوار";
 "pip.step3.subscribed.subtitle" = "جارٍ قفل الإحداثيات المستهدفة، انتظر من 1 إلى 2 ثانية…";
 "pip.step3.retry_longer.headline" = "لا يزال يُقفل · أوقف مجددًا";
 "pip.step3.retry_longer.subtitle" = "أوقف خدمات الموقع مجددًا لمدة %d ثانية وتحقق من إيقاف Wi-Fi في الإعدادات";
@@ -391,7 +398,7 @@
 "map.distant.warning" = "%@ من GPS الحقيقي (>15 كم): يُنصح بتحديث أطول أو قواعد وكيل منع الارتداد.";
 "map.distant.rules_button" = "قواعد الوكيل";
 "settings.refresh_countdown.title" = "عداد تحديث PiP";
-"settings.refresh_countdown.auto" = "تلقائي (7 ث / 18 ث)";
+"settings.refresh_countdown.auto" = "تلقائي (3 ث / 18 ث)";
 "settings.refresh_countdown.seconds" = "%d ثانية";
 "route.action.reverse" = "عكس المسار";
 "settings.proxy_rules.title" = "قواعد وكيل منع الارتداد";
@@ -525,6 +532,6 @@
 "map.locate.follow" = "توسيط الموقع الحقيقي ومتابعته";
 "map.locate.waiting" = "جارٍ انتظار موقع GPS الحقيقي…";
 "map.status.real_waiting" = "بانتظار GPS الحقيقي";
-"settings.diagnostics_tab.footer" = "عند الإيقاف لا تُسجَّل أحداث جديدة. يبقى لسان السجلات ظاهرًا.";
+"settings.diagnostics_tab.footer" = "عند الإيقاف لا تُسجَّل أحداث جديدة.";
 "logs.recording_off.title" = "تسجيل السجل متوقف";
 "logs.recording_off.subtitle" = "لا تُسجَّل أحداث البروتوكول الآن. فعّل تسجيل سجل البروتوكول من الإعدادات لاستئناف التسجيل.";

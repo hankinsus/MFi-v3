@@ -113,11 +113,20 @@ public enum LongJumpPlanner {
         return .reestablishSession
     }
 
-    /// In-app start never waits on the checklist. Past the screening radius the session
-    /// still starts, and the caller runs the existing one-tap refresh after MFi auth.
+    /// Shortcuts still jump only past the screening radius. In-app starts guide until
+    /// the accessory fix is confirmed, including targets inside this radius.
     public static func inAppStartShouldRefreshAfterAuth(distanceFromRealMeters: Double?) -> Bool {
         guard let distanceFromRealMeters, distanceFromRealMeters.isFinite else { return false }
         return distanceFromRealMeters > screeningRadiusMeters
+    }
+
+    /// First Location Services countdown. Near is 3s, then 6s if still unlocked.
+    /// Far stays at 18s, then the existing longer recovery.
+    public static func locationServicesCountdownSeconds(isDistant: Bool, attempt: Int) -> Int {
+        if isDistant {
+            return attempt > 0 ? 25 : 18
+        }
+        return attempt > 0 ? 6 : 3
     }
 
     /// An in-app pin update past 15 km from the real position uses the same refresh,
