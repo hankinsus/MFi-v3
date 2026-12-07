@@ -637,7 +637,11 @@ public final class RelocViewModel: ObservableObject {
         }
         if awaitingShortcutInstallReturn {
             awaitingShortcutInstallReturn = false
-            attemptLocationServicesShortcut(token: settingsJumpToken, allowInstallFallback: false)
+            attemptLocationServicesShortcut(
+                token: settingsJumpToken,
+                allowInstallFallback: false,
+                armOverlay: shortcutJumpWantsOverlay
+            )
         }
     }
 
@@ -3387,15 +3391,23 @@ public final class RelocViewModel: ObservableObject {
         settingsJumpToken += 1
     }
 
+    /// HUD control. Opens the Location Services Shortcut and does not start the countdown.
+    public func jumpToLocationServicesOnly() {
+        beginLocationServicesShortcut(armOverlay: false)
+    }
+
+    /// Used after 「开始定位」 or 「强制刷新」 has already started the countdown guide.
     public func openLocationServicesSettings() {
-        // In-app prefs: and settings-navigation URLs stay inside this SideStore build.
-        // The installed Shortcut named 定位服务 is what actually opens Location Services,
-        // so it runs immediately. App-Prefs: and the app's own settings URL are not used.
+        beginLocationServicesShortcut(armOverlay: true)
+    }
+
+    private func beginLocationServicesShortcut(armOverlay: Bool) {
+        // The Shortcut named 定位服务 opens Location Services. App-Prefs: and the
+        // app's own settings URL are not used.
         settingsJumpToken += 1
         let token = settingsJumpToken
         locationServicesJumpNeedsManual = false
-        LocationRefreshPresenter.shared.armSystemOverlay()
-        attemptLocationServicesShortcut(token: token, allowInstallFallback: true)
+        attemptLocationServicesShortcut(token: token, allowInstallFallback: true, armOverlay: armOverlay)
     }
 
     private func scheduleSettingsJumpAfterGuide(stillNeeded: @escaping (RelocViewModel) -> Bool) {
@@ -3429,11 +3441,14 @@ public final class RelocViewModel: ObservableObject {
 
     private var awaitingShortcutInstallReturn = false
     private var didLeaveForLocationServicesPage = false
+    private var shortcutJumpWantsOverlay = false
 
     /// Ask Shortcuts to run 「定位服务」 immediately. Reloc must leave the foreground.
     /// If it stays active, the Shortcut is not installed yet.
-    private func attemptLocationServicesShortcut(token: Int, allowInstallFallback: Bool) {
+    /// `armOverlay` is only for 「开始定位」 and 「强制刷新」. The HUD button passes false.
+    private func attemptLocationServicesShortcut(token: Int, allowInstallFallback: Bool, armOverlay: Bool) {
         guard token == settingsJumpToken else { return }
+        shortcutJumpWantsOverlay = armOverlay
         guard let url = Self.locationServicesShortcutRunURL else {
             if allowInstallFallback {
                 presentLocationServicesShortcutInstaller(token: token)
@@ -3442,7 +3457,9 @@ public final class RelocViewModel: ObservableObject {
             }
             return
         }
-        LocationRefreshPresenter.shared.armSystemOverlay()
+        if armOverlay {
+            LocationRefreshPresenter.shared.armSystemOverlay()
+        }
         UIApplication.shared.open(url, options: [:]) { [weak self] _ in
             Task { @MainActor in
                 try? await Task.sleep(nanoseconds: 450_000_000)

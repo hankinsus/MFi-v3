@@ -512,6 +512,11 @@ struct MapPickerView: View {
 
     private var rightControlDock: some View {
         VStack(spacing: 10) {
+            MapHUDIconButton(systemName: "location.fill", isActive: true, activeColor: RelocTheme.accent) {
+                viewModel.jumpToLocationServicesOnly()
+            }
+            .accessibilityLabel(L10n.tr("map.hud.location_services"))
+
             MapHUDIconButton(systemName: "bookmark.fill") {
                 activeSheet = .places
             }
@@ -1175,7 +1180,7 @@ struct MapPickerView: View {
                 .font(.caption2)
                 .foregroundStyle(.secondary)
                 Spacer()
-                if viewModel.snapshot.authenticated {
+                if viewModel.snapshot.authenticated, !viewModel.isAccessoryLocationConfirmed {
                     Button(L10n.tr("map.live.force_refresh")) {
                         RelocTheme.hapticLight()
                         viewModel.launchOneTapLocationRefresh()
