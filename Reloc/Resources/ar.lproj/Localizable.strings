@@ -63,12 +63,12 @@
 "settings.apple_map_style" = "نمط خرائط Apple";
 "settings.appearance.footer" = "يستخدم خرائط Apple (MapKit) افتراضيًا. بدّل إلى الشوارع العالمية أو OpenStreetMap أو الأقمار الصناعية العالمية للحصول على بلاطات WGS-84 الدولية الخالصة.";
 "settings.section.shortcuts" = "الاختصارات";
-"settings.shortcuts.start_summary" = "اختر مكانًا محفوظًا وابدأ GPS. تُفتح خدمات الموقع فقط إذا تجاوزت المسافة 15 كم.";
+"settings.shortcuts.start_summary" = "اختر مكانًا محفوظًا وابدأ GPS. تُفتح خدمات الموقع إلى أن يُقفل الموقع، بما في ذلك الأهداف ضمن 15 كم.";
 "settings.shortcuts.stop_summary" = "أوقف الموقع الافتراضي واستعد الموقع الحقيقي للهاتف.";
 "settings.shortcuts.open_app" = "فتح اختصارات Apple";
 "settings.shortcuts.copy_prefs_title" = "نسخ الرابط المعمّق لخدمات الموقع";
 "settings.shortcuts.copied" = "تم النسخ";
-"settings.shortcuts.footer" = "ابحث عن Reloc في الاختصارات لإضافة هذه الإجراءات. محاولة فتح خدمات الموقع تحدث فقط لمسافة تتجاوز 15 كم. يمكن أيضًا ربط فتح URL بالقيمة prefs:root=Privacy&path=LOCATION.";
+"settings.shortcuts.footer" = "ابحث عن Reloc في الاختصارات لإضافة هذه الإجراءات. تحاول البداية فتح خدمات الموقع إلى أن يُقفل الموقع، مع عد تنازلي أقصر ضمن 15 كم. يمكن أيضًا ربط فتح URL بالقيمة prefs:root=Privacy&path=LOCATION.";
 
 /* Map Picker */
 "map.search.placeholder" = "ابحث عن مكان أو خط العرض، خط الطول";
@@ -347,7 +347,7 @@
 "intent.prompt.choose_favorite" = "أي مكان محفوظ تريد تحديد موقعه؟";
 
 "intent.start_favorite.title" = "بدء الموقع الافتراضي";
-"intent.start_favorite.desc" = "اختر مكانًا محفوظًا وابدأ الموقع الافتراضي. يُعرض دليل التحديث وتُحاول فتح خدمات الموقع فقط إذا تجاوزت المسافة 15 كم.";
+"intent.start_favorite.desc" = "اختر مكانًا محفوظًا وابدأ الموقع الافتراضي. إلى أن يُقفل الموقع، يظهر دليل التحديث وتحاول الفتح إلى خدمات الموقع، بما في ذلك الأماكن ضمن 15 كم.";
 "intent.start_favorite.short" = "بدء الموقع";
 "Locate ${place} and refresh cache" = "تحديد موقع ${place} وتحديث الذاكرة المؤقتة";
 
@@ -453,7 +453,7 @@
 "intent.start_route.short" = "بدء المسار";
 "Start route ${route}" = "بدء المسار ${route}";
 "intent.start_coord.title" = "بدء الموقع عند الإحداثيات";
-"intent.start_coord.desc" = "ابدأ موقعًا افتراضيًا عند خط عرض وطول (WGS-84 أو GCJ-02). تُفتح خدمات الموقع فقط عندما تتجاوز المسافة 15 كم.";
+"intent.start_coord.desc" = "ابدأ موقعًا افتراضيًا عند خط عرض وطول (WGS-84 أو GCJ-02). تُفتح خدمات الموقع إلى أن يُقفل الموقع، بما في ذلك النقاط ضمن 15 كم.";
 "Locate at (${latitude}, ${longitude})" = "تحديد الموقع عند (${latitude}, ${longitude})";
 
 /* بيانات اعتماد الملحق */

@@ -1676,6 +1676,8 @@ public final class RelocViewModel: ObservableObject {
             targetLocation = cached
         }
         pendingInAppLockGuide = true
+        pendingDistantRefreshSkipsSettingsJump = false
+        pendingDistantRefreshSkipsGuide = false
         pendingDistantRefreshAfterAuth = LongJumpPlanner.inAppStartShouldRefreshAfterAuth(
             distanceFromRealMeters: distanceFromRealLocationMeters
         )
@@ -1749,6 +1751,8 @@ public final class RelocViewModel: ObservableObject {
             launchOneTapLocationRefresh()
         } else {
             pendingInAppLockGuide = true
+            pendingDistantRefreshSkipsSettingsJump = false
+            pendingDistantRefreshSkipsGuide = false
             pendingDistantRefreshAfterAuth = refresh
         }
     }
@@ -2715,8 +2719,8 @@ public final class RelocViewModel: ObservableObject {
     }
 
     /// After MFi auth, start the Location Services countdown immediately.
-    /// In-app starts do this at every distance until the fix locks. Shortcuts still
-    /// pass the distant-only flag and may skip the guide or the jump.
+    /// In-app starts and Shortcuts do this at every distance until the fix locks.
+    /// A Shortcut can still turn the guide or the jump off.
     private func launchPendingLockGuideAfterAuth() {
         guard snapshot.isRunning else { return }
         guard !isAccessoryLocationConfirmed else {
@@ -2730,8 +2734,8 @@ public final class RelocViewModel: ObservableObject {
         guard inApp || shortcut else { return }
         pendingInAppLockGuide = false
         pendingDistantRefreshAfterAuth = false
-        let skipJump = !inApp && pendingDistantRefreshSkipsSettingsJump
-        let skipGuide = !inApp && pendingDistantRefreshSkipsGuide
+        let skipJump = pendingDistantRefreshSkipsSettingsJump
+        let skipGuide = pendingDistantRefreshSkipsGuide
         pendingDistantRefreshSkipsSettingsJump = false
         pendingDistantRefreshSkipsGuide = false
         guard !isLocationRefreshGuideActive else { return }
@@ -3597,6 +3601,8 @@ public final class RelocViewModel: ObservableObject {
         }
     }
 
+    /// Opens Reloc's own page in Settings so the user can change this app's location
+    /// permission. This is not the Privacy & Security → Location Services jump.
     public func openAppSettings() {
         if let url = URL(string: UIApplication.openSettingsURLString) {
             UIApplication.shared.open(url)
@@ -3970,19 +3976,9 @@ public final class RelocViewModel: ObservableObject {
         if resolveAltitude {
             resolveElevation(for: wgsLocation)
         }
-        let distance: Double?
-        if let real = lastKnownRealLocation {
-            distance = LongJumpPlanner.distanceMeters(
-                fromLatitude: real.latitude,
-                fromLongitude: real.longitude,
-                toLatitude: wgsLocation.latitude,
-                toLongitude: wgsLocation.longitude
-            )
-        } else {
-            distance = nil
-        }
-        let distant = LongJumpPlanner.inAppStartShouldRefreshAfterAuth(distanceFromRealMeters: distance)
-        pendingDistantRefreshAfterAuth = distant && (showDistantGuide || jumpWhenDistant)
+        let wantsLockGuide = showDistantGuide || jumpWhenDistant
+        pendingInAppLockGuide = wantsLockGuide
+        pendingDistantRefreshAfterAuth = false
         pendingDistantRefreshSkipsSettingsJump = !jumpWhenDistant
         pendingDistantRefreshSkipsGuide = !showDistantGuide
         isFollowingRealLocation = false
@@ -4003,7 +3999,7 @@ public final class RelocViewModel: ObservableObject {
     }
 
     /// Starts a fixed pin from a shared map link or pasted coordinate.
-    /// A target more than 15 km from the last real position opens the location refresh after MFi auth.
+    /// Until the accessory fix locks, this opens the same Location Services guide as an in-app start.
     public func startFromSharedLocationText(_ text: String) async {
         guard let place = MapLinkParser.parse(text) else {
             alertMessage = L10n.tr("maplink.error.unparsed")

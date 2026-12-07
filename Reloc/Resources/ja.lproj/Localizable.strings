@@ -63,12 +63,12 @@
 "settings.apple_map_style" = "Appleマップのスタイル";
 "settings.appearance.footer" = "標準ではAppleマップ（MapKit）を使用します。純粋な国際WGS-84タイルを使用する場合は、世界市街図、OpenStreetMap、または世界衛星写真に切り替えてください。";
 "settings.section.shortcuts" = "ショートカット";
-"settings.shortcuts.start_summary" = "保存した場所でGPSを開始します。位置情報サービスを開くのは15 kmを超えるときだけです。";
+"settings.shortcuts.start_summary" = "保存した場所でGPSを開始します。位置が完全にロックされるまで位置情報サービスを開こうとします。15 km以内も含みます。";
 "settings.shortcuts.stop_summary" = "仮想GPSを停止し、実際の位置に戻します。";
 "settings.shortcuts.open_app" = "Apple「ショートカット」を開く";
 "settings.shortcuts.copy_prefs_title" = "位置情報サービスのリンクをコピー";
 "settings.shortcuts.copied" = "コピー済み";
-"settings.shortcuts.footer" = "ショートカットでRelocを検索して追加します。15 kmを超える開始だけが位置情報サービスを開こうとします。開始後に「URLを開く」へ prefs:root=Privacy&path=LOCATION を渡すこともできます。";
+"settings.shortcuts.footer" = "ショートカットでRelocを検索して追加します。ロックされるまで位置情報サービスを開こうとし、15 km以内は短いカウントです。開始後に「URLを開く」へ prefs:root=Privacy&path=LOCATION を渡すこともできます。";
 
 /* Map Picker */
 "map.search.placeholder" = "場所を検索 または 緯度, 経度";
@@ -347,7 +347,7 @@
 "intent.prompt.choose_favorite" = "どの保存済みの場所に設定しますか？";
 
 "intent.start_favorite.title" = "仮想位置情報を開始";
-"intent.start_favorite.desc" = "保存した場所で仮想GPSを開始します。実位置から15 kmを超える場合のみ、更新ガイドを表示して位置情報サービスを開こうとします。";
+"intent.start_favorite.desc" = "保存した場所で仮想GPSを開始します。位置が完全にロックされるまで更新ガイドを表示し、位置情報サービスを開こうとします。15 km以内も含みます。";
 "intent.start_favorite.short" = "位置情報を開始";
 "Locate ${place} and refresh cache" = "${place}に位置を設定してキャッシュを更新";
 
@@ -453,7 +453,7 @@
 "intent.start_route.short" = "ルート開始";
 "Start route ${route}" = "ルート ${route} を開始";
 "intent.start_coord.title" = "座標を指定して位置を開始";
-"intent.start_coord.desc" = "指定した緯度・経度（WGS-84 / GCJ-02）で仮想GPSを開始します。15 kmを超える場合のみ位置情報サービスを開きます。";
+"intent.start_coord.desc" = "指定した緯度・経度（WGS-84 / GCJ-02）で仮想GPSを開始します。位置が完全にロックされるまで位置情報サービスを開こうとします。15 km以内も含みます。";
 "Locate at (${latitude}, ${longitude})" = "座標 (${latitude}, ${longitude}) に位置を設定";
 
 /* アクセサリ認証情報 */

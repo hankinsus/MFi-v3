@@ -585,9 +585,9 @@ struct MapPickerView: View {
 
     private var airplaneAccessibilityLabel: String {
         switch viewModel.airplaneModeOn {
-        case true: return L10n.tr("map.airplane.on")
-        case false: return L10n.tr("map.airplane.off")
-        case nil: return L10n.tr("map.airplane.unknown")
+        case .some(true): return L10n.tr("map.airplane.on")
+        case .some(false): return L10n.tr("map.airplane.off")
+        case .none: return L10n.tr("map.airplane.unknown")
         }
     }
 

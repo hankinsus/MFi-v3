@@ -63,12 +63,12 @@
 "settings.apple_map_style" = "Apple 지도 스타일";
 "settings.appearance.footer" = "기본적으로 Apple 지도(MapKit)를 사용합니다. 순수 국제 WGS-84 타일이 필요하면 글로벌 스트리트, OpenStreetMap 또는 글로벌 위성 지도로 전환하세요.";
 "settings.section.shortcuts" = "단축어";
-"settings.shortcuts.start_summary" = "즐겨찾기로 가상 위치를 시작합니다. 위치 서비스는 15 km를 넘을 때만 엽니다.";
+"settings.shortcuts.start_summary" = "즐겨찾기로 가상 위치를 시작합니다. 위치가 완전히 잠길 때까지 위치 서비스를 열려고 하며, 15 km 이내도 포함합니다.";
 "settings.shortcuts.stop_summary" = "가상 위치를 멈추고 실제 위치로 되돌립니다.";
 "settings.shortcuts.open_app" = "Apple 단축어 열기";
 "settings.shortcuts.copy_prefs_title" = "위치 서비스 바로가기 URL 복사";
 "settings.shortcuts.copied" = "복사됨";
-"settings.shortcuts.footer" = "단축어에서 Reloc을 검색해 동작을 추가합니다. 15 km를 넘는 시작만 위치 서비스를 열려고 합니다. 시작 뒤에 URL 열기로 prefs:root=Privacy&path=LOCATION을 이을 수도 있습니다.";
+"settings.shortcuts.footer" = "단축어에서 Reloc을 검색해 동작을 추가합니다. 잠길 때까지 위치 서비스를 열려고 하며, 15 km 이내는 더 짧은 카운트다운입니다. 시작 뒤에 URL 열기로 prefs:root=Privacy&path=LOCATION을 이을 수도 있습니다.";
 
 /* 지도 선택 */
 "map.search.placeholder" = "장소 검색 또는 위도, 경도 입력";
@@ -347,7 +347,7 @@
 "intent.prompt.choose_favorite" = "어느 저장된 장소로 위치를 설정할까요?";
 
 "intent.start_favorite.title" = "가상 위치 시작";
-"intent.start_favorite.desc" = "저장된 장소로 가상 GPS를 시작합니다. 실제 위치에서 15 km를 넘을 때만 새로고침 안내를 보여주고 위치 서비스를 열려고 합니다.";
+"intent.start_favorite.desc" = "저장된 장소로 가상 GPS를 시작합니다. 위치가 완전히 잠길 때까지 새로고침 안내를 보여주고 위치 서비스를 열려고 합니다. 15 km 이내도 포함합니다.";
 "intent.start_favorite.short" = "위치 시작";
 "Locate ${place} and refresh cache" = "${place} 위치 시작 및 캐시 새로고침";
 
@@ -453,7 +453,7 @@
 "intent.start_route.short" = "경로 시작";
 "Start route ${route}" = "${route} 경로 시작";
 "intent.start_coord.title" = "지정 좌표로 위치 시작";
-"intent.start_coord.desc" = "지정한 위도·경도(WGS-84 / GCJ-02)로 가상 GPS를 시작합니다. 15 km를 넘을 때만 위치 서비스를 엽니다.";
+"intent.start_coord.desc" = "지정한 위도·경도(WGS-84 / GCJ-02)로 가상 GPS를 시작합니다. 위치가 완전히 잠길 때까지 위치 서비스를 열려고 하며, 15 km 이내도 포함합니다.";
 "Locate at (${latitude}, ${longitude})" = "좌표 (${latitude}, ${longitude})로 위치 설정";
 
 /* 액세서리 인증 정보 */

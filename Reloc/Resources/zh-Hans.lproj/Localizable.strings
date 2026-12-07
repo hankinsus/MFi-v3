@@ -63,12 +63,12 @@
 "settings.apple_map_style" = "Apple 地图样式";
 "settings.appearance.footer" = "默认使用 Apple 系统地图（MapKit 原生）；如需无高德字样的纯国际 WGS-84 底图，可切换为全球街道图、OpenStreetMap 或全球卫星图。";
 "settings.section.shortcuts" = "快捷指令";
-"settings.shortcuts.start_summary" = "选收藏点并启动定位。仅当目标超过 15 公里时才会尝试打开系统定位服务。";
+"settings.shortcuts.start_summary" = "选收藏点并启动定位。尚未完全锁定时也会尝试打开系统定位服务，包括 15 公里以内的目标。";
 "settings.shortcuts.stop_summary" = "停止虚拟定位并恢复本机真实位置。";
 "settings.shortcuts.open_app" = "打开 Apple「快捷指令」";
 "settings.shortcuts.copy_prefs_title" = "复制系统定位页直达链接";
 "settings.shortcuts.copied" = "已复制";
-"settings.shortcuts.footer" = "在「快捷指令」App 搜索 Reloc 即可添加这些指令。仅当目标超过 15 公里时才会尝试打开定位服务。也可在开始定位后自行接「打开 URL」并传入 prefs:root=Privacy&path=LOCATION。";
+"settings.shortcuts.footer" = "在「快捷指令」App 搜索 Reloc 即可添加这些指令。尚未锁定时会尝试打开定位服务，15 公里以内使用更短倒计时。也可在开始定位后自行接「打开 URL」并传入 prefs:root=Privacy&path=LOCATION。";
 
 /* Map Picker */
 "map.search.placeholder" = "搜索地点或输入 纬度, 经度";
@@ -347,7 +347,7 @@
 "intent.prompt.choose_favorite" = "请选择要定位的收藏地点";
 
 "intent.start_favorite.title" = "开始虚拟定位";
-"intent.start_favorite.desc" = "选择收藏地点并启动虚拟定位。仅当目标距真实位置超过 15 公里时，才会显示刷新倒计时并尝试打开系统「定位服务」。";
+"intent.start_favorite.desc" = "选择收藏地点并启动虚拟定位。尚未完全锁定时会显示刷新倒计时并尝试打开系统「定位服务」，包括 15 公里以内的地点。";
 "intent.start_favorite.short" = "开始定位";
 "Locate ${place} and refresh cache" = "定位到 ${place} 并刷新缓存";
 
@@ -453,7 +453,7 @@
 "intent.start_route.short" = "开始轨迹";
 "Start route ${route}" = "启动路线 ${route}";
 "intent.start_coord.title" = "指定坐标定位";
-"intent.start_coord.desc" = "按自定义经纬度（支持 WGS-84 与 GCJ-02）启动虚拟定位。仅当目标距真实位置超过 15 公里时才会尝试打开「定位服务」。";
+"intent.start_coord.desc" = "按自定义经纬度（支持 WGS-84 与 GCJ-02）启动虚拟定位。尚未完全锁定时会尝试打开「定位服务」，包括 15 公里以内的坐标。";
 "Locate at (${latitude}, ${longitude})" = "定位到坐标 (${latitude}, ${longitude})";
 
 /* 配件认证凭据 */

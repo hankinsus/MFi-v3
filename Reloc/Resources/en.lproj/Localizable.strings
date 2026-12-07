@@ -63,12 +63,12 @@
 "settings.apple_map_style" = "Apple Maps Style";
 "settings.appearance.footer" = "Uses Apple Maps (MapKit) by default. Switch to Global Street, OpenStreetMap, or Global Satellite for pure international WGS-84 tiles.";
 "settings.section.shortcuts" = "Shortcuts";
-"settings.shortcuts.start_summary" = "Pick a favorite and start GPS. Location Services opens only past 15 km.";
+"settings.shortcuts.start_summary" = "Pick a favorite and start GPS. Location Services opens until the fix locks, including targets within 15 km.";
 "settings.shortcuts.stop_summary" = "Stop virtual GPS and restore the phone's real location.";
 "settings.shortcuts.open_app" = "Open Apple Shortcuts";
 "settings.shortcuts.copy_prefs_title" = "Copy Location Services Deep-Link";
 "settings.shortcuts.copied" = "Copied";
-"settings.shortcuts.footer" = "Search Reloc in Shortcuts to add these actions. A start more than 15 km away tries to open Location Services. You can also chain Open URL with prefs:root=Privacy&path=LOCATION.";
+"settings.shortcuts.footer" = "Search Reloc in Shortcuts to add these actions. A start tries to open Location Services until the fix locks, with a shorter countdown within 15 km. You can also chain Open URL with prefs:root=Privacy&path=LOCATION.";
 
 /* Map Picker */
 "map.search.placeholder" = "Search place or lat, lon";
@@ -347,7 +347,7 @@
 "intent.prompt.choose_favorite" = "Which saved place would you like to locate?";
 
 "intent.start_favorite.title" = "Start Virtual Location";
-"intent.start_favorite.desc" = "Pick a saved place and start virtual GPS. The refresh guide and Location Services open only when that place is more than 15 km from your real position.";
+"intent.start_favorite.desc" = "Pick a saved place and start virtual GPS. Until the fix locks, the refresh guide and Location Services open, including places within 15 km.";
 "intent.start_favorite.short" = "Start Location";
 "Locate ${place} and refresh cache" = "Locate ${place} and refresh cache";
 
@@ -453,7 +453,7 @@
 "intent.start_route.short" = "Start Route";
 "Start route ${route}" = "Start route ${route}";
 "intent.start_coord.title" = "Start Location at Coordinates";
-"intent.start_coord.desc" = "Start virtual GPS at a latitude and longitude (WGS-84 or GCJ-02). Location Services opens only when that point is more than 15 km away.";
+"intent.start_coord.desc" = "Start virtual GPS at a latitude and longitude (WGS-84 or GCJ-02). Location Services opens until the fix locks, including points within 15 km.";
 "Locate at (${latitude}, ${longitude})" = "Locate at (${latitude}, ${longitude})";
 
 /* Accessory credentials */
