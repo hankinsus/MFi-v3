@@ -98,7 +98,7 @@ struct ContentView: View {
         .background {
             TranslucentTabBlur()
                 .clipShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
-                .shadow(color: .black.opacity(0.10), radius: 12, y: 5)
+                .shadow(color: .black.opacity(0.22), radius: 18, y: 8)
         }
         .overlay {
             RoundedRectangle(cornerRadius: 28, style: .continuous)
@@ -177,9 +177,9 @@ private final class FrostedCapsuleView: UIView {
     func applyStyle() {
         let dark = traitCollection.userInterfaceStyle == .dark
         tint.backgroundColor = dark
-            ? UIColor(white: 0.06, alpha: 0.38)
-            : UIColor(white: 1.0, alpha: 0.46)
-        blur.effect = UIBlurEffect(style: dark ? .systemThinMaterialDark : .systemThinMaterialLight)
-        blur.alpha = 0.86
+            ? UIColor(white: 0.08, alpha: 0.82)
+            : UIColor(white: 1.0, alpha: 0.90)
+        blur.effect = UIBlurEffect(style: dark ? .systemChromeMaterialDark : .systemChromeMaterialLight)
+        blur.alpha = 1
     }
 }

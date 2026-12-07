@@ -27,6 +27,8 @@ final class LocationRefreshPresenter: NSObject, ObservableObject {
     private var resignObserver: NSObjectProtocol?
     private var guideWasPositioned = false
     private var guideDragOrigin: CGPoint = .zero
+    private var userDismissedGuide = false
+    private var closeButton: UIButton?
 
     private struct RenderCacheKey: Equatable {
         let outcome: Outcome
@@ -110,8 +112,7 @@ final class LocationRefreshPresenter: NSObject, ObservableObject {
     /// Starts the system Picture in Picture while Reloc is still foregrounded,
     /// so the countdown is already floating when Shortcuts opens Location Services.
     func armSystemOverlay() {
-        guard outcome == .inProgress else { return }
-        wantsAutoStart = true
+        guard wantsAutoStart, outcome == .inProgress else { return }
         guard ensureControllerAttached() else { return }
         configureAudioSession()
         enqueueCurrentFrame()
@@ -164,7 +165,7 @@ final class LocationRefreshPresenter: NSObject, ObservableObject {
         enqueueCurrentFrame()
 
         dismissTimer?.invalidate()
-        let dTimer = Timer(timeInterval: succeeded ? 3.5 : 2.5, repeats: false) { [weak self] _ in
+        let dTimer = Timer(timeInterval: succeeded ? 1.0 : 2.5, repeats: false) { [weak self] _ in
             Task { @MainActor in
                 self?.teardown()
             }
@@ -207,6 +208,9 @@ final class LocationRefreshPresenter: NSObject, ObservableObject {
         stopHeartbeat()
         wantsAutoStart = false
         guideWasPositioned = false
+        userDismissedGuide = false
+        closeButton?.removeFromSuperview()
+        closeButton = nil
 
         if let pip = pipController {
             pip.delegate = nil
@@ -252,6 +256,16 @@ final class LocationRefreshPresenter: NSObject, ObservableObject {
             view.addGestureRecognizer(pan)
             window.addSubview(view)
             hostView = view
+            let close = UIButton(type: .system)
+            close.tintColor = .white
+            close.backgroundColor = UIColor(white: 0.12, alpha: 0.92)
+            close.layer.cornerRadius = 12
+            let symbol = UIImage(systemName: "xmark", withConfiguration: UIImage.SymbolConfiguration(pointSize: 11, weight: .bold))
+            close.setImage(symbol, for: .normal)
+            close.accessibilityLabel = L10n.tr("common.close")
+            close.addTarget(self, action: #selector(closeGuideTapped), for: .touchUpInside)
+            window.addSubview(close)
+            closeButton = close
         } else if hostView?.superview == nil {
             window.addSubview(hostView!)
         }
@@ -262,6 +276,8 @@ final class LocationRefreshPresenter: NSObject, ObservableObject {
 
         guard let displayLayer = hostView?.displayLayer else { return false }
         displayLayer.videoGravity = .resizeAspect
+        configurePlaybackTimebase(on: displayLayer)
+        positionCloseButton()
 
         if pipController == nil {
             let source = AVPictureInPictureController.ContentSource(
@@ -290,8 +306,8 @@ final class LocationRefreshPresenter: NSObject, ObservableObject {
     /// Compact card in the lower area, above the tab bar and away from a page's top controls.
     /// System PiP uses this rect as its source, then stays on screen over Settings.
     private func placeGuide(_ view: SampleBufferHostView, in window: UIWindow) {
-        let width: CGFloat = min(176, window.bounds.width * 0.46)
-        let height: CGFloat = 100
+        let width: CGFloat = min(210, window.bounds.width * 0.52)
+        let height: CGFloat = width * 9 / 16
         let bottomLimit = window.bounds.height - (96 + window.safeAreaInsets.bottom) - height
         view.frame = CGRect(
             x: window.bounds.width - width - 12,
@@ -344,6 +360,37 @@ final class LocationRefreshPresenter: NSObject, ObservableObject {
         frame.origin.y = min(max(top, frame.origin.y), max(top, bottomLimit))
         view.frame = frame
         guideWasPositioned = true
+        positionCloseButton()
+    }
+
+    /// Dismisses the countdown card only. The location session keeps running.
+    @objc private func closeGuideTapped() {
+        userDismissedGuide = true
+        wantsAutoStart = false
+        let notify = onGuideClosed
+        teardown()
+        notify?()
+    }
+
+    private func positionCloseButton() {
+        guard let close = closeButton, let host = hostView else { return }
+        let size: CGFloat = 24
+        close.frame = CGRect(x: host.frame.maxX - size - 6, y: host.frame.minY + 6, width: size, height: size)
+        close.isHidden = false
+    }
+
+    private func configurePlaybackTimebase(on layer: AVSampleBufferDisplayLayer) {
+        guard layer.controlTimebase == nil else { return }
+        var timebase: CMTimebase?
+        CMTimebaseCreateWithSourceClock(
+            allocator: kCFAllocatorDefault,
+            sourceClock: CMClockGetHostTimeClock(),
+            timebaseOut: &timebase
+        )
+        guard let timebase else { return }
+        layer.controlTimebase = timebase
+        CMTimebaseSetTime(timebase, time: .zero)
+        CMTimebaseSetRate(timebase, rate: 1)
     }
 
     private func tryStartPiPIfDesired() {
@@ -399,27 +446,13 @@ final class LocationRefreshPresenter: NSObject, ObservableObject {
     }
 
     private func renderSampleBuffer() -> CMSampleBuffer? {
-        let width = 360
-        let height = 200
-
-        let renderKey = RenderCacheKey(
-            outcome: outcome,
-            stepIndex: stepIndex,
-            headline: headline,
-            subtitle: subtitle,
-            countdownSeconds: countdownSeconds,
-            languageCode: L10n.resolvedLanguageCode
-        )
+        let width = 640
+        let height = 360
 
         let pb: CVPixelBuffer
         let format: CMVideoFormatDescription
 
-        if renderKey == cachedRenderKey,
-           let existingPB = cachedPixelBuffer,
-           let existingFormat = cachedFormatDescription {
-            pb = existingPB
-            format = existingFormat
-        } else {
+        do {
             var pixelBuffer: CVPixelBuffer?
             let status: CVReturn
             if let pool = ensurePixelBufferPool(width: width, height: height) {
@@ -476,9 +509,6 @@ final class LocationRefreshPresenter: NSObject, ObservableObject {
                 formatDescriptionOut: &formatDesc
             ) == noErr, let newFormat = formatDesc else { return nil }
 
-            cachedRenderKey = renderKey
-            cachedPixelBuffer = newPB
-            cachedFormatDescription = newFormat
             pb = newPB
             format = newFormat
         }
@@ -679,7 +709,7 @@ extension LocationRefreshPresenter: AVPictureInPictureControllerDelegate {
         Task { @MainActor in
             guard pictureInPictureController === self.pipController else { return }
             self.isActive = false
-            if self.outcome == .inProgress && self.wantsAutoStart {
+            if !self.userDismissedGuide && self.outcome == .inProgress && self.wantsAutoStart {
                 self.restoreInlineGuideIfNeeded()
                 return
             }

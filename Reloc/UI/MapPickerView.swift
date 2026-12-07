@@ -512,11 +512,6 @@ struct MapPickerView: View {
 
     private var rightControlDock: some View {
         VStack(spacing: 10) {
-            MapHUDIconButton(systemName: "location.fill", isActive: true, activeColor: RelocTheme.accent) {
-                viewModel.openLocationServicesSettings()
-            }
-            .accessibilityLabel(L10n.tr("map.hud.location_services"))
-
             MapHUDIconButton(systemName: "bookmark.fill") {
                 activeSheet = .places
             }
@@ -557,13 +552,13 @@ struct MapPickerView: View {
             .shadow(color: .black.opacity(0.14), radius: 8, y: 3)
             .accessibilityLabel(L10n.tr("map.menu.source"))
 
-            MapHUDIconButton(systemName: viewModel.isFollowingRealLocation ? "location.fill" : (viewModel.snapshot.isRunning ? "scope" : "location.fill")) {
+            MapHUDIconButton(systemName: viewModel.isFollowingRealLocation ? "location.fill" : "location") {
+                pendingFlyToRealLocation = false
                 if viewModel.snapshot.isRunning {
-                    pendingFlyToRealLocation = false
-                    viewModel.userPannedMap()
-                    cameraTarget = viewModel.pendingMapCoordinate ?? viewModel.activeMapCoordinate
+                    if let real = viewModel.displayedUserMapCoordinate {
+                        cameraTarget = real
+                    }
                 } else {
-                    pendingFlyToRealLocation = false
                     viewModel.beginFollowingRealLocation()
                 }
             }
