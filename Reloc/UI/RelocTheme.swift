@@ -46,16 +46,16 @@ enum RelocTheme {
     }
 }
 
-/// Visual parameters shared with the system map-style menu: thin frost, continuous
-/// corners, a light rim, and a soft drop shadow.
+/// Matches the system menu popover (Wi-Fi / countdown): frosted fill, a rounder
+/// continuous corner, a hairline rim, and a thin edge shadow.
 enum RelocPopoverChrome {
-    static let cornerRadius: CGFloat = 18
+    static let cornerRadius: CGFloat = 28
     static let material: Material = .regularMaterial
-    static let stroke = Color.white.opacity(0.28)
-    static let strokeWidth: CGFloat = 0.6
-    static let shadow = Color.black.opacity(0.20)
-    static let shadowRadius: CGFloat = 18
-    static let shadowY: CGFloat = 8
+    static let stroke = Color.primary.opacity(0.12)
+    static let strokeWidth: CGFloat = 0.5
+    static let shadow = Color.black.opacity(0.16)
+    static let shadowRadius: CGFloat = 2
+    static let shadowY: CGFloat = 1
 }
 
 struct RelocPopoverSurface: ViewModifier {
@@ -111,8 +111,6 @@ struct MapHUDIconButton: View {
     var isActive: Bool = false
     var activeColor: Color = RelocTheme.accent
     var tint: Color? = nil
-    var opaqueFill: Bool = false
-    var embedded: Bool = false
     let action: () -> Void
 
     var body: some View {
@@ -123,27 +121,18 @@ struct MapHUDIconButton: View {
             Image(systemName: systemName)
                 .font(.system(size: 16, weight: .semibold))
                 .foregroundStyle(isActive ? .white : (tint ?? .primary))
-                .frame(width: embedded ? 44 : 42, height: embedded ? 44 : 42)
+                .frame(width: 44, height: 44)
                 .background {
-                    if !embedded {
-                        Group {
-                            if opaqueFill {
-                                Circle().fill(Color(uiColor: .systemBackground))
-                            } else if isActive {
-                                Circle().fill(activeColor)
-                            } else {
-                                Circle().fill(RelocPopoverChrome.material)
-                            }
-                        }
+                    if isActive {
+                        Circle().fill(activeColor)
+                    } else {
+                        Circle().fill(RelocPopoverChrome.material)
                     }
                 }
                 .overlay {
-                    if !embedded {
-                        Circle()
-                            .strokeBorder(Color.white.opacity(isActive ? 0.25 : 0.22), lineWidth: 0.7)
-                    }
+                    Circle().strokeBorder(RelocPopoverChrome.stroke, lineWidth: RelocPopoverChrome.strokeWidth)
                 }
-                .shadow(color: embedded ? .clear : RelocPopoverChrome.shadow, radius: embedded ? 0 : 8, y: embedded ? 0 : 3)
+                .shadow(color: RelocPopoverChrome.shadow, radius: RelocPopoverChrome.shadowRadius, y: RelocPopoverChrome.shadowY)
         }
         .buttonStyle(.plain)
     }
