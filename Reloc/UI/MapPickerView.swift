@@ -512,7 +512,7 @@ struct MapPickerView: View {
 
     private var rightControlDock: some View {
         VStack(spacing: 10) {
-            MapHUDIconButton(systemName: "location.fill", isActive: true, activeColor: RelocTheme.accent) {
+            MapHUDIconButton(systemName: "location.fill", tint: RelocTheme.accent, opaqueFill: true) {
                 viewModel.jumpToLocationServicesOnly()
             }
             .accessibilityLabel(L10n.tr("map.hud.location_services"))

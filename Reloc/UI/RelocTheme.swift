@@ -93,6 +93,7 @@ struct MapHUDIconButton: View {
     var isActive: Bool = false
     var activeColor: Color = RelocTheme.accent
     var tint: Color? = nil
+    var opaqueFill: Bool = false
     let action: () -> Void
 
     var body: some View {
@@ -106,7 +107,9 @@ struct MapHUDIconButton: View {
                 .frame(width: 42, height: 42)
                 .background(
                     Group {
-                        if isActive {
+                        if opaqueFill {
+                            Circle().fill(Color(uiColor: .systemBackground))
+                        } else if isActive {
                             Circle().fill(activeColor)
                         } else {
                             Circle().fill(.regularMaterial)

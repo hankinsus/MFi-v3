@@ -232,9 +232,7 @@ struct ConfigurationView: View {
                                 SettingsIconBadge(systemName: "airplane", color: RelocTheme.amber)
                             }
                             Spacer()
-                            Image(systemName: "arrow.up.forward")
-                                .font(.caption.weight(.semibold))
-                                .foregroundStyle(.tertiary)
+                            ShortcutTrailingMark(systemName: "arrow.up.forward")
                         }
                     }
 
@@ -255,9 +253,7 @@ struct ConfigurationView: View {
                                 SettingsIconBadge(systemName: "location.fill", color: RelocTheme.accent)
                             }
                             Spacer()
-                            Image(systemName: "arrow.up.forward")
-                                .font(.caption.weight(.semibold))
-                                .foregroundStyle(.tertiary)
+                            ShortcutTrailingMark(systemName: "arrow.up.forward")
                         }
                     }
 
@@ -274,9 +270,7 @@ struct ConfigurationView: View {
                                 SettingsIconBadge(systemName: "square.stack.3d.up.fill", color: .indigo)
                             }
                             Spacer()
-                            Image(systemName: "arrow.up.forward")
-                                .font(.caption.weight(.semibold))
-                                .foregroundStyle(.tertiary)
+                            ShortcutTrailingMark(systemName: "arrow.up.forward")
                         }
                     }
 
@@ -306,11 +300,8 @@ struct ConfigurationView: View {
                                 Text(L10n.tr("settings.shortcuts.copied"))
                                     .font(.caption2.weight(.semibold))
                                     .foregroundStyle(RelocTheme.emerald)
-                            } else {
-                                Image(systemName: "doc.on.doc")
-                                    .font(.caption)
-                                    .foregroundStyle(.tertiary)
                             }
+                            ShortcutTrailingMark(systemName: copiedPrefsURL ? "checkmark" : "doc.on.doc", tint: copiedPrefsURL ? RelocTheme.emerald : RelocTheme.accent)
                         }
                     }
                 } header: {
@@ -456,5 +447,20 @@ struct ConfigurationView: View {
                 AntiSnapbackRulesSheet()
             }
         }
+    }
+}
+
+private struct ShortcutTrailingMark: View {
+    let systemName: String
+    var tint: Color = RelocTheme.accent
+
+    var body: some View {
+        Image(systemName: systemName)
+            .font(.caption.weight(.bold))
+            .foregroundStyle(tint)
+            .frame(width: 28, height: 28)
+            .background(Color(uiColor: .systemBackground), in: Circle())
+            .overlay(Circle().strokeBorder(Color.primary.opacity(0.10), lineWidth: 0.6))
+            .shadow(color: .black.opacity(0.10), radius: 3, y: 1)
     }
 }
