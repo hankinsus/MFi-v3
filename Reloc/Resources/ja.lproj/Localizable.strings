@@ -549,6 +549,12 @@
 "pip.step1.returned" = "位置情報サービスを開きました。上のスイッチをオフにするとカウントが始まります。";
 
 "logs.telemetry.status_line" = "外部ソース %@ · ソフトウェア模擬 %@";
+"logs.telemetry.accessory_place" = "アクセサリ位置";
+"logs.flag.yes" = "はい";
+"logs.flag.no" = "いいえ";
+"logs.flag.active" = "有効";
+"logs.flag.inactive" = "無効";
+"logs.flag.unknown" = "—";
 
 "settings.shortcuts.add_airplane_location" = "「飞行定位服务」ショートカットを追加";
 

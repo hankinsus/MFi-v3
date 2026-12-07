@@ -549,6 +549,12 @@
 "pip.step1.returned" = "خدمات الموقع مفتوحة. أوقف المفتاح العلوي ليبدأ العد التنازلي.";
 
 "logs.telemetry.status_line" = "مصدر خارجي %@ · محاكاة برمجية %@";
+"logs.telemetry.accessory_place" = "موقع الملحق";
+"logs.flag.yes" = "نعم";
+"logs.flag.no" = "لا";
+"logs.flag.active" = "فعّال";
+"logs.flag.inactive" = "غير فعّال";
+"logs.flag.unknown" = "—";
 
 "settings.shortcuts.add_airplane_location" = "إضافة اختصار «飞行定位服务»";
 

@@ -549,6 +549,12 @@
 "pip.step1.returned" = "Location Services is open. Turn the top switch off and the countdown starts.";
 
 "logs.telemetry.status_line" = "Accessory %@ · Simulated %@";
+"logs.telemetry.accessory_place" = "Accessory Location";
+"logs.flag.yes" = "Yes";
+"logs.flag.no" = "No";
+"logs.flag.active" = "Active";
+"logs.flag.inactive" = "Inactive";
+"logs.flag.unknown" = "—";
 
 "settings.shortcuts.add_airplane_location" = "Add the “飞行定位服务” Shortcut";
 

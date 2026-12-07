@@ -549,6 +549,12 @@
 "pip.step1.returned" = "위치 서비스가 열렸습니다. 위쪽 스위치를 끄면 카운트다운이 시작됩니다.";
 
 "logs.telemetry.status_line" = "외장 소스 %@ · 소프트웨어 시뮬레이션 %@";
+"logs.telemetry.accessory_place" = "액세서리 위치";
+"logs.flag.yes" = "예";
+"logs.flag.no" = "아니오";
+"logs.flag.active" = "적용됨";
+"logs.flag.inactive" = "미적용";
+"logs.flag.unknown" = "—";
 
 "settings.shortcuts.add_airplane_location" = "「飞行定位服务」단축어 추가";
 

@@ -549,6 +549,12 @@
 "pip.step1.returned" = "已进入定位服务。请关闭顶部开关，倒计时会自动开始。";
 
 "logs.telemetry.status_line" = "外设来源 %@ · 软件模拟 %@";
+"logs.telemetry.accessory_place" = "外设位置";
+"logs.flag.yes" = "是";
+"logs.flag.no" = "否";
+"logs.flag.active" = "已生效";
+"logs.flag.inactive" = "未生效";
+"logs.flag.unknown" = "—";
 
 "settings.shortcuts.add_airplane_location" = "添加「飞行定位服务」快捷指令";
 

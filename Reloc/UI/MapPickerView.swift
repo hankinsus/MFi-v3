@@ -511,16 +511,20 @@ struct MapPickerView: View {
 
 
     private var rightControlDock: some View {
-        VStack(spacing: 10) {
-            MapHUDIconButton(systemName: "location.fill", tint: RelocTheme.accent, opaqueFill: true) {
+        VStack(spacing: 0) {
+            MapHUDIconButton(systemName: "location.fill", tint: RelocTheme.accent, embedded: true) {
                 viewModel.jumpToLocationServicesOnly()
             }
             .accessibilityLabel(L10n.tr("map.hud.location_services"))
 
-            MapHUDIconButton(systemName: "bookmark.fill") {
+            dockSeparator
+
+            MapHUDIconButton(systemName: "bookmark.fill", embedded: true) {
                 activeSheet = .places
             }
             .accessibilityLabel(L10n.tr("places.title"))
+
+            dockSeparator
 
             Menu {
                 Section(L10n.tr("map.menu.source")) {
@@ -547,17 +551,16 @@ struct MapPickerView: View {
                 Image(systemName: "map.fill")
                     .font(.system(size: 16, weight: .semibold))
                     .foregroundStyle(Color.primary)
-                    .frame(width: 42, height: 42)
-                    .contentShape(Circle())
+                    .frame(width: 44, height: 44)
+                    .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .tint(.primary)
-            .background(Circle().fill(.regularMaterial))
-            .overlay(Circle().strokeBorder(Color.white.opacity(0.22), lineWidth: 0.7))
-            .shadow(color: .black.opacity(0.14), radius: 8, y: 3)
             .accessibilityLabel(L10n.tr("map.menu.source"))
 
-            MapHUDIconButton(systemName: viewModel.isFollowingRealLocation ? "safari.fill" : "safari") {
+            dockSeparator
+
+            MapHUDIconButton(systemName: viewModel.isFollowingRealLocation ? "safari.fill" : "safari", embedded: true) {
                 pendingFlyToRealLocation = false
                 if viewModel.snapshot.isRunning {
                     cameraTarget = viewModel.activeMapCoordinate
@@ -567,6 +570,15 @@ struct MapPickerView: View {
             }
             .accessibilityLabel(viewModel.snapshot.isRunning ? L10n.tr("map.locate.virtual") : L10n.tr("map.locate.follow"))
         }
+        .padding(.vertical, 4)
+        .relocPopoverSurface()
+    }
+
+    private var dockSeparator: some View {
+        Rectangle()
+            .fill(Color.primary.opacity(0.12))
+            .frame(height: 0.5)
+            .padding(.horizontal, 10)
     }
 
     private var statusDotColor: Color {
@@ -1050,7 +1062,7 @@ struct MapPickerView: View {
                 }
             }
         }
-        .relocGlassCard(cornerRadius: 24, padding: 15)
+        .relocGlassCard(cornerRadius: RelocPopoverChrome.cornerRadius, padding: 15)
         .background {
             RoundedRectangle(cornerRadius: 24, style: .continuous)
                 .fill(Color.clear)

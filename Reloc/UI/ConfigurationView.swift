@@ -40,6 +40,7 @@ struct ConfigurationView: View {
                             SettingsIconBadge(systemName: "hourglass", color: .purple)
                         }
                     }
+                    .pickerStyle(.menu)
 
                     Toggle(isOn: $viewModel.gcj02CorrectionEnabled) {
                         Label {
@@ -68,6 +69,7 @@ struct ConfigurationView: View {
                             SettingsIconBadge(systemName: "wifi", color: RelocTheme.accent)
                         }
                     }
+                    .pickerStyle(.menu)
 
                     Toggle(isOn: $viewModel.showDiagnosticsTab) {
                         Label {
@@ -96,6 +98,7 @@ struct ConfigurationView: View {
                             SettingsIconBadge(systemName: "clock.arrow.circlepath", color: .orange)
                         }
                     }
+                    .pickerStyle(.menu)
 
                     Button {
                         RelocTheme.hapticLight()
@@ -247,6 +250,7 @@ struct ConfigurationView: View {
                             SettingsIconBadge(systemName: "character.bubble.fill", color: .indigo)
                         }
                     }
+                    .pickerStyle(.menu)
 
                     Picker(selection: $viewModel.appearanceMode) {
                         ForEach(AppAppearanceMode.allCases) { m in
@@ -259,6 +263,7 @@ struct ConfigurationView: View {
                             SettingsIconBadge(systemName: "circle.lefthalf.filled", color: .gray)
                         }
                     }
+                    .pickerStyle(.menu)
 
                     Picker(selection: $viewModel.mapSource) {
                         ForEach(MapSource.allCases) { src in
@@ -271,6 +276,7 @@ struct ConfigurationView: View {
                             SettingsIconBadge(systemName: "globe.americas.fill", color: RelocTheme.accent)
                         }
                     }
+                    .pickerStyle(.menu)
 
                     if viewModel.mapSource == .appleNative {
                         Picker(selection: $viewModel.mapStyle) {
@@ -284,6 +290,7 @@ struct ConfigurationView: View {
                                 SettingsIconBadge(systemName: "map.fill", color: RelocTheme.accent)
                             }
                         }
+                        .pickerStyle(.menu)
                     }
                 } header: {
                     Text(L10n.tr("settings.section.appearance"))

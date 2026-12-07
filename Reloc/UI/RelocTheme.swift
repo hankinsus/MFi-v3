@@ -46,32 +46,50 @@ enum RelocTheme {
     }
 }
 
+/// Visual parameters shared with the system map-style menu: thin frost, continuous
+/// corners, a light rim, and a soft drop shadow.
+enum RelocPopoverChrome {
+    static let cornerRadius: CGFloat = 18
+    static let material: Material = .regularMaterial
+    static let stroke = Color.white.opacity(0.28)
+    static let strokeWidth: CGFloat = 0.6
+    static let shadow = Color.black.opacity(0.20)
+    static let shadowRadius: CGFloat = 18
+    static let shadowY: CGFloat = 8
+}
+
+struct RelocPopoverSurface: ViewModifier {
+    var cornerRadius: CGFloat = RelocPopoverChrome.cornerRadius
+
+    func body(content: Content) -> some View {
+        content
+            .background(RelocPopoverChrome.material, in: RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
+            .overlay(
+                RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+                    .strokeBorder(RelocPopoverChrome.stroke, lineWidth: RelocPopoverChrome.strokeWidth)
+            )
+            .shadow(color: RelocPopoverChrome.shadow, radius: RelocPopoverChrome.shadowRadius, y: RelocPopoverChrome.shadowY)
+    }
+}
+
 /// Elevated glass surface for floating map cards and controls.
 struct RelocGlassCard: ViewModifier {
-    var cornerRadius: CGFloat = 24
+    var cornerRadius: CGFloat = RelocPopoverChrome.cornerRadius
     var padding: CGFloat = 15
 
     func body(content: Content) -> some View {
         content
             .padding(padding)
-            .background(.regularMaterial, in: RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
-            .overlay(
-                RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-                    .strokeBorder(
-                        LinearGradient(
-                            colors: [Color.white.opacity(0.32), Color.white.opacity(0.06)],
-                            startPoint: .top,
-                            endPoint: .bottom
-                        ),
-                        lineWidth: 0.8
-                    )
-            )
-            .shadow(color: .black.opacity(0.16), radius: 18, y: 8)
+            .modifier(RelocPopoverSurface(cornerRadius: cornerRadius))
     }
 }
 
 extension View {
-    func relocGlassCard(cornerRadius: CGFloat = 24, padding: CGFloat = 15) -> some View {
+    func relocPopoverSurface(cornerRadius: CGFloat = RelocPopoverChrome.cornerRadius) -> some View {
+        modifier(RelocPopoverSurface(cornerRadius: cornerRadius))
+    }
+
+    func relocGlassCard(cornerRadius: CGFloat = RelocPopoverChrome.cornerRadius, padding: CGFloat = 15) -> some View {
         modifier(RelocGlassCard(cornerRadius: cornerRadius, padding: padding))
     }
 
@@ -94,6 +112,7 @@ struct MapHUDIconButton: View {
     var activeColor: Color = RelocTheme.accent
     var tint: Color? = nil
     var opaqueFill: Bool = false
+    var embedded: Bool = false
     let action: () -> Void
 
     var body: some View {
@@ -104,24 +123,29 @@ struct MapHUDIconButton: View {
             Image(systemName: systemName)
                 .font(.system(size: 16, weight: .semibold))
                 .foregroundStyle(isActive ? .white : (tint ?? .primary))
-                .frame(width: 42, height: 42)
-                .background(
-                    Group {
-                        if opaqueFill {
-                            Circle().fill(Color(uiColor: .systemBackground))
-                        } else if isActive {
-                            Circle().fill(activeColor)
-                        } else {
-                            Circle().fill(.regularMaterial)
+                .frame(width: embedded ? 44 : 42, height: embedded ? 44 : 42)
+                .background {
+                    if !embedded {
+                        Group {
+                            if opaqueFill {
+                                Circle().fill(Color(uiColor: .systemBackground))
+                            } else if isActive {
+                                Circle().fill(activeColor)
+                            } else {
+                                Circle().fill(RelocPopoverChrome.material)
+                            }
                         }
                     }
-                )
-                .overlay(
-                    Circle()
-                        .strokeBorder(Color.white.opacity(isActive ? 0.25 : 0.22), lineWidth: 0.7)
-                )
-                .shadow(color: .black.opacity(0.14), radius: 8, y: 3)
+                }
+                .overlay {
+                    if !embedded {
+                        Circle()
+                            .strokeBorder(Color.white.opacity(isActive ? 0.25 : 0.22), lineWidth: 0.7)
+                    }
+                }
+                .shadow(color: embedded ? .clear : RelocPopoverChrome.shadow, radius: embedded ? 0 : 8, y: embedded ? 0 : 3)
         }
+        .buttonStyle(.plain)
     }
 }
 

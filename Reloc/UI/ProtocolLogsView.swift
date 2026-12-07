@@ -227,14 +227,10 @@ struct ProtocolLogsView: View {
                         color: RelocTheme.accent
                     )
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(locating ? L10n.tr("logs.telemetry.locate_title") : L10n.tr("map.status.real"))
+                        Text(telemetryTitle(locating: locating, sample: sample))
                             .font(.subheadline.weight(.semibold))
                             .foregroundStyle(Color.primary)
                         if let sample {
-                            Text(telemetryStatusLine(sample))
-                                .font(.caption.weight(.semibold))
-                                .foregroundStyle(Color.primary)
-                                .lineLimit(2)
                             Text(Self.timeFormatter.string(from: sample.timestamp))
                                 .font(.caption2.monospacedDigit())
                                 .foregroundStyle(Color.secondary)
@@ -270,13 +266,15 @@ struct ProtocolLogsView: View {
                             title: L10n.tr("logs.telemetry.simulated"),
                             key: "isSimulatedBySoftware",
                             value: sample.isSimulatedBySoftware,
-                            goodWhen: false
+                            goodWhen: false,
+                            word: simulatedWord
                         )
                         flagBadge(
                             title: L10n.tr("logs.telemetry.accessory"),
                             key: "isProducedByAccessory",
                             value: sample.isProducedByAccessory,
-                            goodWhen: true
+                            goodWhen: true,
+                            word: accessoryWord
                         )
                     }
                 } else if !monitor.isReadingOnce {
@@ -331,15 +329,26 @@ struct ProtocolLogsView: View {
         )
     }
 
-    private func telemetryStatusLine(_ sample: LiveLocationTelemetry) -> String {
-        func flag(_ value: Bool?) -> String {
-            value.map { $0 ? "true" : "false" } ?? "nil"
+    /// 「真实位置」 only when the sample is the phone's own fix. An accessory sample is 「外设位置」.
+    private func telemetryTitle(locating: Bool, sample: LiveLocationTelemetry?) -> String {
+        if sample?.isProducedByAccessory == true {
+            return L10n.tr("logs.telemetry.accessory_place")
         }
-        return L10n.format(
-            "logs.telemetry.status_line",
-            flag(sample.isProducedByAccessory),
-            flag(sample.isSimulatedBySoftware)
-        )
+        if let sample, sample.isProducedByAccessory != true, sample.isSimulatedBySoftware != true {
+            return L10n.tr("map.status.real")
+        }
+        if sample == nil, !locating {
+            return L10n.tr("map.status.real")
+        }
+        return L10n.tr("logs.telemetry.locate_title")
+    }
+
+    private func simulatedWord(_ value: Bool) -> String {
+        L10n.tr(value ? "logs.flag.yes" : "logs.flag.no")
+    }
+
+    private func accessoryWord(_ value: Bool) -> String {
+        L10n.tr(value ? "logs.flag.active" : "logs.flag.inactive")
     }
 
     private func telemetryMetric(label: String, value: String) -> some View {
@@ -358,8 +367,8 @@ struct ProtocolLogsView: View {
         .background(Color.secondary.opacity(0.08), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
     }
 
-    private func flagBadge(title: String, key: String, value: Bool?, goodWhen: Bool) -> some View {
-        let text = value.map { $0 ? "true" : "false" } ?? "nil"
+    private func flagBadge(title: String, key: String, value: Bool?, goodWhen: Bool, word: (Bool) -> String) -> some View {
+        let text = value.map(word) ?? L10n.tr("logs.flag.unknown")
         let tint: Color = {
             guard let v = value else { return .secondary }
             return (v == goodWhen) ? RelocTheme.emerald : RelocTheme.crimson
@@ -369,7 +378,7 @@ struct ProtocolLogsView: View {
                 .font(.caption2)
             VStack(alignment: .leading, spacing: 0) {
                 Text("\(title): \(text)")
-                    .font(.system(size: 11, weight: .semibold, design: .monospaced))
+                    .font(.system(size: 12, weight: .semibold))
                     .lineLimit(1)
                     .minimumScaleFactor(0.75)
                 Text(key)
