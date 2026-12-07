@@ -560,9 +560,7 @@ struct MapPickerView: View {
             MapHUDIconButton(systemName: viewModel.isFollowingRealLocation ? "safari.fill" : "safari") {
                 pendingFlyToRealLocation = false
                 if viewModel.snapshot.isRunning {
-                    if let real = viewModel.displayedUserMapCoordinate {
-                        cameraTarget = real
-                    }
+                    cameraTarget = viewModel.activeMapCoordinate
                 } else {
                     viewModel.beginFollowingRealLocation()
                 }

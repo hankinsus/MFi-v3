@@ -344,6 +344,9 @@ public final class RelocViewModel: ObservableObject {
     private var lastAccessoryVerticalAccuracy: Double?
     private var consecutiveVertAccIncreases = 0
     private var lastAccessoryReportedCoordinate: CLLocationCoordinate2D?
+    /// Newest Core Location sample that iOS marked as coming from the accessory.
+    /// A parallel device-GPS sample must not replace this while a session is running.
+    private var lastSessionAccessoryTelemetry: LiveLocationTelemetry?
     private var lastAutoReconnectAt: TimeInterval = 0
     private let autoReconnectCooldownSeconds: TimeInterval = 90.0
     private var loggedReducedAccuracyForSession = false
@@ -2317,6 +2320,7 @@ public final class RelocViewModel: ObservableObject {
         )
 
         isAccessoryLocationConfirmed = false
+        isFollowingRealLocation = false
         consecutiveLockLossCount = 0
         didReassertUnconfirmedScreening = false
         distantSnapbackCount = 0
@@ -2326,11 +2330,10 @@ public final class RelocViewModel: ObservableObject {
         resetDeadReckoningTracker()
         needsLocationServiceRefresh = false
         isLocationRefreshGuideActive = false
-        if displayedUserMapCoordinate == nil, let real = lastKnownRealLocation {
-            displayedUserMapCoordinate = toMapCoordinate(
-                CLLocationCoordinate2D(latitude: real.latitude, longitude: real.longitude)
-            )
-        }
+        lastSessionAccessoryTelemetry = nil
+        displayedUserMapCoordinate = toMapCoordinate(
+            CLLocationCoordinate2D(latitude: targetLocation.latitude, longitude: targetLocation.longitude)
+        )
         lastAutoReconnectAt = 0
         pendingBackgroundSnapshot = nil
         loggedReducedAccuracyForSession = false
@@ -2498,6 +2501,7 @@ public final class RelocViewModel: ObservableObject {
         consecutiveLockLossCount = 0
         didReassertUnconfirmedScreening = false
         distantSnapbackCount = 0
+        lastSessionAccessoryTelemetry = nil
         pendingDistantRefreshAfterAuth = false
         pendingInAppLockGuide = false
         accessoryMatchSince = nil
@@ -2910,9 +2914,13 @@ public final class RelocViewModel: ObservableObject {
     private func evaluateCoreLocationConfirmation(_ telemetry: LiveLocationTelemetry?) {
         if let telemetry, telemetry.isProducedByAccessory == false,
            telemetry.latitude.isFinite, telemetry.longitude.isFinite {
-            displayedUserMapCoordinate = toMapCoordinate(
-                CLLocationCoordinate2D(latitude: telemetry.latitude, longitude: telemetry.longitude)
-            )
+            // Device GPS keeps arriving beside the accessory fix. While a virtual session
+            // is running, that sample must not move the blue dot off the spoofed location.
+            if !snapshot.isRunning {
+                displayedUserMapCoordinate = toMapCoordinate(
+                    CLLocationCoordinate2D(latitude: telemetry.latitude, longitude: telemetry.longitude)
+                )
+            }
             if abs(telemetry.timestamp.timeIntervalSinceNow) < 30 {
                 realStatusFix = TargetLocation(
                     latitude: telemetry.latitude,
@@ -2998,10 +3006,16 @@ public final class RelocViewModel: ObservableObject {
         guard snapshot.isRunning, let telemetry else {
             if !snapshot.isRunning {
                 isAccessoryLocationConfirmed = false
+                lastSessionAccessoryTelemetry = nil
                 resetDeadReckoningTracker()
             }
             return
         }
+        // A standard GPS callback is not a failed lock. Keep scoring the accessory sample.
+        if telemetry.isProducedByAccessory != true {
+            return
+        }
+        lastSessionAccessoryTelemetry = telemetry
         if coreLocation.isReducedAccuracy && !loggedReducedAccuracyForSession {
             loggedReducedAccuracyForSession = true
             appendEvent(ProtocolEvent(
@@ -3076,7 +3090,9 @@ public final class RelocViewModel: ObservableObject {
                 maxDistanceMeters = 55.0
             }
         } else {
-            maxDistanceMeters = 80.0
+            let horizontal = telemetry.horizontalAccuracy
+            let accuracyAllowance = (horizontal.isFinite && horizontal >= 0) ? min(200.0, horizontal + 40.0) : 0
+            maxDistanceMeters = max(80.0, accuracyAllowance)
         }
 
         let relation = LongJumpPlanner.classifyReportedFix(
@@ -3093,9 +3109,16 @@ public final class RelocViewModel: ObservableObject {
         let rawMatch = !snapshot.activeSentences.isEmpty
             && hasFreshSessionPackets
             && isFreshFix
-            && (telemetry.isProducedByAccessory == true)
+            && telemetry.isProducedByAccessory == true
+            && telemetry.isSimulatedBySoftware != true
             && !isDeadReckoningFrozen
             && distance < maxDistanceMeters
+        if rawMatch {
+            let mapFix = toMapCoordinate(
+                CLLocationCoordinate2D(latitude: telemetry.latitude, longitude: telemetry.longitude)
+            )
+            displayedUserMapCoordinate = mapFix
+        }
         let confirmed = stabilizedAccessoryMatch(rawMatch)
 
         if confirmed {
@@ -3123,6 +3146,7 @@ public final class RelocViewModel: ObservableObject {
             if confirmed {
                 needsLocationServiceRefresh = false
                 dismissLocationServicesJump()
+                pendingCameraFocus = displayedUserMapCoordinate ?? activeMapCoordinate
                 lockWatchdogTask?.cancel()
                 lockWatchdogTask = nil
                 keepAlive.endTransientBackgroundBridge()
@@ -3425,7 +3449,11 @@ public final class RelocViewModel: ObservableObject {
         stableConfirmTask = Task { @MainActor [weak self] in
             try? await Task.sleep(nanoseconds: 1_100_000_000)
             guard !Task.isCancelled, let self else { return }
-            self.evaluateCoreLocationConfirmation(self.coreLocation.latest)
+            let latest = self.coreLocation.latest
+            let sample = latest?.isProducedByAccessory == true
+                ? latest
+                : (self.lastSessionAccessoryTelemetry ?? latest)
+            self.evaluateCoreLocationConfirmation(sample)
         }
     }
 

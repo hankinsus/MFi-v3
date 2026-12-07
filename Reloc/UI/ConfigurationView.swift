@@ -348,6 +348,9 @@ struct ConfigurationView: View {
             }
             .navigationTitle(L10n.tr("settings.title"))
             .navigationBarTitleDisplayMode(.inline)
+            .font(.system(size: 18))
+            .environment(\.defaultMinListRowHeight, 70)
+            .controlSize(.large)
             .toolbarBackground(.visible, for: .navigationBar)
             .safeAreaInset(edge: .bottom, spacing: 0) {
                 Color.clear.frame(height: 20)
