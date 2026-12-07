@@ -109,7 +109,7 @@ public enum RefreshCountdownPreset: Int, CaseIterable, Codable, Identifiable, Se
     public func effectiveSeconds(isDistant: Bool) -> Int {
         switch self {
         case .auto:
-            return isDistant ? 18 : 3
+            return LongJumpPlanner.locationServicesCountdownSeconds(isDistant: isDistant, attempt: 0)
         case .sec7, .sec15, .sec30:
             return rawValue
         }

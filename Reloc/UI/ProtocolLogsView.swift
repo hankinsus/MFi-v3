@@ -245,15 +245,10 @@ struct ProtocolLogsView: View {
                         }
                     }
                     Spacer()
-                    if monitor.isReadingOnce {
-                        ProgressView()
-                            .controlSize(.small)
-                    } else {
-                        Image(systemName: "arrow.clockwise")
-                            .font(.caption.weight(.semibold))
-                            .foregroundStyle(RelocTheme.accent)
-                            .frame(width: 28, height: 28)
-                    }
+                    Image(systemName: "arrow.clockwise")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(RelocTheme.accent)
+                        .frame(width: 28, height: 28)
                 }
 
                 if let sample {

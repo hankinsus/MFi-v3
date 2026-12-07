@@ -45,7 +45,7 @@
 "settings.duration.seconds" = "%d ثانية";
 "settings.duration.hours" = "%d ساعة";
 "settings.gcj02" = "إزاحة GCJ-02 للصين البرية";
-"settings.micro_jitter" = "الاهتزاز الدقيق (±0.6 متر انجراف GPS)";
+"settings.micro_jitter" = "الاهتزاز الدقيق";
 "settings.dynamic_island.title" = "مؤشر الجزيرة الديناميكية";
 "settings.dynamic_island.on_hint" = "يعرض شريط الموقع الأزرق في الجزيرة الديناميكية / شريط الحالة";
 "settings.dynamic_island.off_ready" = "مخفي (موقع الخلفية الصامت نشط)";
@@ -243,9 +243,9 @@
 /* Backup & Migration (JSON) */
 "settings.section.backup" = "النسخ الاحتياطي والترحيل";
 "settings.backup.footer" = "صدّر الأماكن المحفوظة كملف JSON للنقل أو المشاركة. الاستيراد يدمج دون تكرار ولا يستبدل الأماكن الموجودة.";
-"backup.action.export" = "تصدير الأماكن (JSON)";
-"backup.action.import" = "استيراد نسخة احتياطية (JSON)";
-"backup.action.import_any" = "استيراد نسخة (JSON)";
+"backup.action.export" = "تصدير الأماكن";
+"backup.action.import" = "استيراد نسخة احتياطية";
+"backup.action.import_any" = "استيراد نسخة";
 "backup.export.summary" = "%d أماكن";
 "backup.import.subtitle" = "نسخة Reloc بصيغة JSON فقط";
 "backup.import.success" = "اكتمل الاستيراد: أُضيف %d مكان.";
@@ -402,7 +402,7 @@
 "map.distant.warning" = "%@ من GPS الحقيقي (>15 كم): يُنصح بتحديث أطول أو قواعد وكيل منع الارتداد.";
 "map.distant.rules_button" = "قواعد الوكيل";
 "settings.refresh_countdown.title" = "عداد تحديث PiP";
-"settings.refresh_countdown.auto" = "تلقائي (3 ث / 18 ث)";
+"settings.refresh_countdown.auto" = "تلقائي";
 "settings.refresh_countdown.seconds" = "%d ثانية";
 "route.action.reverse" = "عكس المسار";
 "settings.proxy_rules.title" = "قواعد وكيل منع الارتداد";

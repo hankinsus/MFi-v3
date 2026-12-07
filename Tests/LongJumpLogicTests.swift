@@ -73,9 +73,17 @@ private func testInAppStartDoesNotWaitOnChecklist() {
         "an unconfirmed far update still refreshes after auth"
     )
     check(LongJumpPlanner.locationServicesCountdownSeconds(isDistant: false, attempt: 0) == 3, "near countdown starts at 3s")
-    check(LongJumpPlanner.locationServicesCountdownSeconds(isDistant: false, attempt: 1) == 6, "near retry countdown is 6s")
-    check(LongJumpPlanner.locationServicesCountdownSeconds(isDistant: true, attempt: 0) == 18, "far countdown stays 18s")
-    check(LongJumpPlanner.locationServicesCountdownSeconds(isDistant: true, attempt: 2) == 25, "far recovery countdown stays longer")
+    check(LongJumpPlanner.locationServicesCountdownSeconds(isDistant: false, attempt: 1) == 6, "near second pass is 6s")
+    check(LongJumpPlanner.locationServicesCountdownSeconds(isDistant: false, attempt: 2) == 10, "near third pass is 10s")
+    check(LongJumpPlanner.locationServicesCountdownSeconds(isDistant: false, attempt: 3) == 15, "near fourth pass is 15s")
+    check(LongJumpPlanner.locationServicesCountdownSeconds(isDistant: false, attempt: 4) == 18, "near fifth pass is 18s")
+    check(LongJumpPlanner.locationServicesCountdownSeconds(isDistant: false, attempt: 8) == 18, "near stays at 18s")
+    check(LongJumpPlanner.locationServicesCountdownSeconds(isDistant: true, attempt: 0) == 6, "far countdown starts at 6s")
+    check(LongJumpPlanner.locationServicesCountdownSeconds(isDistant: true, attempt: 1) == 10, "far second pass is 10s")
+    check(LongJumpPlanner.locationServicesCountdownSeconds(isDistant: true, attempt: 2) == 15, "far third pass is 15s")
+    check(LongJumpPlanner.locationServicesCountdownSeconds(isDistant: true, attempt: 3) == 18, "far fourth pass is 18s")
+    check(LongJumpPlanner.locationServicesCountdownSeconds(isDistant: true, attempt: 6) == 18, "far stays at 18s")
+    check(LongJumpPlanner.restoreCountdownSeconds == 3, "restore countdown stays 3s")
     check(
         !LongJumpPlanner.inAppUpdateShouldRefreshAfterAuth(
             distanceFromRealMeters: 2_000,

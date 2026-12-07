@@ -196,6 +196,12 @@ public final class LiveCoreLocationMonitor: NSObject, ObservableObject, CLLocati
         }
         pendingOneShot = false
         manager.requestLocation()
+        Task { @MainActor in
+            try? await Task.sleep(nanoseconds: 8_000_000_000)
+            if self.isReadingOnce {
+                self.isReadingOnce = false
+            }
+        }
     }
 
     public func requestOneShot() {

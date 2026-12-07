@@ -61,12 +61,7 @@ struct ConfigurationView: View {
                         }
                     } label: {
                         Label {
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(L10n.tr("settings.wifi_mode"))
-                                Text(L10n.tr("settings.wifi_mode.footer"))
-                                    .font(.caption)
-                                    .foregroundStyle(.secondary)
-                            }
+                            Text(L10n.tr("settings.wifi_mode"))
                         } icon: {
                             SettingsIconBadge(systemName: "wifi", color: RelocTheme.accent)
                         }
@@ -74,12 +69,7 @@ struct ConfigurationView: View {
 
                     Toggle(isOn: $viewModel.showDiagnosticsTab) {
                         Label {
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(L10n.tr("settings.diagnostics_tab"))
-                                Text(L10n.tr("settings.diagnostics_tab.footer"))
-                                    .font(.caption)
-                                    .foregroundStyle(.secondary)
-                            }
+                            Text(L10n.tr("settings.diagnostics_tab"))
                         } icon: {
                             SettingsIconBadge(systemName: "waveform.path.ecg", color: RelocTheme.accent)
                         }
@@ -87,22 +77,7 @@ struct ConfigurationView: View {
 
                     Toggle(isOn: $viewModel.backgroundLocationIndicatorEnabled) {
                         Label {
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(L10n.tr("settings.dynamic_island.title"))
-                                Text(
-                                    viewModel.backgroundLocationIndicatorEnabled
-                                        ? L10n.tr("settings.dynamic_island.on_hint")
-                                        : (viewModel.isAlwaysLocationAuthorized
-                                            ? L10n.tr("settings.dynamic_island.off_ready")
-                                            : L10n.tr("settings.dynamic_island.off_need_always"))
-                                )
-                                .font(.caption)
-                                .foregroundStyle(
-                                    !viewModel.backgroundLocationIndicatorEnabled && !viewModel.isAlwaysLocationAuthorized
-                                        ? RelocTheme.amber
-                                        : .secondary
-                                )
-                            }
+                            Text(L10n.tr("settings.dynamic_island.title"))
                         } icon: {
                             SettingsIconBadge(systemName: "platter.filled.top.iphone", color: .cyan)
                         }
@@ -126,13 +101,8 @@ struct ConfigurationView: View {
                     } label: {
                         HStack {
                             Label {
-                                VStack(alignment: .leading, spacing: 2) {
-                                    Text(L10n.tr("settings.proxy_rules.title"))
-                                        .foregroundStyle(.primary)
-                                    Text(L10n.tr("settings.proxy_rules.subtitle"))
-                                        .font(.caption)
-                                        .foregroundStyle(.secondary)
-                                }
+                                Text(L10n.tr("settings.proxy_rules.title"))
+                                    .foregroundStyle(.primary)
                             } icon: {
                                 SettingsIconBadge(systemName: "shield.lefthalf.filled", color: RelocTheme.emerald)
                             }
@@ -146,16 +116,7 @@ struct ConfigurationView: View {
 
                     HStack(spacing: 10) {
                         Label {
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(L10n.tr("settings.background_mode.title"))
-                                Text(
-                                    viewModel.isAlwaysLocationAuthorized
-                                        ? L10n.tr("settings.background_mode.always")
-                                        : L10n.tr("settings.background_mode.upgrade_hint")
-                                )
-                                .font(.caption)
-                                .foregroundStyle(viewModel.isAlwaysLocationAuthorized ? .secondary : RelocTheme.amber)
-                            }
+                            Text(L10n.tr("settings.background_mode.title"))
                         } icon: {
                             SettingsIconBadge(
                                 systemName: "bolt.shield.fill",
@@ -174,43 +135,26 @@ struct ConfigurationView: View {
                     }
                 } header: {
                     Text(L10n.tr("settings.section.location"))
-                } footer: {
-                    Text(L10n.tr("settings.background_mode.footer"))
                 }
 
                 Section {
                     Label {
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(L10n.tr("intent.start_favorite.title"))
-                                .font(.subheadline.weight(.semibold))
-                            Text(L10n.tr("settings.shortcuts.start_summary"))
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
-                        }
+                        Text(L10n.tr("intent.start_favorite.title"))
+                            .font(.subheadline.weight(.semibold))
                     } icon: {
                         SettingsIconBadge(systemName: "location.north.circle.fill", color: RelocTheme.accent)
                     }
 
                     Label {
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(L10n.tr("intent.start_coord.title"))
-                                .font(.subheadline.weight(.semibold))
-                            Text(L10n.tr("settings.shortcuts.coord_summary"))
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
-                        }
+                        Text(L10n.tr("intent.start_coord.title"))
+                            .font(.subheadline.weight(.semibold))
                     } icon: {
                         SettingsIconBadge(systemName: "number.circle.fill", color: .teal)
                     }
 
                     Label {
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(L10n.tr("intent.stop.title"))
-                                .font(.subheadline.weight(.semibold))
-                            Text(L10n.tr("settings.shortcuts.stop_summary"))
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
-                        }
+                        Text(L10n.tr("intent.stop.title"))
+                            .font(.subheadline.weight(.semibold))
                     } icon: {
                         SettingsIconBadge(systemName: "stop.circle.fill", color: RelocTheme.crimson)
                     }
@@ -221,13 +165,8 @@ struct ConfigurationView: View {
                     } label: {
                         HStack {
                             Label {
-                                VStack(alignment: .leading, spacing: 2) {
-                                    Text(L10n.tr("settings.shortcuts.add_airplane_location"))
-                                        .foregroundStyle(.primary)
-                                    Text(L10n.tr("settings.shortcuts.add_airplane_location.subtitle"))
-                                        .font(.caption)
-                                        .foregroundStyle(.secondary)
-                                }
+                                Text(L10n.tr("settings.shortcuts.add_airplane_location"))
+                                    .foregroundStyle(.primary)
                             } icon: {
                                 SettingsIconBadge(systemName: "airplane", color: RelocTheme.amber)
                             }
@@ -242,13 +181,8 @@ struct ConfigurationView: View {
                     } label: {
                         HStack {
                             Label {
-                                VStack(alignment: .leading, spacing: 2) {
-                                    Text(L10n.tr("settings.shortcuts.add_location_services"))
-                                        .foregroundStyle(.primary)
-                                    Text(L10n.tr("settings.shortcuts.add_location_services.subtitle"))
-                                        .font(.caption)
-                                        .foregroundStyle(.secondary)
-                                }
+                                Text(L10n.tr("settings.shortcuts.add_location_services"))
+                                    .foregroundStyle(.primary)
                             } icon: {
                                 SettingsIconBadge(systemName: "location.fill", color: RelocTheme.accent)
                             }
@@ -284,14 +218,8 @@ struct ConfigurationView: View {
                     } label: {
                         HStack {
                             Label {
-                                VStack(alignment: .leading, spacing: 2) {
-                                    Text(L10n.tr("settings.shortcuts.copy_prefs_title"))
-                                        .foregroundStyle(.primary)
-                                    Text("prefs:root=Privacy&path=LOCATION")
-                                        .font(.caption.monospaced())
-                                        .foregroundStyle(.secondary)
-                                        .environment(\.layoutDirection, .leftToRight)
-                                }
+                                Text(L10n.tr("settings.shortcuts.copy_prefs_title"))
+                                    .foregroundStyle(.primary)
                             } icon: {
                                 SettingsIconBadge(systemName: "link", color: .gray)
                             }
@@ -306,8 +234,6 @@ struct ConfigurationView: View {
                     }
                 } header: {
                     Text(L10n.tr("settings.section.shortcuts"))
-                } footer: {
-                    Text(L10n.tr("settings.shortcuts.footer"))
                 }
 
                 Section {
@@ -362,8 +288,6 @@ struct ConfigurationView: View {
                     }
                 } header: {
                     Text(L10n.tr("settings.section.appearance"))
-                } footer: {
-                    Text(L10n.tr("settings.appearance.footer"))
                 }
                 MFiCredentialSection(viewModel: viewModel)
 
@@ -376,13 +300,8 @@ struct ConfigurationView: View {
                     } label: {
                         HStack {
                             Label {
-                                VStack(alignment: .leading, spacing: 2) {
-                                    Text(L10n.tr("backup.action.export"))
-                                        .foregroundStyle(.primary)
-                                    Text(L10n.format("backup.export.summary", viewModel.favorites.count))
-                                        .font(.caption)
-                                        .foregroundStyle(.secondary)
-                                }
+                                Text(L10n.tr("backup.action.export"))
+                                    .foregroundStyle(.primary)
                             } icon: {
                                 SettingsIconBadge(systemName: "square.and.arrow.up", color: RelocTheme.accent)
                             }
@@ -404,13 +323,8 @@ struct ConfigurationView: View {
                     } label: {
                         HStack {
                             Label {
-                                VStack(alignment: .leading, spacing: 2) {
-                                    Text(L10n.tr("backup.action.import_any"))
-                                        .foregroundStyle(.primary)
-                                    Text(L10n.tr("backup.import.subtitle"))
-                                        .font(.caption)
-                                        .foregroundStyle(.secondary)
-                                }
+                                Text(L10n.tr("backup.action.import_any"))
+                                    .foregroundStyle(.primary)
                             } icon: {
                                 SettingsIconBadge(systemName: "square.and.arrow.down", color: RelocTheme.emerald)
                             }
@@ -423,8 +337,6 @@ struct ConfigurationView: View {
                     .tint(.primary)
                 } header: {
                     Text(L10n.tr("settings.section.backup"))
-                } footer: {
-                    Text(L10n.tr("settings.backup.footer"))
                 }
 
                 Section {

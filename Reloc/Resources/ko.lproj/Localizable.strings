@@ -45,7 +45,7 @@
 "settings.duration.seconds" = "%d초";
 "settings.duration.hours" = "%d시간";
 "settings.gcj02" = "중국 본토 GCJ-02 좌표 보정";
-"settings.micro_jitter" = "자연 미세 흔들림 (±0.6m GPS 드리프트)";
+"settings.micro_jitter" = "자연 미세 흔들림";
 "settings.dynamic_island.title" = "Dynamic Island 표시기";
 "settings.dynamic_island.on_hint" = "백그라운드 실행 시 Dynamic Island/상태 막대에 파란색 위치 표시";
 "settings.dynamic_island.off_ready" = "숨김 (무음 백그라운드 위치 유지 중)";
@@ -243,9 +243,9 @@
 /* 백업 및 마이그레이션 (JSON) */
 "settings.section.backup" = "백업 및 데이터 이동";
 "settings.backup.footer" = "저장된 장소를 JSON으로 내보내 기기 이전이나 공유에 사용할 수 있습니다. 가져오기는 중복 없이 합치며 기존 장소를 덮어쓰지 않습니다.";
-"backup.action.export" = "장소 내보내기 (JSON)";
-"backup.action.import" = "백업 가져오기 (JSON)";
-"backup.action.import_any" = "백업 가져오기 (JSON)";
+"backup.action.export" = "장소 내보내기";
+"backup.action.import" = "백업 가져오기";
+"backup.action.import_any" = "백업 가져오기";
 "backup.export.summary" = "장소 %d개";
 "backup.import.subtitle" = "Reloc JSON 백업만 지원";
 "backup.import.success" = "가져오기 완료: 장소 %d개를 추가했습니다.";
@@ -402,7 +402,7 @@
 "map.distant.warning" = "실제 위치에서 %@ 떨어짐 (>15 km): 긴 카운트다운 또는 프록시 규칙 사용을 권장합니다";
 "map.distant.rules_button" = "프록시 규칙";
 "settings.refresh_countdown.title" = "PiP 새로고침 카운트다운";
-"settings.refresh_countdown.auto" = "자동 (3s / 18s)";
+"settings.refresh_countdown.auto" = "자동";
 "settings.refresh_countdown.seconds" = "%d초";
 "route.action.reverse" = "경로 반전";
 "settings.proxy_rules.title" = "장거리 복귀 방지 프록시 규칙";

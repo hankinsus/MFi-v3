@@ -45,7 +45,7 @@
 "settings.duration.seconds" = "%d sec";
 "settings.duration.hours" = "%d hr";
 "settings.gcj02" = "Mainland China GCJ-02 Offset";
-"settings.micro_jitter" = "Micro-Jitter (±0.6m GPS Drift)";
+"settings.micro_jitter" = "Micro-Jitter";
 "settings.dynamic_island.title" = "Dynamic Island Indicator";
 "settings.dynamic_island.on_hint" = "Shows blue location pill in Dynamic Island / status bar";
 "settings.dynamic_island.off_ready" = "Hidden (silent background location active)";
@@ -243,9 +243,9 @@
 /* Backup & Migration (JSON) */
 "settings.section.backup" = "Backup & Migration";
 "settings.backup.footer" = "Export saved places as a JSON backup for device transfer or sharing. Importing merges places without duplicates and does not replace places already on this device.";
-"backup.action.export" = "Export Places (JSON)";
-"backup.action.import" = "Import Backup (JSON)";
-"backup.action.import_any" = "Import Backup (JSON)";
+"backup.action.export" = "Export Places";
+"backup.action.import" = "Import Backup";
+"backup.action.import_any" = "Import Backup";
 "backup.export.summary" = "%d places";
 "backup.import.subtitle" = "Reloc JSON backup of saved places";
 "backup.import.success" = "Import complete: added %d places.";
@@ -402,7 +402,7 @@
 "map.distant.warning" = "%@ from real GPS (>15 km): longer refresh or anti-snapback proxy rules recommended.";
 "map.distant.rules_button" = "Proxy Rules";
 "settings.refresh_countdown.title" = "PiP Refresh Countdown";
-"settings.refresh_countdown.auto" = "Auto (3s / 18s)";
+"settings.refresh_countdown.auto" = "Auto";
 "settings.refresh_countdown.seconds" = "%d sec";
 "route.action.reverse" = "Reverse Route";
 "settings.proxy_rules.title" = "Anti-Snapback Proxy Rules";

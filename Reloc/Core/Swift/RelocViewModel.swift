@@ -334,6 +334,10 @@ public final class RelocViewModel: ObservableObject {
     private var locationStopDebounceTask: Task<Void, Never>?
     private var locationRefreshSawDisabled = false
     private var locationRefreshRetryCount = 0
+    /// Id of the countdown pass currently open. 0 means no pass has started for this guide.
+    private var openLocationRefreshPassID = 0
+    /// Pass id already scored as "ended without the location change taking effect".
+    private var scoredLocationRefreshPassID = 0
     private var consecutiveLockLossCount = 0
     private var didReassertUnconfirmedScreening = false
     private var distantSnapbackCount = 0
@@ -662,9 +666,6 @@ public final class RelocViewModel: ObservableObject {
             resumeMapFollowOnForeground = true
         }
         coreLocation.stopMapFollow()
-        if visibleTab == 1 {
-            coreLocation.readOnce()
-        }
     }
 
     // MARK: - Coordinate Mapping Helpers
@@ -2633,7 +2634,10 @@ public final class RelocViewModel: ObservableObject {
         isRestoreRefreshGuideActive = true
         isRestoringRealLocation = true
         lastRestoreAuthStatus = coreLocation.authorizationStatus
-        LocationRefreshPresenter.shared.startLocationRefreshGuide(countdownSeconds: 7, isDistant: false)
+        LocationRefreshPresenter.shared.startLocationRefreshGuide(
+            countdownSeconds: LongJumpPlanner.restoreCountdownSeconds,
+            isDistant: false
+        )
         LocationRefreshPresenter.shared.updateLocationRefresh(
             step: 1,
             headline: L10n.tr("pip.step1.headline"),
@@ -2648,7 +2652,10 @@ public final class RelocViewModel: ObservableObject {
         isRestoreRefreshGuideActive = true
         isRestoringRealLocation = true
         lastRestoreAuthStatus = coreLocation.authorizationStatus
-        LocationRefreshPresenter.shared.startLocationRefreshGuide(countdownSeconds: 7, isDistant: false)
+        LocationRefreshPresenter.shared.startLocationRefreshGuide(
+            countdownSeconds: LongJumpPlanner.restoreCountdownSeconds,
+            isDistant: false
+        )
         LocationRefreshPresenter.shared.updateLocationRefresh(
             step: 1,
             headline: L10n.tr("pip.step1.headline"),
@@ -2660,7 +2667,7 @@ public final class RelocViewModel: ObservableObject {
 
     private func startRestoreRefreshCountdown() {
         refreshCountdownTask?.cancel()
-        let countdownTotal = 7
+        let countdownTotal = LongJumpPlanner.restoreCountdownSeconds
         refreshCountdownTask = Task { @MainActor [weak self] in
             for remaining in stride(from: countdownTotal, through: 1, by: -1) {
                 guard !Task.isCancelled, let self, self.isRestoreRefreshGuideActive else { return }
@@ -3127,6 +3134,8 @@ public final class RelocViewModel: ObservableObject {
                 if isLocationRefreshGuideActive {
                     isLocationRefreshGuideActive = false
                     locationRefreshRetryCount = 0
+                    openLocationRefreshPassID = 0
+                    scoredLocationRefreshPassID = 0
                     postRefreshRecoveryTask?.cancel()
                     postRefreshRecoveryTask = nil
                     refreshCountdownTask?.cancel()
@@ -3225,6 +3234,9 @@ public final class RelocViewModel: ObservableObject {
         // Cancel background pulse/watchdog tasks immediately so they never stop CLLocationManager
         // and falsely trigger a 0xFFFC countdown before the user touches Location Services.
         cancelTriggerTasks()
+        locationRefreshRetryCount = 0
+        openLocationRefreshPassID = 0
+        scoredLocationRefreshPassID = 0
         let countdown = effectiveRefreshCountdownSeconds
         let distant = isDistantFromRealLocation || isInspectedLocationDistant
         // Acquire a temporary OS background task (~25–30s) paired with PiP to bridge the
@@ -3232,7 +3244,6 @@ public final class RelocViewModel: ObservableObject {
         keepAlive.beginTransientBackgroundBridge(reason: "Reloc.LocationRefresh")
         isLocationRefreshGuideActive = true
         locationRefreshSawDisabled = false
-        locationRefreshRetryCount = 0
         lastRestoreAuthStatus = coreLocation.authorizationStatus
         LocationRefreshPresenter.shared.startLocationRefreshGuide(countdownSeconds: countdown, isDistant: distant)
         session?.triggerFastBurst(seconds: max(60.0, Double(countdown) + 40.0))
@@ -3313,12 +3324,12 @@ public final class RelocViewModel: ObservableObject {
                 self.keepAlive.nudgeLocationSubscription()
             }
 
-            // 12.0s: if STILL unconfirmed (common on >100 km jumps or when Control Center Wi-Fi is still on),
-            // unlock immediate in-place retry with a deeper 25–30s countdown right inside Settings!
+            // 12.0s: still unconfirmed, so this pass did not take effect. The next countdown
+            // steps through 3, 6, 10, 15, then 18 seconds.
             try? await Task.sleep(nanoseconds: 5_000_000_000)
             guard !Task.isCancelled, self.snapshot.isRunning, self.isLocationRefreshGuideActive else { return }
             if self.isAccessoryLocationConfirmed { return }
-            self.locationRefreshRetryCount += 1
+            self.scoreUnsuccessfulLocationRefreshPass()
             self.locationRefreshSawDisabled = false
             self.needsLocationServiceRefresh = true
             let nextSecs = self.effectiveRefreshCountdownSeconds
@@ -3346,10 +3357,22 @@ public final class RelocViewModel: ObservableObject {
         }
     }
 
+    /// One countdown pass is scored once. The next auto duration then moves along
+    /// 3, 6, 10, 15, 18 and stays at 18. A confirmed lock resets the ladder.
+    private func scoreUnsuccessfulLocationRefreshPass() {
+        guard isLocationRefreshGuideActive, !isAccessoryLocationConfirmed else { return }
+        guard openLocationRefreshPassID > 0, scoredLocationRefreshPassID != openLocationRefreshPassID else { return }
+        scoredLocationRefreshPassID = openLocationRefreshPassID
+        locationRefreshRetryCount += 1
+    }
+
     private func startLocationRefreshCountdown() {
         refreshCountdownTask?.cancel()
         postRefreshRecoveryTask?.cancel()
         postRefreshRecoveryTask = nil
+        // Turning Location Services off again means the previous pass ended without a lock.
+        scoreUnsuccessfulLocationRefreshPass()
+        openLocationRefreshPassID += 1
         keepAlive.beginTransientBackgroundBridge(reason: "Reloc.LocationRefreshCountdown")
         let baseCountdown = effectiveRefreshCountdownSeconds
         let countdownTotal = max(3, min(30, baseCountdown))
@@ -3372,6 +3395,8 @@ public final class RelocViewModel: ObservableObject {
                 subtitle: L10n.tr("pip.step3.enable.subtitle"),
                 countdown: 0
             )
+            // The off-window ended and the fix has not taken effect. The next pass is longer.
+            self.scoreUnsuccessfulLocationRefreshPass()
         }
     }
 

@@ -557,7 +557,7 @@ struct MapPickerView: View {
             .shadow(color: .black.opacity(0.14), radius: 8, y: 3)
             .accessibilityLabel(L10n.tr("map.menu.source"))
 
-            MapHUDIconButton(systemName: viewModel.isFollowingRealLocation ? "location.fill" : "location") {
+            MapHUDIconButton(systemName: viewModel.isFollowingRealLocation ? "safari.fill" : "safari") {
                 pendingFlyToRealLocation = false
                 if viewModel.snapshot.isRunning {
                     if let real = viewModel.displayedUserMapCoordinate {

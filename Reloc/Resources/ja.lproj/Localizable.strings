@@ -45,7 +45,7 @@
 "settings.duration.seconds" = "%d秒";
 "settings.duration.hours" = "%d時間";
 "settings.gcj02" = "中国本土 GCJ-02 座標補正";
-"settings.micro_jitter" = "微小ゆらぎ（±0.6m GPSドリフト）";
+"settings.micro_jitter" = "微小ゆらぎ";
 "settings.dynamic_island.title" = "Dynamic Island 位置表示";
 "settings.dynamic_island.on_hint" = "バックグラウンド時にDynamic Island／ステータスバーへ表示";
 "settings.dynamic_island.off_ready" = "非表示（サイレントバックグラウンド位置情報で動作）";
@@ -243,9 +243,9 @@
 /* Backup & Migration (JSON) */
 "settings.section.backup" = "バックアップと移行";
 "settings.backup.footer" = "保存した場所を JSON で書き出して、機種変更や共有に使えます。読み込みは重複を除いて結合し、既存の場所は置き換えません。";
-"backup.action.export" = "場所を書き出す（JSON）";
-"backup.action.import" = "バックアップを読み込む（JSON）";
-"backup.action.import_any" = "バックアップを読み込む（JSON）";
+"backup.action.export" = "場所を書き出す";
+"backup.action.import" = "バックアップを読み込む";
+"backup.action.import_any" = "バックアップを読み込む";
 "backup.export.summary" = "場所 %d 件";
 "backup.import.subtitle" = "Reloc の JSON バックアップのみ";
 "backup.import.success" = "読み込み完了：場所を %d 件追加しました。";
@@ -402,7 +402,7 @@
 "map.distant.warning" = "現在地から %@（15 km 超）：長めのリフレッシュまたはプロキシルールを推奨";
 "map.distant.rules_button" = "対策ルール";
 "settings.refresh_countdown.title" = "PiP カウントダウン時間";
-"settings.refresh_countdown.auto" = "自動 (3s / 18s)";
+"settings.refresh_countdown.auto" = "自動";
 "settings.refresh_countdown.seconds" = "%d 秒";
 "route.action.reverse" = "ルートを反転";
 "settings.proxy_rules.title" = "遠距離戻し防止プロキシルール";

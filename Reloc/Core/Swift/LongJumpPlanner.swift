@@ -120,13 +120,19 @@ public enum LongJumpPlanner {
         return distanceFromRealMeters > screeningRadiusMeters
     }
 
-    /// First Location Services countdown. Near is 3s, then 6s if still unlocked.
-    /// Far stays at 18s, then the existing longer recovery.
+    /// Auto countdown ladder. A jump of 15 km or less starts at 3s. A farther jump starts at 6s.
+    /// Each pass that ends without the location change taking effect advances one step,
+    /// then stays at 18s.
+    public static let autoCountdownLadderSeconds: [Int] = [3, 6, 10, 15, 18]
+
+    /// Restore-to-real always counts down for this long. Completion is still a fresh real fix.
+    public static let restoreCountdownSeconds: Int = 3
+
     public static func locationServicesCountdownSeconds(isDistant: Bool, attempt: Int) -> Int {
-        if isDistant {
-            return attempt > 0 ? 25 : 18
-        }
-        return attempt > 0 ? 6 : 3
+        let ladder = autoCountdownLadderSeconds
+        let startIndex = isDistant ? 1 : 0
+        let index = min(ladder.count - 1, startIndex + max(0, attempt))
+        return ladder[index]
     }
 
     /// An in-app pin update past 15 km from the real position uses the same refresh,

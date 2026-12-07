@@ -45,7 +45,7 @@
 "settings.duration.seconds" = "%d 秒";
 "settings.duration.hours" = "%d 小時";
 "settings.gcj02" = "中國大陸地圖 GCJ-02 糾偏";
-"settings.micro_jitter" = "自然微漂移（±0.6m GPS 抖動）";
+"settings.micro_jitter" = "自然微漂移";
 "settings.dynamic_island.title" = "動態島背景提示";
 "settings.dynamic_island.on_hint" = "背景執行時在動態島 / 狀態列顯示藍色定位提示";
 "settings.dynamic_island.off_ready" = "已隱藏動態島提示（靜默背景定位執行中）";
@@ -243,9 +243,9 @@
 /* 資料備份與遷移 (JSON) */
 "settings.section.backup" = "資料備份與遷移";
 "settings.backup.footer" = "可將收藏地點匯出為 JSON 備份，方便換機、備份或分享。匯入時自動去重合併，不會覆蓋現有收藏。";
-"backup.action.export" = "匯出收藏（JSON 備份）";
-"backup.action.import" = "匯入備份（JSON）";
-"backup.action.import_any" = "匯入備份（JSON）";
+"backup.action.export" = "匯出收藏";
+"backup.action.import" = "匯入備份";
+"backup.action.import_any" = "匯入備份";
 "backup.export.summary" = "%d 個收藏";
 "backup.import.subtitle" = "僅支援 Reloc JSON 收藏備份";
 "backup.import.success" = "匯入完成：新增 %d 個收藏地點。";
@@ -402,7 +402,7 @@
 "map.distant.warning" = "距目前真實位置 %@（>15 km），建議使用較長倒數時間或防回彈規則";
 "map.distant.rules_button" = "防回彈規則";
 "settings.refresh_countdown.title" = "重新整理浮窗倒數";
-"settings.refresh_countdown.auto" = "自動 (3s / 18s)";
+"settings.refresh_countdown.auto" = "自動";
 "settings.refresh_countdown.seconds" = "%d 秒";
 "route.action.reverse" = "反轉路線";
 "settings.proxy_rules.title" = "遠距離防回彈代理規則";
@@ -472,7 +472,7 @@
 "mfi.unusable.body" = "已儲存的憑據無法使用。請重新匯入憑證和私鑰，或移除它們以改用附帶憑據。";
 "mfi.action.certificate" = "選擇憑證";
 "mfi.action.key" = "選擇私鑰";
-"mfi.action.remove" = "移除已匯入的憑據";
+"mfi.action.remove" = "移除認證憑據";
 "mfi.action.clear_pending" = "清除已選檔案";
 "mfi.pending.certificate" = "已選擇憑證。請再選擇與之相符的私鑰。";
 "mfi.pending.key" = "已選擇私鑰。請再選擇與之相符的憑證。";
