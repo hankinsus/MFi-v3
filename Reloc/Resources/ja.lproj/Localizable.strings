@@ -515,7 +515,7 @@
 
 /* Added settings, map link, and starter cities */
 "settings.wifi_mode" = "Wi-Fi モード";
-"settings.wifi_mode.footer" = "オン: 15 km を超えると機内モードをオンにしてから位置情報サービスを開きます。オフ: 超距でも機内モードは使わず、基地局通信を維持します。";
+"settings.wifi_mode.footer" = "自動: Wi-Fi に接続中で 15 km を超えるときだけ機内モードをオンにしてから位置情報サービスを開きます。Wi-Fi 未接続なら機内モードは使いません。オン／オフで固定できます。";
 "settings.diagnostics_tab" = "プロトコルログを記録";
 "map.locate.virtual" = "仮想位置へ移動";
 "map.locate.real" = "実際の GPS 位置へ移動";
@@ -553,3 +553,9 @@
 "settings.shortcuts.add_airplane_location" = "「飞行定位服务」ショートカットを追加";
 
 "settings.shortcuts.add_airplane_location.subtitle" = "名前は「飞行定位服务」のままにしてください。15 km を超えると、機内モードをオンにしてから位置情報サービスを開きます。";
+
+"settings.wifi_mode.auto" = "自動";
+
+"settings.wifi_mode.on" = "オン";
+
+"settings.wifi_mode.off" = "オフ";

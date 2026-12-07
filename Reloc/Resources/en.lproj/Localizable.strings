@@ -515,7 +515,7 @@
 
 /* Added settings, map link, and starter cities */
 "settings.wifi_mode" = "Wi-Fi Mode";
-"settings.wifi_mode.footer" = "On: targets beyond 15 km turn Airplane Mode on, then open Location Services. Off: never turn Airplane Mode on, so cellular can stay up.";
+"settings.wifi_mode.footer" = "Auto: if this phone is on a Wi-Fi network and the target is beyond 15 km, Airplane Mode turns on, then Location Services opens. No Wi-Fi connection skips Airplane Mode. On or Off overrides that.";
 "settings.diagnostics_tab" = "Record protocol logs";
 "map.locate.virtual" = "Show the active virtual pin";
 "map.locate.real" = "Show your real GPS position";
@@ -553,3 +553,9 @@
 "settings.shortcuts.add_airplane_location" = "Add the “飞行定位服务” Shortcut";
 
 "settings.shortcuts.add_airplane_location.subtitle" = "The name must stay 飞行定位服务. Targets beyond 15 km run it: Airplane Mode on, then Location Services.";
+
+"settings.wifi_mode.auto" = "Auto";
+
+"settings.wifi_mode.on" = "On";
+
+"settings.wifi_mode.off" = "Off";

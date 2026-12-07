@@ -53,8 +53,8 @@ public final class RelocViewModel: ObservableObject {
             keepAlive.setBackgroundIndicatorEnabled(backgroundLocationIndicatorEnabled)
         }
     }
-    @Published public var wifiModeEnabled: Bool {
-        didSet { store.wifiModeEnabled = wifiModeEnabled }
+    @Published public var wifiModeSetting: WifiModeSetting {
+        didSet { store.wifiModeSetting = wifiModeSetting }
     }
     @Published public var showDiagnosticsTab: Bool {
         didSet {
@@ -433,7 +433,7 @@ public final class RelocViewModel: ObservableObject {
         self.gcj02CorrectionEnabled = store.gcj02CorrectionEnabled
         self.microJitterEnabled = store.microJitterEnabled
         self.backgroundLocationIndicatorEnabled = store.backgroundLocationIndicatorEnabled
-        self.wifiModeEnabled = store.wifiModeEnabled
+        self.wifiModeSetting = store.wifiModeSetting
         self.showDiagnosticsTab = store.showDiagnosticsTab
         self.appearanceMode = store.appearanceMode
         self.appLanguage = store.appLanguage
@@ -3486,11 +3486,19 @@ public final class RelocViewModel: ObservableObject {
     private var pendingLocationShortcut: LocationShortcutKind = .services
 
     private var currentLocationShortcut: LocationShortcutKind {
-        guard wifiModeEnabled else { return .services }
         guard let meters = distanceFromRealLocationMeters, meters.isFinite, meters > 15_000 else {
             return .services
         }
-        return .airplane
+        switch wifiModeSetting {
+        case .off:
+            return .services
+        case .on:
+            return .airplane
+        case .auto:
+            // Associated with a Wi-Fi network right now, not merely the radio being on.
+            let onWifi = networkPathMonitor.currentPath.usesInterfaceType(.wifi)
+            return onWifi ? .airplane : .services
+        }
     }
 
     /// Ask Shortcuts to run 「定位服务」 immediately. Reloc must leave the foreground.

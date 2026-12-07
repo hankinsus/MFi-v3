@@ -55,7 +55,11 @@ struct ConfigurationView: View {
                         }
                     }
 
-                    Toggle(isOn: $viewModel.wifiModeEnabled) {
+                    Picker(selection: $viewModel.wifiModeSetting) {
+                        ForEach(WifiModeSetting.allCases) { mode in
+                            Text(mode.title).tag(mode)
+                        }
+                    } label: {
                         Label {
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(L10n.tr("settings.wifi_mode"))

@@ -515,7 +515,7 @@
 
 /* Added settings, map link, and starter cities */
 "settings.wifi_mode" = "وضع Wi-Fi";
-"settings.wifi_mode.footer" = "عند التشغيل: الأهداف الأبعد من 15 كم تُفعّل نمط الطيران ثم تفتح خدمات الموقع. عند الإيقاف: لا يُفعَّل نمط الطيران حتى للمسافات البعيدة، ليبقى الاتصال الخلوي.";
+"settings.wifi_mode.footer" = "تلقائي: إذا كان الهاتف متصلاً بشبكة Wi-Fi والهدف أبعد من 15 كم، يُفعَّل نمط الطيران ثم تُفتح خدمات الموقع. بدون اتصال Wi-Fi لا يُفعَّل نمط الطيران. التشغيل أو الإيقاف يفرض الاختيار.";
 "settings.diagnostics_tab" = "تسجيل سجل البروتوكول";
 "map.locate.virtual" = "الانتقال إلى الموقع الافتراضي";
 "map.locate.real" = "الانتقال إلى موقع GPS الحقيقي";
@@ -553,3 +553,9 @@
 "settings.shortcuts.add_airplane_location" = "إضافة اختصار «飞行定位服务»";
 
 "settings.shortcuts.add_airplane_location.subtitle" = "يجب أن يبقى الاسم 飞行定位服务. الأهداف الأبعد من 15 كم تشغّله: نمط الطيران ثم خدمات الموقع.";
+
+"settings.wifi_mode.auto" = "تلقائي";
+
+"settings.wifi_mode.on" = "تشغيل";
+
+"settings.wifi_mode.off" = "إيقاف";

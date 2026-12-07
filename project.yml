@@ -42,7 +42,7 @@ targets:
       properties:
         CFBundleDisplayName: Reloc
         CFBundleShortVersionString: "1.0.7"
-        CFBundleVersion: "19"
+        CFBundleVersion: "20"
         LSRequiresIPhoneOS: true
         LSSupportsOpeningDocumentsInPlace: false
         UIFileSharingEnabled: false

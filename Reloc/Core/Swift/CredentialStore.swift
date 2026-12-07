@@ -73,6 +73,22 @@ public enum MapDisplayStyle: String, CaseIterable, Codable, Identifiable, Sendab
     }
 }
 
+public enum WifiModeSetting: Int, CaseIterable, Codable, Identifiable, Sendable {
+    case auto = 0
+    case on = 1
+    case off = 2
+
+    public var id: Int { rawValue }
+
+    public var title: String {
+        switch self {
+        case .auto: return L10n.tr("settings.wifi_mode.auto")
+        case .on: return L10n.tr("settings.wifi_mode.on")
+        case .off: return L10n.tr("settings.wifi_mode.off")
+        }
+    }
+}
+
 public enum RefreshCountdownPreset: Int, CaseIterable, Codable, Identifiable, Sendable {
     case auto = 0
     case sec7 = 7
@@ -297,7 +313,7 @@ public final class CredentialStore {
         static let microJitter = "reloc.microJitter"
         static let backgroundLocationIndicator = "reloc.backgroundLocationIndicator"
         static let showDiagnosticsTab = "reloc.showDiagnosticsTab"
-        static let wifiMode = "reloc.wifiMode"
+        static let wifiModeSetting = "reloc.wifiModeSetting"
         static let appearance = "reloc.appearance"
         static let language = L10n.languageDefaultsKey
         static let mapStyle = "reloc.mapStyle"
@@ -362,13 +378,13 @@ public final class CredentialStore {
         set { defaults.set(newValue, forKey: Keys.showDiagnosticsTab) }
     }
 
-    /// ON: targets beyond 15 km run the airplane Shortcut. OFF: always use Location Services only.
-    public var wifiModeEnabled: Bool {
+    /// New key so the old on/off bool does not trap anyone away from 自动.
+    public var wifiModeSetting: WifiModeSetting {
         get {
-            if defaults.object(forKey: Keys.wifiMode) == nil { return true }
-            return defaults.bool(forKey: Keys.wifiMode)
+            guard defaults.object(forKey: Keys.wifiModeSetting) != nil else { return .auto }
+            return WifiModeSetting(rawValue: defaults.integer(forKey: Keys.wifiModeSetting)) ?? .auto
         }
-        set { defaults.set(newValue, forKey: Keys.wifiMode) }
+        set { defaults.set(newValue.rawValue, forKey: Keys.wifiModeSetting) }
     }
 
     public var backgroundLocationIndicatorEnabled: Bool {

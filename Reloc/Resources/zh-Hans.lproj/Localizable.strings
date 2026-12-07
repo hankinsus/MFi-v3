@@ -515,7 +515,7 @@
 
 /* Added settings, map link, and starter cities */
 "settings.wifi_mode" = "Wi-Fi 模式";
-"settings.wifi_mode.footer" = "开启后，超过 15 公里会先打开飞行模式再进入定位服务；关闭后即使超距也不开飞行模式，适合走基站时保持网络。";
+"settings.wifi_mode.footer" = "自动时，已连上 Wi-Fi 且超过 15 公里会先打开飞行模式再进入定位服务；没连 Wi-Fi 则不开飞行模式。开或关可手动强制。";
 "settings.diagnostics_tab" = "记录协议日志";
 "map.locate.virtual" = "飞到当前虚拟定位";
 "map.locate.real" = "飞到本机真实 GPS";
@@ -553,3 +553,9 @@
 "settings.shortcuts.add_airplane_location" = "添加「飞行定位服务」快捷指令";
 
 "settings.shortcuts.add_airplane_location.subtitle" = "名称必须是「飞行定位服务」。超过 15 公里时会运行它：先打开飞行模式，再打开定位服务。";
+
+"settings.wifi_mode.auto" = "自动";
+
+"settings.wifi_mode.on" = "开";
+
+"settings.wifi_mode.off" = "关";
