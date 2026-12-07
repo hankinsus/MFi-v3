@@ -213,76 +213,127 @@ struct ProtocolLogsView: View {
     }
 
     private var telemetryDashboard: some View {
-        Button {
+        let locating = viewModel.snapshot.isRunning
+        let sample = displayedTelemetrySample(locating: locating)
+        return Button {
+            guard !monitor.isReadingOnce else { return }
             RelocTheme.hapticLight()
             monitor.readOnce()
         } label: {
             VStack(alignment: .leading, spacing: 10) {
                 HStack(spacing: 8) {
-                    SettingsIconBadge(systemName: "location.fill", color: RelocTheme.accent)
+                    SettingsIconBadge(
+                        systemName: locating ? "location.fill" : "location.circle.fill",
+                        color: RelocTheme.accent
+                    )
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(L10n.tr("logs.telemetry.title"))
+                        Text(locating ? L10n.tr("logs.telemetry.locate_title") : L10n.tr("map.status.real"))
                             .font(.subheadline.weight(.semibold))
-                            .foregroundStyle(.primary)
-                        if monitor.isReadingOnce {
+                            .foregroundStyle(Color.primary)
+                        if let sample {
+                            Text(telemetryStatusLine(sample))
+                                .font(.caption.weight(.semibold))
+                                .foregroundStyle(Color.primary)
+                                .lineLimit(2)
+                            Text(Self.timeFormatter.string(from: sample.timestamp))
+                                .font(.caption2.monospacedDigit())
+                                .foregroundStyle(Color.secondary)
+                        } else if monitor.isReadingOnce {
                             Text(L10n.tr("logs.telemetry.reading"))
                                 .font(.caption.weight(.semibold))
-                                .foregroundStyle(.secondary)
-                        } else if let t = monitor.latest {
-                            Text(telemetryStatusLine(t))
-                                .font(.caption.weight(.semibold))
-                                .foregroundStyle(.primary)
-                                .lineLimit(2)
-                            Text(Self.timeFormatter.string(from: t.timestamp))
-                                .font(.caption2.monospacedDigit())
-                                .foregroundStyle(.tertiary)
+                                .foregroundStyle(Color.primary)
                         }
                     }
                     Spacer()
-                    Image(systemName: "arrow.clockwise")
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(.tertiary)
-                        .frame(width: 28, height: 28)
-                        .opacity(monitor.isReadingOnce ? 0.35 : 1)
+                    if monitor.isReadingOnce {
+                        ProgressView()
+                            .controlSize(.small)
+                    } else {
+                        Image(systemName: "arrow.clockwise")
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(RelocTheme.accent)
+                            .frame(width: 28, height: 28)
+                    }
                 }
 
-                if let t = monitor.latest {
+                if let sample {
                     HStack(spacing: 8) {
-                        telemetryMetric(label: L10n.tr("logs.telemetry.coords"), value: String(format: "%.5f, %.5f", t.latitude, t.longitude))
-                        telemetryMetric(label: L10n.tr("logs.telemetry.acc_alt"), value: String(format: "±%.1fm · %.0fm", t.horizontalAccuracy, t.altitude))
+                        telemetryMetric(
+                            label: L10n.tr("logs.telemetry.coords"),
+                            value: String(format: "%.5f, %.5f", sample.latitude, sample.longitude)
+                        )
+                        telemetryMetric(
+                            label: L10n.tr("logs.telemetry.acc_alt"),
+                            value: sample.horizontalAccuracy >= 0
+                                ? String(format: "±%.1fm · %.0fm", sample.horizontalAccuracy, sample.altitude)
+                                : String(format: "— · %.0fm", sample.altitude)
+                        )
                     }
 
                     HStack(spacing: 8) {
                         flagBadge(
                             title: L10n.tr("logs.telemetry.simulated"),
                             key: "isSimulatedBySoftware",
-                            value: t.isSimulatedBySoftware,
+                            value: sample.isSimulatedBySoftware,
                             goodWhen: false
                         )
                         flagBadge(
                             title: L10n.tr("logs.telemetry.accessory"),
                             key: "isProducedByAccessory",
-                            value: t.isProducedByAccessory,
+                            value: sample.isProducedByAccessory,
                             goodWhen: true
                         )
                     }
                 } else if !monitor.isReadingOnce {
                     Text(L10n.tr("logs.telemetry.empty"))
                         .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Color.primary)
                 }
             }
             .padding(14)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+            .background(Color(uiColor: .systemBackground), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
             .overlay(
                 RoundedRectangle(cornerRadius: 18, style: .continuous)
-                    .strokeBorder(Color.primary.opacity(0.06), lineWidth: 0.8)
+                    .strokeBorder(Color.primary.opacity(0.08), lineWidth: 0.8)
             )
         }
         .buttonStyle(.plain)
-        .disabled(monitor.isReadingOnce)
         .accessibilityLabel(L10n.tr("logs.telemetry.refresh"))
+    }
+
+    /// While a locate is running, show that target. Otherwise show the real fix.
+    private func displayedTelemetrySample(locating: Bool) -> LiveLocationTelemetry? {
+        if locating {
+            let live = viewModel.currentLiveCoordinateSummary
+            let flags = monitor.latest
+            return LiveLocationTelemetry(
+                latitude: live.latitude,
+                longitude: live.longitude,
+                altitude: live.altitude,
+                horizontalAccuracy: flags?.horizontalAccuracy ?? -1,
+                verticalAccuracy: flags?.verticalAccuracy ?? -1,
+                speed: flags?.speed ?? -1,
+                isSimulatedBySoftware: flags?.isSimulatedBySoftware,
+                isProducedByAccessory: flags?.isProducedByAccessory,
+                timestamp: flags?.timestamp ?? Date()
+            )
+        }
+        if let latest = monitor.latest, latest.isProducedByAccessory != true {
+            return latest
+        }
+        guard let real = viewModel.realStatusFix else { return monitor.latest }
+        return LiveLocationTelemetry(
+            latitude: real.latitude,
+            longitude: real.longitude,
+            altitude: real.altitude,
+            horizontalAccuracy: monitor.latest?.horizontalAccuracy ?? -1,
+            verticalAccuracy: monitor.latest?.verticalAccuracy ?? -1,
+            speed: monitor.latest?.speed ?? -1,
+            isSimulatedBySoftware: monitor.latest?.isSimulatedBySoftware,
+            isProducedByAccessory: false,
+            timestamp: monitor.latest?.timestamp ?? Date()
+        )
     }
 
     private func telemetryStatusLine(_ sample: LiveLocationTelemetry) -> String {

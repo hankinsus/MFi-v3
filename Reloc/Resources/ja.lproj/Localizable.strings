@@ -287,6 +287,7 @@
 "logs.empty.subtitle" = "位置情報セッションを開始すると、iAP2ハンドシェイクとNMEAストリームをリアルタイムで確認できます。";
 "logs.search.prompt" = "イベントを検索（例：FFFA / acknowledged）";
 "logs.telemetry.title" = "直前の位置情報";
+"logs.telemetry.locate_title" = "定位情報";
 "logs.telemetry.monitoring" = "この1回のシステム報告を読み取り中";
 "logs.telemetry.idle" = "1回だけ読み取ります。位置情報の更新は続けません。";
 "logs.telemetry.start" = "1回読み取る";

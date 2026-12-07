@@ -287,6 +287,7 @@
 "logs.empty.subtitle" = "Start a location session to inspect live iAP2 handshakes and NMEA streams.";
 "logs.search.prompt" = "Filter events (e.g. FFFA / acknowledged)";
 "logs.telemetry.title" = "Last location report";
+"logs.telemetry.locate_title" = "Locate Info";
 "logs.telemetry.monitoring" = "Reading this one system report";
 "logs.telemetry.idle" = "Tap once. This does not keep a location subscription running.";
 "logs.telemetry.start" = "Read once";

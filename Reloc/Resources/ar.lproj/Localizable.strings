@@ -287,6 +287,7 @@
 "logs.empty.subtitle" = "ابدأ جلسة موقع لفحص مصافحات iAP2 المباشرة وتدفقات NMEA.";
 "logs.search.prompt" = "تصفية الأحداث (مثل FFFA / acknowledged)";
 "logs.telemetry.title" = "آخر تقرير موقع";
+"logs.telemetry.locate_title" = "معلومات الموقع";
 "logs.telemetry.monitoring" = "جارٍ قراءة هذا التقرير مرة واحدة";
 "logs.telemetry.idle" = "اضغط مرة واحدة. لا تبقى قراءة الموقع مستمرة.";
 "logs.telemetry.start" = "قراءة مرة واحدة";

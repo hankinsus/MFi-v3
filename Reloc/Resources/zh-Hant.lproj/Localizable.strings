@@ -287,6 +287,7 @@
 "logs.empty.subtitle" = "開始定位後，這裡會即時顯示連線交握與 NMEA 資料流。";
 "logs.search.prompt" = "篩選事件（如 FFFA / acknowledged）";
 "logs.telemetry.title" = "最近一次定位";
+"logs.telemetry.locate_title" = "定位資訊";
 "logs.telemetry.monitoring" = "正在讀取這一次系統回報";
 "logs.telemetry.idle" = "點一下讀取一次，不會持續打開定位";
 "logs.telemetry.start" = "讀取一次";
