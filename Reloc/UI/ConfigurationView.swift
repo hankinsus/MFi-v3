@@ -200,6 +200,29 @@ struct ConfigurationView: View {
 
                     Button {
                         RelocTheme.hapticLight()
+                        viewModel.openAirplaneLocationShortcutInstaller()
+                    } label: {
+                        HStack {
+                            Label {
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(L10n.tr("settings.shortcuts.add_airplane_location"))
+                                        .foregroundStyle(.primary)
+                                    Text(L10n.tr("settings.shortcuts.add_airplane_location.subtitle"))
+                                        .font(.caption)
+                                        .foregroundStyle(.secondary)
+                                }
+                            } icon: {
+                                SettingsIconBadge(systemName: "airplane", color: RelocTheme.amber)
+                            }
+                            Spacer()
+                            Image(systemName: "arrow.up.forward")
+                                .font(.caption.weight(.semibold))
+                                .foregroundStyle(.tertiary)
+                        }
+                    }
+
+                    Button {
+                        RelocTheme.hapticLight()
                         viewModel.openLocationServicesShortcutInstaller()
                     } label: {
                         HStack {

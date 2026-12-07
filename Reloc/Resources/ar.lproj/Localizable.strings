@@ -307,7 +307,7 @@
 "pip.step1.headline" = "① أوقف خدمات الموقع";
 "pip.step1.subtitle" = "يبدأ العد التنازلي لـ 7 ثوانٍ تلقائيًا عند الإيقاف";
 "pip.step1.subtitle_seconds" = "يبدأ العد التنازلي لـ %d ثانية تلقائيًا عند الإيقاف";
-"pip.step1.distant_subtitle_seconds" = "لا يستطيع التطبيق تشغيل نمط الطيران أو Shadowrocket. شغّلهما بنفسك ثم أوقف خدمات الموقع ليبدأ عد %d ث.";
+"pip.step1.distant_subtitle_seconds" = "سيُفعَّل نمط الطيران ثم تُفتح خدمات الموقع. أوقف خدمات الموقع ليبدأ العد لمدة %d ثانية.";
 "pip.step1.restore.subtitle" = "يمسح ذاكرة الإكسسوار المؤقتة؛ يبدأ العد التنازلي لـ 7 ثوانٍ تلقائيًا";
 "pip.step2.headline" = "② جارٍ مسح ذاكرة الموقع المؤقتة للنظام";
 "pip.step2.restore.headline" = "② جارٍ مسح ذاكرة الإكسسوار المؤقتة";
@@ -544,3 +544,9 @@
 "logs.telemetry.refresh" = "قراءة مرة أخرى";
 
 "pip.step1.returned" = "خدمات الموقع مفتوحة. أوقف المفتاح العلوي ليبدأ العد التنازلي.";
+
+"logs.telemetry.status_line" = "مصدر خارجي %@ · محاكاة برمجية %@";
+
+"settings.shortcuts.add_airplane_location" = "إضافة اختصار «飞行定位服务»";
+
+"settings.shortcuts.add_airplane_location.subtitle" = "يجب أن يبقى الاسم 飞行定位服务. الأهداف الأبعد من 15 كم تشغّله: نمط الطيران ثم خدمات الموقع.";

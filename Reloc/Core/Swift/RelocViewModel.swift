@@ -3402,8 +3402,8 @@ public final class RelocViewModel: ObservableObject {
     }
 
     private func beginLocationServicesShortcut(armOverlay: Bool) {
-        // The Shortcut named 定位服务 opens Location Services. App-Prefs: and the
-        // app's own settings URL are not used.
+        // App-Prefs: and the app's own settings URL are not used.
+        pendingLocationShortcut = currentLocationShortcut
         settingsJumpToken += 1
         let token = settingsJumpToken
         locationServicesJumpNeedsManual = false
@@ -3429,19 +3429,47 @@ public final class RelocViewModel: ObservableObject {
         }
     }
 
-    /// The user's Shortcut is named exactly 「定位服务」 and opens `prefs:root=Privacy&path=LOCATION`.
-    private static let locationServicesShortcutName = "定位服务"
-    private static let locationServicesShortcutInstallURL = URL(string: "https://www.icloud.com/shortcuts/3070484432f9400aaea9c8916dd09f73")!
+    /// Near targets, and any jump before a real fix is known, use 「定位服务」.
+    /// Targets more than 15 km away use 「飞行定位服务」, which turns Airplane Mode on
+    /// and then opens Location Services. Reloc does not toggle those itself.
+    private enum LocationShortcutKind {
+        case services
+        case airplane
 
-    private static var locationServicesShortcutRunURL: URL? {
-        var components = URLComponents(string: "shortcuts://run-shortcut")
-        components?.queryItems = [URLQueryItem(name: "name", value: locationServicesShortcutName)]
-        return components?.url
+        var name: String {
+            switch self {
+            case .services: return "定位服务"
+            case .airplane: return "飞行定位服务"
+            }
+        }
+
+        var installURL: URL {
+            switch self {
+            case .services:
+                return URL(string: "https://www.icloud.com/shortcuts/3070484432f9400aaea9c8916dd09f73")!
+            case .airplane:
+                return URL(string: "https://www.icloud.com/shortcuts/393517f8cb044875bb6c5e1c4318802f")!
+            }
+        }
+
+        var runURL: URL? {
+            var components = URLComponents(string: "shortcuts://run-shortcut")
+            components?.queryItems = [URLQueryItem(name: "name", value: name)]
+            return components?.url
+        }
     }
 
     private var awaitingShortcutInstallReturn = false
     private var didLeaveForLocationServicesPage = false
     private var shortcutJumpWantsOverlay = false
+    private var pendingLocationShortcut: LocationShortcutKind = .services
+
+    private var currentLocationShortcut: LocationShortcutKind {
+        guard let meters = distanceFromRealLocationMeters, meters.isFinite, meters > 15_000 else {
+            return .services
+        }
+        return .airplane
+    }
 
     /// Ask Shortcuts to run 「定位服务」 immediately. Reloc must leave the foreground.
     /// If it stays active, the Shortcut is not installed yet.
@@ -3449,7 +3477,7 @@ public final class RelocViewModel: ObservableObject {
     private func attemptLocationServicesShortcut(token: Int, allowInstallFallback: Bool, armOverlay: Bool) {
         guard token == settingsJumpToken else { return }
         shortcutJumpWantsOverlay = armOverlay
-        guard let url = Self.locationServicesShortcutRunURL else {
+        guard let url = pendingLocationShortcut.runURL else {
             if allowInstallFallback {
                 presentLocationServicesShortcutInstaller(token: token)
             } else {
@@ -3525,7 +3553,7 @@ public final class RelocViewModel: ObservableObject {
                 subtitle: manual
             )
         }
-        UIApplication.shared.open(Self.locationServicesShortcutInstallURL, options: [:]) { [weak self] _ in
+        UIApplication.shared.open(pendingLocationShortcut.installURL, options: [:]) { [weak self] _ in
             Task { @MainActor in
                 try? await Task.sleep(nanoseconds: 900_000_000)
                 guard let self, token == self.settingsJumpToken else { return }
@@ -3536,7 +3564,11 @@ public final class RelocViewModel: ObservableObject {
     }
 
     public func openLocationServicesShortcutInstaller() {
-        UIApplication.shared.open(Self.locationServicesShortcutInstallURL, options: [:], completionHandler: nil)
+        UIApplication.shared.open(LocationShortcutKind.services.installURL, options: [:], completionHandler: nil)
+    }
+
+    public func openAirplaneLocationShortcutInstaller() {
+        UIApplication.shared.open(LocationShortcutKind.airplane.installURL, options: [:], completionHandler: nil)
     }
 
     private func markLocationServicesJumpFailed() {

@@ -307,7 +307,7 @@
 "pip.step1.headline" = "① 位置情報サービスをオフ";
 "pip.step1.subtitle" = "オフにすると7秒カウントダウンが自動開始します";
 "pip.step1.subtitle_seconds" = "オフにすると %d 秒カウントダウンが自動開始します";
-"pip.step1.distant_subtitle_seconds" = "機内モードとShadowrocketはアプリからオンにできません。自分でオンにし、位置情報をオフにすると %d 秒カウントが始まります。";
+"pip.step1.distant_subtitle_seconds" = "機内モードをオンにしてから位置情報サービスを開きます。位置情報サービスをオフにすると %d 秒のカウントが始まります。";
 "pip.step1.restore.subtitle" = "アクセサリキャッシュを消去し、7秒カウントが自動開始します";
 "pip.step2.headline" = "② 位置情報キャッシュを消去中";
 "pip.step2.restore.headline" = "② アクセサリキャッシュを消去中";
@@ -544,3 +544,9 @@
 "logs.telemetry.refresh" = "もう一度読み取る";
 
 "pip.step1.returned" = "位置情報サービスを開きました。上のスイッチをオフにするとカウントが始まります。";
+
+"logs.telemetry.status_line" = "外部ソース %@ · ソフトウェア模擬 %@";
+
+"settings.shortcuts.add_airplane_location" = "「飞行定位服务」ショートカットを追加";
+
+"settings.shortcuts.add_airplane_location.subtitle" = "名前は「飞行定位服务」のままにしてください。15 km を超えると、機内モードをオンにしてから位置情報サービスを開きます。";

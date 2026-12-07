@@ -220,18 +220,22 @@ struct ProtocolLogsView: View {
             VStack(alignment: .leading, spacing: 10) {
                 HStack(spacing: 8) {
                     SettingsIconBadge(systemName: "location.fill", color: RelocTheme.accent)
-                    VStack(alignment: .leading, spacing: 1) {
+                    VStack(alignment: .leading, spacing: 2) {
                         Text(L10n.tr("logs.telemetry.title"))
                             .font(.subheadline.weight(.semibold))
                             .foregroundStyle(.primary)
                         if monitor.isReadingOnce {
                             Text(L10n.tr("logs.telemetry.reading"))
-                                .font(.caption2)
+                                .font(.caption.weight(.semibold))
                                 .foregroundStyle(.secondary)
                         } else if let t = monitor.latest {
+                            Text(telemetryStatusLine(t))
+                                .font(.caption.weight(.semibold))
+                                .foregroundStyle(.primary)
+                                .lineLimit(2)
                             Text(Self.timeFormatter.string(from: t.timestamp))
                                 .font(.caption2.monospacedDigit())
-                                .foregroundStyle(.secondary)
+                                .foregroundStyle(.tertiary)
                         }
                     }
                     Spacer()
@@ -279,6 +283,17 @@ struct ProtocolLogsView: View {
         .buttonStyle(.plain)
         .disabled(monitor.isReadingOnce)
         .accessibilityLabel(L10n.tr("logs.telemetry.refresh"))
+    }
+
+    private func telemetryStatusLine(_ sample: LiveLocationTelemetry) -> String {
+        func flag(_ value: Bool?) -> String {
+            value.map { $0 ? "true" : "false" } ?? "nil"
+        }
+        return L10n.format(
+            "logs.telemetry.status_line",
+            flag(sample.isProducedByAccessory),
+            flag(sample.isSimulatedBySoftware)
+        )
     }
 
     private func telemetryMetric(label: String, value: String) -> some View {

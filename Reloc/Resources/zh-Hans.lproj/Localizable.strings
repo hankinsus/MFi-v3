@@ -307,7 +307,7 @@
 "pip.step1.headline" = "① 关闭系统「定位服务」";
 "pip.step1.subtitle" = "关闭后将自动开始 7 秒倒计时，无需手动计时";
 "pip.step1.subtitle_seconds" = "关闭后将自动开始 %d 秒倒计时，无需手动计时";
-"pip.step1.distant_subtitle_seconds" = "无法代开飞行模式或小火箭，请先自行打开。再关闭定位服务，关闭后自动倒数 %d 秒。";
+"pip.step1.distant_subtitle_seconds" = "将先打开飞行模式，再进入定位服务。请关闭定位服务，关闭后自动倒数 %d 秒。";
 "pip.step1.restore.subtitle" = "清空外设残留缓存，关闭后自动开始 7 秒倒计时";
 "pip.step2.headline" = "② 正在清空系统定位缓存";
 "pip.step2.restore.headline" = "② 正在清空外设残留缓存";
@@ -544,3 +544,9 @@
 "logs.telemetry.refresh" = "再读取一次";
 
 "pip.step1.returned" = "已进入定位服务。请关闭顶部开关，倒计时会自动开始。";
+
+"logs.telemetry.status_line" = "外设来源 %@ · 软件模拟 %@";
+
+"settings.shortcuts.add_airplane_location" = "添加「飞行定位服务」快捷指令";
+
+"settings.shortcuts.add_airplane_location.subtitle" = "名称必须是「飞行定位服务」。超过 15 公里时会运行它：先打开飞行模式，再打开定位服务。";

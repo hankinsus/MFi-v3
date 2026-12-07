@@ -114,6 +114,11 @@ final class LocationRefreshPresenter: NSObject, ObservableObject {
     func armSystemOverlay() {
         guard wantsAutoStart, outcome == .inProgress else { return }
         guard ensureControllerAttached() else { return }
+        if let hostView, let window = hostView.window ?? Self.activeKeyWindow() {
+            placeGuide(hostView, in: window)
+            guideWasPositioned = true
+            positionCloseButton()
+        }
         configureAudioSession()
         enqueueCurrentFrame()
         promoteInlineGuideToPictureInPicture()
@@ -310,7 +315,7 @@ final class LocationRefreshPresenter: NSObject, ObservableObject {
         let height: CGFloat = width * 9 / 16
         let bottomLimit = window.bounds.height - (96 + window.safeAreaInsets.bottom) - height
         view.frame = CGRect(
-            x: window.bounds.width - width - 12,
+            x: (window.bounds.width - width) / 2,
             y: bottomLimit,
             width: width,
             height: height

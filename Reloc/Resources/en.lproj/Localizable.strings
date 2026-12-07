@@ -307,7 +307,7 @@
 "pip.step1.headline" = "① Turn OFF Location Services";
 "pip.step1.subtitle" = "A 7-second countdown starts automatically once off";
 "pip.step1.subtitle_seconds" = "A %ds countdown starts automatically once turned off";
-"pip.step1.distant_subtitle_seconds" = "Reloc cannot turn on Airplane Mode or Shadowrocket. Turn both on, then turn Location Services off. %ds countdown starts.";
+"pip.step1.distant_subtitle_seconds" = "Airplane Mode will be turned on, then Location Services opens. Turn Location Services off; the %d second countdown starts after that.";
 "pip.step1.restore.subtitle" = "Clears accessory cache; 7s countdown starts automatically";
 "pip.step2.headline" = "② Clearing System Location Cache";
 "pip.step2.restore.headline" = "② Clearing Accessory Cache";
@@ -544,3 +544,9 @@
 "logs.telemetry.refresh" = "Read again";
 
 "pip.step1.returned" = "Location Services is open. Turn the top switch off and the countdown starts.";
+
+"logs.telemetry.status_line" = "Accessory %@ · Simulated %@";
+
+"settings.shortcuts.add_airplane_location" = "Add the “飞行定位服务” Shortcut";
+
+"settings.shortcuts.add_airplane_location.subtitle" = "The name must stay 飞行定位服务. Targets beyond 15 km run it: Airplane Mode on, then Location Services.";

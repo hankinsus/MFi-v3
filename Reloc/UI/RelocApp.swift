@@ -96,13 +96,13 @@ struct ContentView: View {
         .padding(.horizontal, 4)
         .padding(.vertical, 6)
         .background {
-            TranslucentTabBlur()
-                .clipShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
-                .shadow(color: .black.opacity(0.22), radius: 18, y: 8)
+            RoundedRectangle(cornerRadius: 22, style: .continuous)
+                .fill(Color(uiColor: .systemBackground))
+                .shadow(color: .black.opacity(0.18), radius: 18, y: 8)
         }
         .overlay {
-            RoundedRectangle(cornerRadius: 28, style: .continuous)
-                .strokeBorder(Color.white.opacity(0.35), lineWidth: 0.7)
+            RoundedRectangle(cornerRadius: 22, style: .continuous)
+                .strokeBorder(Color.primary.opacity(0.08), lineWidth: 0.6)
         }
         .accessibilityElement(children: .contain)
     }
@@ -132,54 +132,5 @@ struct ContentView: View {
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(selected ? .isSelected : [])
-    }
-}
-
-/// Lighter than `ultraThinMaterial`, which reads as a solid white capsule in light mode.
-/// Frosted capsule: enough fill to read the labels, enough blur that the page still shows through.
-private struct TranslucentTabBlur: UIViewRepresentable {
-    func makeUIView(context: Context) -> FrostedCapsuleView {
-        FrostedCapsuleView()
-    }
-
-    func updateUIView(_ uiView: FrostedCapsuleView, context: Context) {
-        uiView.applyStyle()
-    }
-}
-
-private final class FrostedCapsuleView: UIView {
-    private let tint = UIView()
-    private let blur = UIVisualEffectView(effect: UIBlurEffect(style: .systemThinMaterial))
-
-    override init(frame: CGRect) {
-        super.init(frame: frame)
-        isUserInteractionEnabled = false
-        tint.isUserInteractionEnabled = false
-        blur.isUserInteractionEnabled = false
-        addSubview(tint)
-        addSubview(blur)
-        applyStyle()
-    }
-
-    required init?(coder: NSCoder) { nil }
-
-    override func layoutSubviews() {
-        super.layoutSubviews()
-        tint.frame = bounds
-        blur.frame = bounds
-    }
-
-    override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {
-        super.traitCollectionDidChange(previousTraitCollection)
-        applyStyle()
-    }
-
-    func applyStyle() {
-        let dark = traitCollection.userInterfaceStyle == .dark
-        tint.backgroundColor = dark
-            ? UIColor(white: 0.08, alpha: 0.82)
-            : UIColor(white: 1.0, alpha: 0.90)
-        blur.effect = UIBlurEffect(style: dark ? .systemChromeMaterialDark : .systemChromeMaterialLight)
-        blur.alpha = 1
     }
 }
