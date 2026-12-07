@@ -46,11 +46,12 @@ enum RelocTheme {
     }
 }
 
-/// Matches the system menu popover (Wi-Fi / countdown): frosted fill, a rounder
-/// continuous corner, a hairline rim, and a thin edge shadow.
+/// Matches the system 「Apple 地图样式」 menu. That popover is an ultra-thin blur:
+/// the map stays visible through it. `.regularMaterial` is the darker, more solid
+/// plate that made the tab bar, place card, and HUD circles look opaque.
 enum RelocPopoverChrome {
     static let cornerRadius: CGFloat = 28
-    static let material: Material = .regularMaterial
+    static let material: Material = .ultraThinMaterial
     static let stroke = Color.primary.opacity(0.12)
     static let strokeWidth: CGFloat = 0.5
     static let shadow = Color.black.opacity(0.16)
