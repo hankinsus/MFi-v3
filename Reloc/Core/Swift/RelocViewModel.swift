@@ -3398,18 +3398,6 @@ public final class RelocViewModel: ObservableObject {
         attemptLocationServicesShortcut(token: token, allowInstallFallback: true)
     }
 
-    /// None of these is `App-Prefs:` or the app's own settings URL. Opening any
-    /// Settings page is not success; the caller still requires Reloc to resign active.
-    private static let locationServicesCandidates: [URL] = [
-        "prefs:root=Privacy&path=LOCATION",
-        "prefs:root=Privacy&path=LOCATION_SERVICES",
-        "prefs:root=PrivacyAndSecurity&path=LOCATION",
-        "prefs:root=PrivacySecurity&path=LOCATION",
-        "settings-navigation://com.apple.Settings.PrivacyAndSecurity/LOCATION",
-        "settings-navigation://com.apple.Settings.PrivacyAndSecurity?path=LOCATION",
-        "settings-navigation://com.apple.Settings.PrivacyAndSecurity/LOCATION_SERVICES",
-    ].compactMap(URL.init(string:))
-
     private func scheduleSettingsJumpAfterGuide(stillNeeded: @escaping (RelocViewModel) -> Bool) {
         settingsJumpArmed = true
         locationServicesJumpNeedsManual = false
@@ -3426,32 +3414,6 @@ public final class RelocViewModel: ObservableObject {
             }
             self.settingsJumpArmed = false
             self.openLocationServicesSettings()
-        }
-    }
-
-    private func attemptLocationServicesJump(_ urls: [URL], index: Int, token: Int, usePrivateWorkspace: Bool) {
-        guard token == settingsJumpToken else { return }
-        if index >= urls.count {
-            if !usePrivateWorkspace, let first = urls.first, openLocationServicesWithWorkspace(first) {
-                Task { @MainActor [weak self] in
-                    try? await Task.sleep(nanoseconds: 900_000_000)
-                    guard let self, token == self.settingsJumpToken else { return }
-                    if UIApplication.shared.applicationState != .active { return }
-                    self.attemptLocationServicesShortcut(token: token)
-                }
-            } else {
-                attemptLocationServicesShortcut(token: token)
-            }
-            return
-        }
-        let url = urls[index]
-        UIApplication.shared.open(url, options: [:]) { [weak self] _ in
-            Task { @MainActor in
-                try? await Task.sleep(nanoseconds: 850_000_000)
-                guard let self, token == self.settingsJumpToken else { return }
-                if UIApplication.shared.applicationState != .active { return }
-                self.attemptLocationServicesJump(urls, index: index + 1, token: token, usePrivateWorkspace: usePrivateWorkspace)
-            }
         }
     }
 
@@ -3569,41 +3531,6 @@ public final class RelocViewModel: ObservableObject {
             headline: L10n.tr("pip.step1.headline"),
             subtitle: manual
         )
-    }
-
-    /// Last attempt for a SideStore build. Public `open` can report success without leaving Reloc.
-    /// This private Settings opener is used only after those URLs fail the scene check.
-    /// `perform(_:with:with:)` does not invoke BOOL methods reliably. Call the
-    /// implementation directly, and only after the public URLs stayed in Reloc.
-    @discardableResult
-    private func openLocationServicesWithWorkspace(_ url: URL) -> Bool {
-        guard let workspaceClass = NSClassFromString("LSApplicationWorkspace") as? NSObject.Type else { return false }
-        let workspaceSelector = NSSelectorFromString("defaultWorkspace")
-        guard workspaceClass.responds(to: workspaceSelector),
-              let unmanaged = workspaceClass.perform(workspaceSelector),
-              let workspace = unmanaged.takeUnretainedValue() as? NSObject else { return false }
-        let attempts: [(String, Bool)] = [
-            ("openSensitiveURL:withOptions:", true),
-            ("openURL:", false),
-        ]
-        for (name, withOptions) in attempts {
-            let selector = NSSelectorFromString(name)
-            guard workspace.responds(to: selector),
-                  let method = class_getInstanceMethod(type(of: workspace), selector) else { continue }
-            let implementation = method_getImplementation(method)
-            let opened: Bool
-            if withOptions {
-                typealias OpenOptions = @convention(c) (AnyObject, Selector, NSURL, NSDictionary?) -> Bool
-                let fn = unsafeBitCast(implementation, to: OpenOptions.self)
-                opened = fn(workspace, selector, url as NSURL, nil)
-            } else {
-                typealias OpenURL = @convention(c) (AnyObject, Selector, NSURL) -> Bool
-                let fn = unsafeBitCast(implementation, to: OpenURL.self)
-                opened = fn(workspace, selector, url as NSURL)
-            }
-            if opened { return true }
-        }
-        return false
     }
 
     public func beginFollowingRealLocation() {
