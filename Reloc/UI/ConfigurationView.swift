@@ -456,11 +456,7 @@ private struct ShortcutTrailingMark: View {
 
     var body: some View {
         Image(systemName: systemName)
-            .font(.caption.weight(.bold))
+            .font(.caption.weight(.semibold))
             .foregroundStyle(tint)
-            .frame(width: 28, height: 28)
-            .background(Color(uiColor: .systemBackground), in: Circle())
-            .overlay(Circle().strokeBorder(Color.primary.opacity(0.10), lineWidth: 0.6))
-            .shadow(color: .black.opacity(0.10), radius: 3, y: 1)
     }
 }
