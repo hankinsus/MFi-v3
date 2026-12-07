@@ -21,6 +21,8 @@ public struct LiveLocationTelemetry: Equatable, Sendable {
 public final class LiveCoreLocationMonitor: NSObject, ObservableObject, CLLocationManagerDelegate {
     @Published public private(set) var latest: LiveLocationTelemetry?
     @Published public private(set) var isMonitoring = false
+    /// True only while a single `requestLocation()` from the logs page is in flight.
+    @Published public private(set) var isReadingOnce = false
     @Published public private(set) var authorizationStatus: CLAuthorizationStatus = .notDetermined
     @Published public private(set) var accuracyAuthorization: CLAccuracyAuthorization = .fullAccuracy
 
@@ -166,6 +168,36 @@ public final class LiveCoreLocationMonitor: NSObject, ObservableObject, CLLocati
         manager.activityType = .otherNavigation
     }
 
+    /// One CoreLocation sample. Stops any idle stream this monitor started.
+    public func readOnce() {
+        authorizationStatus = manager.authorizationStatus
+        accuracyAuthorization = manager.accuracyAuthorization
+        if externalFeedActive {
+            flushLatestToUI()
+            isReadingOnce = false
+            return
+        }
+        if ownManagerRunning {
+            manager.stopUpdatingLocation()
+            ownManagerRunning = false
+            isMonitoring = false
+        }
+        isReadingOnce = true
+        let status = manager.authorizationStatus
+        if status == .notDetermined {
+            pendingOneShot = true
+            manager.requestWhenInUseAuthorization()
+            return
+        }
+        guard status == .authorizedAlways || status == .authorizedWhenInUse else {
+            isReadingOnce = false
+            pendingOneShot = false
+            return
+        }
+        pendingOneShot = false
+        manager.requestLocation()
+    }
+
     public func requestOneShot() {
         authorizationStatus = manager.authorizationStatus
         accuracyAuthorization = manager.accuracyAuthorization
@@ -222,6 +254,7 @@ public final class LiveCoreLocationMonitor: NSObject, ObservableObject, CLLocati
                 }
             } else if status == .denied || status == .restricted {
                 self.pendingOneShot = false
+                self.isReadingOnce = false
             }
         }
     }
@@ -233,10 +266,17 @@ public final class LiveCoreLocationMonitor: NSObject, ObservableObject, CLLocati
             self.latestRaw = snap
             self.latest = snap
             self.onTelemetryUpdate?(snap)
+            if self.isReadingOnce {
+                self.isReadingOnce = false
+            }
         }
     }
 
     public nonisolated func locationManager(_ manager: CLLocationManager, didFailWithError error: Error) {
-        // Ignore transient CoreLocation failures.
+        Task { @MainActor in
+            if self.isReadingOnce {
+                self.isReadingOnce = false
+            }
+        }
     }
 }

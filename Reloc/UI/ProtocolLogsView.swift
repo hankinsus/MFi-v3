@@ -209,55 +209,33 @@ struct ProtocolLogsView: View {
                     .disabled(viewModel.events.isEmpty)
                 }
             }
-            .onDisappear {
-                if !viewModel.snapshot.isRunning,
-                   !viewModel.isFollowingRealLocation,
-                   !viewModel.isRestoringRealLocation {
-                    monitor.stopMapFollow()
-                }
-            }
         }
     }
 
     private var telemetryDashboard: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 8) {
-                SettingsIconBadge(systemName: "sensor.tag.radiowaves.forward.fill", color: monitor.isMonitoring ? RelocTheme.emerald : RelocTheme.accent)
+                SettingsIconBadge(systemName: "sensor.tag.radiowaves.forward.fill", color: monitor.isReadingOnce ? RelocTheme.emerald : RelocTheme.accent)
                 VStack(alignment: .leading, spacing: 1) {
                     Text(L10n.tr("logs.telemetry.title"))
                         .font(.subheadline.weight(.semibold))
-                    Text(monitor.isMonitoring ? L10n.tr("logs.telemetry.monitoring") : L10n.tr("logs.telemetry.idle"))
+                    Text(monitor.isReadingOnce ? L10n.tr("logs.telemetry.reading") : L10n.tr("logs.telemetry.idle"))
                         .font(.caption2)
                         .foregroundStyle(.secondary)
                 }
                 Spacer()
-                if viewModel.snapshot.isRunning {
-                    Text(L10n.tr("places.active_badge"))
+                Button {
+                    RelocTheme.hapticLight()
+                    monitor.readOnce()
+                } label: {
+                    Text(L10n.tr("logs.telemetry.start"))
                         .font(.caption.weight(.semibold))
-                        .padding(.horizontal, 11)
-                        .padding(.vertical, 5.5)
-                        .background(RelocTheme.emerald.opacity(0.16), in: Capsule())
-                        .foregroundStyle(RelocTheme.emerald)
-                } else {
-                    Button {
-                        RelocTheme.hapticLight()
-                        if monitor.isMonitoring {
-                            monitor.stopMapFollow()
-                        } else {
-                            monitor.startMapFollow()
-                        }
-                    } label: {
-                        Text(monitor.isMonitoring ? L10n.tr("common.stop") : L10n.tr("logs.telemetry.start"))
-                            .font(.caption.weight(.semibold))
-                            .padding(.horizontal, 12)
-                            .padding(.vertical, 6)
-                            .background(
-                                (monitor.isMonitoring ? RelocTheme.crimson : RelocTheme.accent).opacity(0.16),
-                                in: Capsule()
-                            )
-                            .foregroundStyle(monitor.isMonitoring ? RelocTheme.crimson : RelocTheme.accent)
-                    }
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 6)
+                        .background(RelocTheme.accent.opacity(0.16), in: Capsule())
+                        .foregroundStyle(RelocTheme.accent)
                 }
+                .disabled(monitor.isReadingOnce)
             }
 
             if let t = monitor.latest {

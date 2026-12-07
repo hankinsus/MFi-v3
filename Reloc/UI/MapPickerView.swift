@@ -241,7 +241,6 @@ struct MapPickerView: View {
         }
         .onAppear {
             viewModel.controlMode = .fixed
-            viewModel.refreshAirplaneMode()
             if let coord = viewModel.pendingCameraFocus {
                 cameraTarget = coord
                 viewModel.pendingCameraFocus = nil
@@ -518,17 +517,6 @@ struct MapPickerView: View {
             }
             .accessibilityLabel(L10n.tr("map.hud.location_services"))
 
-            MapHUDIconButton(
-                systemName: viewModel.airplaneModeOn == false ? "airplane.slash" : "airplane",
-                isActive: viewModel.airplaneModeOn == true,
-                activeColor: RelocTheme.amber,
-                tint: viewModel.airplaneModeOn == nil ? Color(uiColor: .tertiaryLabel) : nil
-            ) {
-                viewModel.refreshAirplaneMode()
-                viewModel.alertMessage = L10n.tr("map.airplane.hint")
-            }
-            .accessibilityLabel(airplaneAccessibilityLabel)
-
             MapHUDIconButton(systemName: "bookmark.fill") {
                 activeSheet = .places
             }
@@ -582,15 +570,6 @@ struct MapPickerView: View {
             .accessibilityLabel(viewModel.snapshot.isRunning ? L10n.tr("map.locate.virtual") : L10n.tr("map.locate.follow"))
         }
     }
-
-    private var airplaneAccessibilityLabel: String {
-        switch viewModel.airplaneModeOn {
-        case .some(true): return L10n.tr("map.airplane.on")
-        case .some(false): return L10n.tr("map.airplane.off")
-        case .none: return L10n.tr("map.airplane.unknown")
-        }
-    }
-
 
     private var statusDotColor: Color {
         switch viewModel.injectionPhase {

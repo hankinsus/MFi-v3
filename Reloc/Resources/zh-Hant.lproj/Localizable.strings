@@ -287,14 +287,17 @@
 "logs.empty.subtitle" = "開始定位後，這裡會即時顯示連線交握與 NMEA 資料流。";
 "logs.search.prompt" = "篩選事件（如 FFFA / acknowledged）";
 "logs.telemetry.title" = "CoreLocation 即時實測";
-"logs.telemetry.monitoring" = "正在即時讀取系統回報的定位來源";
-"logs.telemetry.idle" = "驗證系統是否辨識為外設 GPS";
-"logs.telemetry.start" = "開始實測";
+"logs.telemetry.monitoring" = "正在讀取這一次系統回報";
+"logs.telemetry.idle" = "點一下讀取一次，不會持續打開定位";
+"logs.telemetry.start" = "讀取一次";
 "logs.telemetry.coords" = "緯度 / 經度";
 "logs.telemetry.acc_alt" = "精確度 / 海拔";
 "logs.telemetry.simulated" = "軟體模擬";
 "logs.telemetry.accessory" = "外設來源";
-"logs.telemetry.hint" = "點擊右上角「開始實測」，即可即時檢視 iOS sourceInformation 中的軟體模擬與外設定位標記。";
+"logs.telemetry.hint" = "點一下「讀取一次」查看目前這一筆系統回報，不會持續打開定位。";
+"settings.shortcuts.add_location_services.subtitle" = "名稱必須是「定位服務」。加入一次後，定位按鈕會執行這條捷徑。";
+"settings.shortcuts.add_location_services" = "加入「定位服務」捷徑";
+"logs.telemetry.reading" = "正在讀取這一次系統回報";
 
 /* 子母畫面定位重新整理指引 */
 "pip.header" = "Reloc · 一鍵觸發定位";
@@ -527,7 +530,7 @@
 "favorite.city.hong_kong" = "香港";
 "favorite.city.seoul" = "首爾";
 
-"pip.jump.manual" = "無法自動打開「隱私權與安全性 → 定位服務」。請自行進入該頁：先打開飛航模式與 Shadowrocket，再關閉定位服務，等待倒數後重新打開。";
+"pip.jump.manual" = "未能自動打開「隱私權與安全性 → 定位服務」。請先加入名為「定位服務」的捷徑，再點重試。仍需自行打開飛航模式與 Shadowrocket，關閉定位服務，等待倒數後重新打開。";
 "map.jump.retry" = "再次嘗試打開定位服務";
 "map.locate.follow" = "定位並跟隨本機真實位置";
 "map.locate.waiting" = "正在取得本機真實位置…";

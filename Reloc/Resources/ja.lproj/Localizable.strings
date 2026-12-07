@@ -287,14 +287,17 @@
 "logs.empty.subtitle" = "位置情報セッションを開始すると、iAP2ハンドシェイクとNMEAストリームをリアルタイムで確認できます。";
 "logs.search.prompt" = "イベントを検索（例：FFFA / acknowledged）";
 "logs.telemetry.title" = "CoreLocation リアルタイム計測";
-"logs.telemetry.monitoring" = "iOSが報告する位置情報ソースをリアルタイム取得中";
-"logs.telemetry.idle" = "iOSが外部GPSとして認識しているかを確認";
-"logs.telemetry.start" = "計測開始";
+"logs.telemetry.monitoring" = "この1回のシステム報告を読み取り中";
+"logs.telemetry.idle" = "1回だけ読み取ります。位置情報の更新は続けません。";
+"logs.telemetry.start" = "1回読み取る";
 "logs.telemetry.coords" = "緯度 / 経度";
 "logs.telemetry.acc_alt" = "精度 / 標高";
 "logs.telemetry.simulated" = "ソフト模擬";
 "logs.telemetry.accessory" = "アクセサリ";
-"logs.telemetry.hint" = "上の「計測開始」をタップすると、iOSのsourceInformationフラグをリアルタイムで確認できます。";
+"logs.telemetry.hint" = "「1回読み取る」で現在のシステム報告を見ます。位置情報の更新は続けません。";
+"settings.shortcuts.add_location_services.subtitle" = "名前は「定位服务」のままにしてください。追加後、位置情報ボタンがそのショートカットを実行します。";
+"settings.shortcuts.add_location_services" = "「定位服务」ショートカットを追加";
+"logs.telemetry.reading" = "この1回のシステム報告を読み取り中";
 
 /* PiP Location Refresh Guide */
 "pip.header" = "Reloc · 位置情報更新";
@@ -527,7 +530,7 @@
 "favorite.city.hong_kong" = "香港";
 "favorite.city.seoul" = "ソウル";
 
-"pip.jump.manual" = "「プライバシーとセキュリティ → 位置情報サービス」を自動で開けませんでした。その画面を自分で開き、機内モードとShadowrocketをオンにしてから位置情報サービスをオフにし、カウント後にオンに戻してください。";
+"pip.jump.manual" = "「プライバシーとセキュリティ → 位置情報サービス」を自動で開けませんでした。「定位服务」というショートカットを追加してから再試行してください。機内モードとShadowrocketは自分でオンにし、位置情報サービスをオフにしてからカウント後にオンに戻します。";
 "map.jump.retry" = "位置情報サービスを開き直す";
 "map.locate.follow" = "実際のGPS位置を中央に表示して追従";
 "map.locate.waiting" = "実際のGPSを取得しています…";

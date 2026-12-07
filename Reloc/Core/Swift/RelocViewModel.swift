@@ -294,8 +294,6 @@ public final class RelocViewModel: ObservableObject {
     @Published public var isFollowingRealLocation = false
     /// Idle map is showing a user-picked point rather than the real-position card.
     @Published public var isViewingSelection = false
-    /// Read-only airplane-mode state. Nil when the system does not expose it.
-    @Published public var airplaneModeOn: Bool?
     /// Map-space coordinate of the latest real fix, drawn as the blue user dot while idle.
     @Published public var displayedUserMapCoordinate: CLLocationCoordinate2D?
     /// Last non-accessory fix for the idle status row. Never the selected virtual pin.
@@ -584,7 +582,6 @@ public final class RelocViewModel: ObservableObject {
             }
             coreLocation.startMapFollow()
         }
-        refreshAirplaneMode()
     }
 
     deinit {
@@ -627,19 +624,31 @@ public final class RelocViewModel: ObservableObject {
             joystickProgress = pendingJoy
         }
         coreLocation.flushLatestToUI()
-        refreshAirplaneMode()
-        if resumeMapFollowOnForeground && isFollowingRealLocation && !snapshot.isRunning {
+        if resumeMapFollowOnForeground && isFollowingRealLocation && !snapshot.isRunning && selectedTab == 0 {
             resumeMapFollowOnForeground = false
             coreLocation.startMapFollow()
         }
         if snapshot.isRunning {
             session?.wakeForImmediateReconnect()
-            if isLocationRefreshGuideActive && !LocationRefreshPresenter.shared.isActive {
-                handleRefreshGuideClosed()
-            }
-        } else if isRestoreRefreshGuideActive && !LocationRefreshPresenter.shared.isActive {
-            handleRefreshGuideClosed()
         }
+        if isLocationRefreshGuideActive || isRestoreRefreshGuideActive {
+            LocationRefreshPresenter.shared.restoreInlineGuideIfNeeded()
+        }
+    }
+
+    /// Idle GPS is only for the visible map. Logs and Settings must not keep a stream running.
+    public func pauseIdleLocationIfNeeded(visibleTab: Int) {
+        guard !snapshot.isRunning, !isRestoringRealLocation else { return }
+        if visibleTab == 0 {
+            if isFollowingRealLocation {
+                coreLocation.startMapFollow()
+            }
+            return
+        }
+        if isFollowingRealLocation {
+            resumeMapFollowOnForeground = true
+        }
+        coreLocation.stopMapFollow()
     }
 
     // MARK: - Coordinate Mapping Helpers
@@ -3370,21 +3379,6 @@ public final class RelocViewModel: ObservableObject {
         settingsJumpToken += 1
     }
 
-    public func refreshAirplaneMode() {
-        airplaneModeOn = Self.readAirplaneMode()
-    }
-
-    /// Display-only. Reloc cannot change Airplane Mode.
-    private static func readAirplaneMode() -> Bool? {
-        guard let cls = NSClassFromString("RadiosPreferences") as? NSObject.Type else { return nil }
-        let prefs = cls.init()
-        let selector = NSSelectorFromString("airplaneMode")
-        guard let method = class_getInstanceMethod(type(of: prefs), selector) else { return nil }
-        typealias Getter = @convention(c) (AnyObject, Selector) -> Bool
-        let fn = unsafeBitCast(method_getImplementation(method), to: Getter.self)
-        return fn(prefs, selector)
-    }
-
     public func openLocationServicesSettings() {
         // iPhone 17 Pro on current iOS stayed inside Reloc when these URLs were opened,
         // and `open()` success was not proof that Settings appeared. `App-Prefs:` and
@@ -3435,10 +3429,10 @@ public final class RelocViewModel: ObservableObject {
                     try? await Task.sleep(nanoseconds: 900_000_000)
                     guard let self, token == self.settingsJumpToken else { return }
                     if UIApplication.shared.applicationState != .active { return }
-                    self.markLocationServicesJumpFailed()
+                    self.attemptLocationServicesShortcut(token: token)
                 }
             } else {
-                markLocationServicesJumpFailed()
+                attemptLocationServicesShortcut(token: token)
             }
             return
         }
@@ -3451,6 +3445,60 @@ public final class RelocViewModel: ObservableObject {
                 self.attemptLocationServicesJump(urls, index: index + 1, token: token, usePrivateWorkspace: usePrivateWorkspace)
             }
         }
+    }
+
+    /// The user's Shortcut is named exactly 「定位服务」 and opens `prefs:root=Privacy&path=LOCATION`.
+    private static let locationServicesShortcutName = "定位服务"
+    private static let locationServicesShortcutInstallURL = URL(string: "https://www.icloud.com/shortcuts/3070484432f9400aaea9c8916dd09f73")!
+
+    private static var locationServicesShortcutRunURL: URL? {
+        var components = URLComponents(string: "shortcuts://run-shortcut")
+        components?.queryItems = [URLQueryItem(name: "name", value: locationServicesShortcutName)]
+        return components?.url
+    }
+
+    /// In-app URLs stayed inside Reloc. Ask Shortcuts to run 「定位服务」.
+    /// If that also stays inside Reloc, the Shortcut is not installed yet.
+    private func attemptLocationServicesShortcut(token: Int) {
+        guard token == settingsJumpToken else { return }
+        guard let url = Self.locationServicesShortcutRunURL else {
+            presentLocationServicesShortcutInstaller(token: token)
+            return
+        }
+        UIApplication.shared.open(url, options: [:]) { [weak self] _ in
+            Task { @MainActor in
+                try? await Task.sleep(nanoseconds: 1_000_000_000)
+                guard let self, token == self.settingsJumpToken else { return }
+                if UIApplication.shared.applicationState != .active { return }
+                self.presentLocationServicesShortcutInstaller(token: token)
+            }
+        }
+    }
+
+    /// Opens the iCloud page that adds the Shortcut. Leaving Reloc for that page is not a Location Services success.
+    private func presentLocationServicesShortcutInstaller(token: Int) {
+        guard token == settingsJumpToken else { return }
+        locationServicesJumpNeedsManual = true
+        let manual = L10n.tr("pip.jump.manual")
+        if isLocationRefreshGuideActive || isRestoreRefreshGuideActive {
+            LocationRefreshPresenter.shared.updateLocationRefresh(
+                step: 1,
+                headline: L10n.tr("pip.step1.headline"),
+                subtitle: manual
+            )
+        }
+        UIApplication.shared.open(Self.locationServicesShortcutInstallURL, options: [:]) { [weak self] _ in
+            Task { @MainActor in
+                try? await Task.sleep(nanoseconds: 900_000_000)
+                guard let self, token == self.settingsJumpToken else { return }
+                if UIApplication.shared.applicationState != .active { return }
+                self.markLocationServicesJumpFailed()
+            }
+        }
+    }
+
+    public func openLocationServicesShortcutInstaller() {
+        UIApplication.shared.open(Self.locationServicesShortcutInstallURL, options: [:], completionHandler: nil)
     }
 
     private func markLocationServicesJumpFailed() {

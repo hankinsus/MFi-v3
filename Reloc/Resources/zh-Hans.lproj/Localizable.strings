@@ -287,14 +287,17 @@
 "logs.empty.subtitle" = "开始定位后，这里会实时展示连接握手与 NMEA 数据流。";
 "logs.search.prompt" = "筛选事件（如 FFFA / acknowledged）";
 "logs.telemetry.title" = "CoreLocation 实时实测";
-"logs.telemetry.monitoring" = "正在实时读取系统上报定位来源";
-"logs.telemetry.idle" = "验证系统是否识别为外设 GPS";
-"logs.telemetry.start" = "开始实测";
+"logs.telemetry.monitoring" = "正在读取这一次系统上报";
+"logs.telemetry.idle" = "点击读取一次，不会持续打开定位";
+"logs.telemetry.start" = "读取一次";
 "logs.telemetry.coords" = "纬度 / 经度";
 "logs.telemetry.acc_alt" = "精度 / 海拔";
 "logs.telemetry.simulated" = "软件模拟";
 "logs.telemetry.accessory" = "外设来源";
-"logs.telemetry.hint" = "点击右上角「开始实测」，即可实时查看 iOS sourceInformation 中的软件模拟与外设定位标记。";
+"logs.telemetry.hint" = "点击「读取一次」查看当前这一条系统上报，不会持续打开定位。";
+"settings.shortcuts.add_location_services.subtitle" = "名称必须是「定位服务」。添加一次后，定位按钮会运行这条快捷指令。";
+"settings.shortcuts.add_location_services" = "添加「定位服务」快捷指令";
+"logs.telemetry.reading" = "正在读取这一次系统上报";
 
 /* PiP Location Refresh Guide */
 "pip.header" = "Reloc · 一键触发定位";
@@ -527,7 +530,7 @@
 "favorite.city.hong_kong" = "香港";
 "favorite.city.seoul" = "首尔";
 
-"pip.jump.manual" = "未能自动打开「隐私与安全 → 定位服务」。请自行进入该页：先打开飞行模式和小火箭，再关闭定位服务，等待倒数后重新打开。";
+"pip.jump.manual" = "未能自动打开「隐私与安全 → 定位服务」。请先添加名为「定位服务」的快捷指令，再点重试。仍需自行打开飞行模式和小火箭，关闭定位服务，等待倒数后重新打开。";
 "map.jump.retry" = "再次尝试打开定位服务";
 "map.locate.follow" = "定位并跟随本机真实位置";
 "map.locate.waiting" = "正在获取本机真实位置…";

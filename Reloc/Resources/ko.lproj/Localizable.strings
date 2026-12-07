@@ -287,14 +287,17 @@
 "logs.empty.subtitle" = "위치 세션을 시작하면 실시간 iAP2 핸드셰이크와 NMEA 스트림이 표시됩니다.";
 "logs.search.prompt" = "이벤트 필터 (예: FFFA / acknowledged)";
 "logs.telemetry.title" = "실시간 CoreLocation 진단";
-"logs.telemetry.monitoring" = "iOS가 보고하는 실시간 위치 소스 확인 중";
-"logs.telemetry.idle" = "iOS가 외장 GPS로 인식하는지 검증";
-"logs.telemetry.start" = "측정 시작";
+"logs.telemetry.monitoring" = "이번 시스템 보고 한 번 읽는 중";
+"logs.telemetry.idle" = "한 번만 읽습니다. 위치 구독을 유지하지 않습니다.";
+"logs.telemetry.start" = "한 번 읽기";
 "logs.telemetry.coords" = "위도 / 경도";
 "logs.telemetry.acc_alt" = "정확도 / 고도";
 "logs.telemetry.simulated" = "소프트웨어 시뮬레이션";
 "logs.telemetry.accessory" = "외장 액세서리";
-"logs.telemetry.hint" = "오른쪽 상단의 '측정 시작'을 눌러 iOS sourceInformation 플래그를 실시간으로 확인하세요.";
+"logs.telemetry.hint" = "「한 번 읽기」로 현재 시스템 보고만 확인합니다. 위치 업데이트는 계속되지 않습니다.";
+"settings.shortcuts.add_location_services.subtitle" = "이름은 「定位服务」여야 합니다. 한 번 추가하면 위치 버튼이 그 단축어를 실행합니다.";
+"settings.shortcuts.add_location_services" = "「定位服务」단축어 추가";
+"logs.telemetry.reading" = "이번 시스템 보고 한 번 읽는 중";
 
 /* PiP 위치 새로고침 안내 */
 "pip.header" = "Reloc · 위치 새로고침";
@@ -527,7 +530,7 @@
 "favorite.city.hong_kong" = "홍콩";
 "favorite.city.seoul" = "서울";
 
-"pip.jump.manual" = "개인정보 보호 및 보안 → 위치 서비스를 자동으로 열지 못했습니다. 직접 그 화면을 열고, 비행기 모드와 Shadowrocket을 켠 다음 위치 서비스를 끄고, 카운트다운 후 다시 켜세요.";
+"pip.jump.manual" = "개인정보 보호 및 보안 → 위치 서비스를 자동으로 열지 못했습니다. 이름이 「定位服务」인 단축어를 추가한 뒤 다시 시도하세요. 비행기 모드와 Shadowrocket은 직접 켜고, 위치 서비스를 끈 다음 카운트다운 후 다시 켜세요.";
 "map.jump.retry" = "위치 서비스 다시 열기";
 "map.locate.follow" = "실제 GPS 위치를 가운데 두고 따라가기";
 "map.locate.waiting" = "실제 GPS를 가져오는 중…";

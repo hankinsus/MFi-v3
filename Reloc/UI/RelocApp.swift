@@ -1,5 +1,6 @@
 import AppIntents
 import SwiftUI
+import UIKit
 
 @main
 struct RelocApp: App {
@@ -54,6 +55,10 @@ struct ContentView: View {
         }
         .onAppear {
             viewModel.processPendingInboxFiles()
+            viewModel.pauseIdleLocationIfNeeded(visibleTab: viewModel.selectedTab)
+        }
+        .relocOnChange(of: viewModel.selectedTab) { tab in
+            viewModel.pauseIdleLocationIfNeeded(visibleTab: tab)
         }
         .relocOnChange(of: scenePhase) { phase in
             if phase == .active {
@@ -91,13 +96,13 @@ struct ContentView: View {
         .padding(.horizontal, 4)
         .padding(.vertical, 6)
         .background {
-            RoundedRectangle(cornerRadius: 28, style: .continuous)
-                .fill(.ultraThinMaterial)
-                .shadow(color: .black.opacity(0.18), radius: 16, y: 6)
+            TranslucentTabBlur()
+                .clipShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
+                .shadow(color: .black.opacity(0.10), radius: 12, y: 5)
         }
         .overlay {
             RoundedRectangle(cornerRadius: 28, style: .continuous)
-                .strokeBorder(Color.primary.opacity(0.14), lineWidth: 0.7)
+                .strokeBorder(Color.white.opacity(0.35), lineWidth: 0.7)
         }
         .accessibilityElement(children: .contain)
     }
@@ -127,5 +132,19 @@ struct ContentView: View {
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(selected ? .isSelected : [])
+    }
+}
+
+/// Lighter than `ultraThinMaterial`, which reads as a solid white capsule in light mode.
+private struct TranslucentTabBlur: UIViewRepresentable {
+    func makeUIView(context: Context) -> UIVisualEffectView {
+        let view = UIVisualEffectView(effect: UIBlurEffect(style: .systemUltraThinMaterial))
+        view.isUserInteractionEnabled = false
+        view.alpha = 0.52
+        return view
+    }
+
+    func updateUIView(_ uiView: UIVisualEffectView, context: Context) {
+        uiView.alpha = 0.52
     }
 }

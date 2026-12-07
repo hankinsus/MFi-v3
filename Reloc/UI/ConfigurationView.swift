@@ -199,6 +199,29 @@ struct ConfigurationView: View {
                     }
 
                     Button {
+                        RelocTheme.hapticLight()
+                        viewModel.openLocationServicesShortcutInstaller()
+                    } label: {
+                        HStack {
+                            Label {
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(L10n.tr("settings.shortcuts.add_location_services"))
+                                        .foregroundStyle(.primary)
+                                    Text(L10n.tr("settings.shortcuts.add_location_services.subtitle"))
+                                        .font(.caption)
+                                        .foregroundStyle(.secondary)
+                                }
+                            } icon: {
+                                SettingsIconBadge(systemName: "location.fill", color: RelocTheme.accent)
+                            }
+                            Spacer()
+                            Image(systemName: "arrow.up.forward")
+                                .font(.caption.weight(.semibold))
+                                .foregroundStyle(.tertiary)
+                        }
+                    }
+
+                    Button {
                         if let url = URL(string: "shortcuts://") {
                             openURL(url)
                         }

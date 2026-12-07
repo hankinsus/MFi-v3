@@ -287,14 +287,17 @@
 "logs.empty.subtitle" = "Start a location session to inspect live iAP2 handshakes and NMEA streams.";
 "logs.search.prompt" = "Filter events (e.g. FFFA / acknowledged)";
 "logs.telemetry.title" = "Live CoreLocation Telemetry";
-"logs.telemetry.monitoring" = "Reading live location source reported by iOS";
-"logs.telemetry.idle" = "Verify whether iOS recognizes external GPS";
-"logs.telemetry.start" = "Monitor";
+"logs.telemetry.monitoring" = "Reading this one system report";
+"logs.telemetry.idle" = "Tap once. This does not keep a location subscription running.";
+"logs.telemetry.start" = "Read once";
 "logs.telemetry.coords" = "Lat / Lon";
 "logs.telemetry.acc_alt" = "Accuracy / Alt";
 "logs.telemetry.simulated" = "Software Sim";
 "logs.telemetry.accessory" = "Accessory";
-"logs.telemetry.hint" = "Tap \"Monitor\" above to inspect iOS sourceInformation flags in real time.";
+"logs.telemetry.hint" = "Tap Read once to see the current system report. Location updates do not stay on.";
+"settings.shortcuts.add_location_services.subtitle" = "The name must stay 定位服务. After you add it once, the location button runs that Shortcut.";
+"settings.shortcuts.add_location_services" = "Add the “定位服务” Shortcut";
+"logs.telemetry.reading" = "Reading this one system report";
 
 /* PiP Location Refresh Guide */
 "pip.header" = "Reloc · Location Refresh";
@@ -527,7 +530,7 @@
 "favorite.city.hong_kong" = "Hong Kong";
 "favorite.city.seoul" = "Seoul";
 
-"pip.jump.manual" = "Reloc could not open Privacy & Security → Location Services. Open that page yourself, turn Airplane Mode and Shadowrocket on, turn Location Services off, wait for the countdown, then turn it back on.";
+"pip.jump.manual" = "Reloc could not open Privacy & Security → Location Services. Add the Shortcut named 定位服务, then try again. Turn Airplane Mode and Shadowrocket on yourself, turn Location Services off, wait for the countdown, then turn it back on.";
 "map.jump.retry" = "Try opening Location Services again";
 "map.locate.follow" = "Center and follow your real GPS position";
 "map.locate.waiting" = "Waiting for a real GPS fix…";

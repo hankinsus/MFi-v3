@@ -25,6 +25,8 @@ final class LocationRefreshPresenter: NSObject, ObservableObject {
     private var dismissTimer: Timer?
     private var heartbeatTimer: Timer?
     private var resignObserver: NSObjectProtocol?
+    private var guideWasPositioned = false
+    private var guideDragOrigin: CGPoint = .zero
 
     private struct RenderCacheKey: Equatable {
         let outcome: Outcome
@@ -193,6 +195,7 @@ final class LocationRefreshPresenter: NSObject, ObservableObject {
         dismissTimer = nil
         stopHeartbeat()
         wantsAutoStart = false
+        guideWasPositioned = false
 
         if let pip = pipController {
             pip.delegate = nil
@@ -233,14 +236,17 @@ final class LocationRefreshPresenter: NSObject, ObservableObject {
         if hostView == nil {
             let view = SampleBufferHostView(frame: .zero)
             view.backgroundColor = .clear
-            view.isUserInteractionEnabled = false
+            view.isUserInteractionEnabled = true
+            let pan = UIPanGestureRecognizer(target: self, action: #selector(handleGuidePan(_:)))
+            view.addGestureRecognizer(pan)
             window.addSubview(view)
             hostView = view
         } else if hostView?.superview == nil {
             window.addSubview(hostView!)
         }
-        if let hostView {
+        if let hostView, !guideWasPositioned {
             placeGuide(hostView, in: window)
+            guideWasPositioned = true
         }
 
         guard let displayLayer = hostView?.displayLayer else { return false }
@@ -253,7 +259,7 @@ final class LocationRefreshPresenter: NSObject, ObservableObject {
             )
             let controller = AVPictureInPictureController(contentSource: source)
             controller.delegate = self
-            controller.canStartPictureInPictureAutomaticallyFromInline = true
+            controller.canStartPictureInPictureAutomaticallyFromInline = false
             controller.requiresLinearPlayback = true
             possibleObserver = controller.observe(\.isPictureInPicturePossible, options: [.initial, .new]) { [weak self] ctrl, _ in
                 let possible = ctrl.isPictureInPicturePossible
@@ -270,22 +276,63 @@ final class LocationRefreshPresenter: NSObject, ObservableObject {
         return true
     }
 
-    /// Keeps the countdown card above the tab bar while Reloc is on screen.
+    /// Starts under the search bar so it does not cover the place card, and stays above the tab bar.
     /// System PiP starts only when the app resigns, so the card can sit over Settings.
     private func placeGuide(_ view: SampleBufferHostView, in window: UIWindow) {
         let width = min(340, window.bounds.width - 28)
         let height: CGFloat = 118
-        let reserved = 96 + window.safeAreaInsets.bottom
+        let top = window.safeAreaInsets.top + 108
         view.frame = CGRect(
             x: (window.bounds.width - width) / 2,
-            y: window.bounds.height - reserved - height - 8,
+            y: top,
             width: width,
             height: height
         )
         view.layer.cornerRadius = 18
         view.clipsToBounds = true
         view.alpha = 1
-        view.isUserInteractionEnabled = false
+        view.isUserInteractionEnabled = true
+    }
+
+    /// Keeps the in-app card after Picture in Picture stops and the lock is still unconfirmed.
+    func restoreInlineGuideIfNeeded() {
+        guard wantsAutoStart, outcome == .inProgress else { return }
+        guard let window = Self.activeKeyWindow() else { return }
+        if hostView == nil {
+            guideWasPositioned = false
+        }
+        _ = ensureControllerAttached()
+        if let hostView {
+            if hostView.superview == nil {
+                window.addSubview(hostView)
+            }
+            hostView.alpha = 1
+            if !guideWasPositioned {
+                placeGuide(hostView, in: window)
+                guideWasPositioned = true
+            }
+        }
+        if heartbeatTimer == nil {
+            startHeartbeat()
+        }
+        enqueueCurrentFrame()
+    }
+
+    @objc private func handleGuidePan(_ pan: UIPanGestureRecognizer) {
+        guard let view = hostView, let window = view.window else { return }
+        if pan.state == .began {
+            guideDragOrigin = view.frame.origin
+        }
+        let translation = pan.translation(in: window)
+        var frame = view.frame
+        frame.origin.x = guideDragOrigin.x + translation.x
+        frame.origin.y = guideDragOrigin.y + translation.y
+        let top = window.safeAreaInsets.top + 4
+        let bottomLimit = window.bounds.height - (96 + window.safeAreaInsets.bottom) - frame.height
+        frame.origin.x = min(max(8, frame.origin.x), window.bounds.width - frame.width - 8)
+        frame.origin.y = min(max(top, frame.origin.y), max(top, bottomLimit))
+        view.frame = frame
+        guideWasPositioned = true
     }
 
     private func tryStartPiPIfDesired() {
@@ -615,6 +662,11 @@ extension LocationRefreshPresenter: AVPictureInPictureControllerDelegate {
     nonisolated func pictureInPictureControllerDidStopPictureInPicture(_ pictureInPictureController: AVPictureInPictureController) {
         Task { @MainActor in
             guard pictureInPictureController === self.pipController else { return }
+            self.isActive = false
+            if self.outcome == .inProgress && self.wantsAutoStart {
+                self.restoreInlineGuideIfNeeded()
+                return
+            }
             self.cleanupControllerResources(stopActivePiP: false)
             self.onGuideClosed?()
         }
@@ -623,6 +675,11 @@ extension LocationRefreshPresenter: AVPictureInPictureControllerDelegate {
     nonisolated func pictureInPictureController(_ pictureInPictureController: AVPictureInPictureController, failedToStartPictureInPictureWithError error: Error) {
         Task { @MainActor in
             guard pictureInPictureController === self.pipController else { return }
+            self.isActive = false
+            if self.outcome == .inProgress && self.wantsAutoStart {
+                self.restoreInlineGuideIfNeeded()
+                return
+            }
             self.cleanupControllerResources(stopActivePiP: false)
             self.onGuideClosed?()
         }
