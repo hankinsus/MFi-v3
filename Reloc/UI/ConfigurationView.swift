@@ -16,6 +16,8 @@ struct ConfigurationView: View {
                         Label {
                             Text(L10n.format("settings.nmea_interval", viewModel.intervalSeconds))
                                 .monospacedDigit()
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.85)
                         } icon: {
                             SettingsIconBadge(systemName: "timer", color: RelocTheme.accent)
                         }
@@ -140,21 +142,18 @@ struct ConfigurationView: View {
                 Section {
                     Label {
                         Text(L10n.tr("intent.start_favorite.title"))
-                            .font(.subheadline.weight(.semibold))
                     } icon: {
                         SettingsIconBadge(systemName: "location.north.circle.fill", color: RelocTheme.accent)
                     }
 
                     Label {
                         Text(L10n.tr("intent.start_coord.title"))
-                            .font(.subheadline.weight(.semibold))
                     } icon: {
                         SettingsIconBadge(systemName: "number.circle.fill", color: .teal)
                     }
 
                     Label {
                         Text(L10n.tr("intent.stop.title"))
-                            .font(.subheadline.weight(.semibold))
                     } icon: {
                         SettingsIconBadge(systemName: "stop.circle.fill", color: RelocTheme.crimson)
                     }
@@ -348,9 +347,7 @@ struct ConfigurationView: View {
             }
             .navigationTitle(L10n.tr("settings.title"))
             .navigationBarTitleDisplayMode(.inline)
-            .font(.system(size: 18))
-            .environment(\.defaultMinListRowHeight, 70)
-            .controlSize(.large)
+            .environment(\.defaultMinListRowHeight, 52)
             .toolbarBackground(.visible, for: .navigationBar)
             .safeAreaInset(edge: .bottom, spacing: 0) {
                 Color.clear.frame(height: 20)

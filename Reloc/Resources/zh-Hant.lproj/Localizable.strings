@@ -39,7 +39,7 @@
 /* 設定 */
 "settings.title" = "設定";
 "settings.section.location" = "定位選項";
-"settings.nmea_interval" = "NMEA 傳送間隔 · %.1f 秒";
+"settings.nmea_interval" = "傳送間隔 · %.1f 秒";
 "settings.duration" = "工作階段時長";
 "settings.duration.continuous" = "持續執行";
 "settings.duration.seconds" = "%d 秒";
@@ -107,7 +107,7 @@
 "map.interrupted.subtitle" = "恢復上次位置：%@";
 
 "map.stop_confirm.title" = "停止定位並恢復真實位置？";
-"map.stop_confirm.button" = "停止並恢復";
+"map.stop_confirm.button" = "恢復定位";
 "map.stop_confirm.message" = "停止後系統將逐步切回本機真實 GPS 位置。";
 
 "map.permission.denied" = "未開啟定位權限，無法自動觸發外設定位";
@@ -116,7 +116,7 @@
 "map.last_error" = "上次錯誤：%@";
 
 "map.button.update_location" = "更新至此位置";
-"map.button.stop_restore" = "停止並恢復";
+"map.button.stop_restore" = "恢復定位";
 "map.button.start" = "開始定位";
 
 "map.restore.banner.stale" = "外設連線已中斷，但系統仍在快取上次定位（室內弱訊號常見）。點擊下方一鍵重新整理定位服務即可立即恢復真實位置。";
@@ -356,7 +356,7 @@
 "Locate ${place} and refresh cache" = "定位至 ${place} 並重新整理快取";
 
 "intent.stop.title" = "關閉虛擬定位";
-"intent.stop.desc" = "停止虛擬定位並恢復本機真實位置，與 App 內的「停止並恢復」相同。";
+"intent.stop.desc" = "停止虛擬定位並恢復本機真實位置，與 App 內的「恢復定位」相同。";
 "intent.stop.short" = "關閉定位";
 "Stop virtual location and refresh cache" = "關閉虛擬定位並重新整理恢復";
 

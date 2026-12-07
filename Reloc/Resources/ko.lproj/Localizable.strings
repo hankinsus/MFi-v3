@@ -39,7 +39,7 @@
 /* 설정 */
 "settings.title" = "설정";
 "settings.section.location" = "위치 옵션";
-"settings.nmea_interval" = "NMEA 전송 간격 · %.1f초";
+"settings.nmea_interval" = "전송 간격 · %.1f초";
 "settings.duration" = "세션 유지 시간";
 "settings.duration.continuous" = "계속 실행";
 "settings.duration.seconds" = "%d초";
@@ -107,7 +107,7 @@
 "map.interrupted.subtitle" = "마지막 위치 복원: %@";
 
 "map.stop_confirm.title" = "가상 위치를 중지하고 실제 위치로 복원할까요?";
-"map.stop_confirm.button" = "중지 및 복원";
+"map.stop_confirm.button" = "위치 복원";
 "map.stop_confirm.message" = "중지하면 iOS가 기기의 실제 GPS 위치로 전환합니다.";
 
 "map.permission.denied" = "위치 권한이 꺼져 있어 외장 GPS 위치를 시작할 수 없습니다.";
@@ -116,7 +116,7 @@
 "map.last_error" = "마지막 오류: %@";
 
 "map.button.update_location" = "이 위치로 업데이트";
-"map.button.stop_restore" = "중지 및 복원";
+"map.button.stop_restore" = "위치 복원";
 "map.button.start" = "위치 시작";
 
 "map.restore.banner.stale" = "외장 연결은 해제되었지만 iOS가 이전 위치를 캐시하고 있습니다(실내에서 흔함). 아래 버튼을 눌러 위치 서비스를 새로고침하면 즉시 실제 GPS로 복원됩니다.";
@@ -356,7 +356,7 @@
 "Locate ${place} and refresh cache" = "${place} 위치 시작 및 캐시 새로고침";
 
 "intent.stop.title" = "가상 위치 중지";
-"intent.stop.desc" = "가상 GPS를 멈추고 실제 위치로 되돌립니다. 앱의 중지 후 복원과 같습니다.";
+"intent.stop.desc" = "가상 GPS를 멈추고 실제 위치로 되돌립니다. 앱의 위치 복원과 같습니다.";
 "intent.stop.short" = "위치 중지";
 "Stop virtual location and refresh cache" = "가상 위치 중지 및 실제 위치 복원";
 

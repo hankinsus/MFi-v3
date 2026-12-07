@@ -39,7 +39,7 @@
 /* Settings */
 "settings.title" = "Settings";
 "settings.section.location" = "Location Options";
-"settings.nmea_interval" = "NMEA Interval · %.1fs";
+"settings.nmea_interval" = "Interval · %.1fs";
 "settings.duration" = "Session Duration";
 "settings.duration.continuous" = "Continuous";
 "settings.duration.seconds" = "%d sec";
@@ -107,7 +107,7 @@
 "map.interrupted.subtitle" = "Resume last location: %@";
 
 "map.stop_confirm.title" = "Stop simulation and restore real location?";
-"map.stop_confirm.button" = "Stop & Restore";
+"map.stop_confirm.button" = "Restore Location";
 "map.stop_confirm.message" = "After stopping, iOS will switch back to your device's real GPS location.";
 
 "map.permission.denied" = "Location permission is off; cannot start accessory location.";
@@ -116,7 +116,7 @@
 "map.last_error" = "Last error: %@";
 
 "map.button.update_location" = "Update to Here";
-"map.button.stop_restore" = "Stop & Restore";
+"map.button.stop_restore" = "Restore Location";
 "map.button.start" = "Start Location";
 
 "map.restore.banner.stale" = "Accessory disconnected, but iOS is still caching the previous location (common indoors). Tap below for a 1-tap refresh to restore real GPS.";
@@ -356,7 +356,7 @@
 "Locate ${place} and refresh cache" = "Locate ${place} and refresh cache";
 
 "intent.stop.title" = "Stop Virtual Location";
-"intent.stop.desc" = "Stop virtual GPS and restore the phone's real location, the same as Stop and Restore in the app.";
+"intent.stop.desc" = "Stop virtual GPS and restore the phone's real location, the same as Restore Location in the app.";
 "intent.stop.short" = "Stop Location";
 "Stop virtual location and refresh cache" = "Stop virtual location and refresh cache";
 

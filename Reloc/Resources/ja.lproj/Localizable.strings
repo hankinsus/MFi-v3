@@ -39,7 +39,7 @@
 /* Settings */
 "settings.title" = "設定";
 "settings.section.location" = "位置情報オプション";
-"settings.nmea_interval" = "NMEA送信間隔 · %.1f秒";
+"settings.nmea_interval" = "送信間隔 · %.1f秒";
 "settings.duration" = "セッション時間";
 "settings.duration.continuous" = "連続実行";
 "settings.duration.seconds" = "%d秒";
@@ -107,7 +107,7 @@
 "map.interrupted.subtitle" = "前回の位置を再開：%@";
 
 "map.stop_confirm.title" = "シミュレーションを停止して本来の位置に戻しますか？";
-"map.stop_confirm.button" = "停止して復元";
+"map.stop_confirm.button" = "位置を復元";
 "map.stop_confirm.message" = "停止すると、iOSは端末の本来のGPS位置情報に切り替わります。";
 
 "map.permission.denied" = "位置情報の権限がオフのため、アクセサリ位置情報を開始できません。";
@@ -116,7 +116,7 @@
 "map.last_error" = "直前のエラー：%@";
 
 "map.button.update_location" = "この位置に更新";
-"map.button.stop_restore" = "停止して復元";
+"map.button.stop_restore" = "位置を復元";
 "map.button.start" = "位置情報を開始";
 
 "map.restore.banner.stale" = "アクセサリ接続は終了しましたが、iOSに直前の位置キャッシュが残っています（屋内ではよくある現象です）。下のワンタップ更新で本来のGPSに戻せます。";
@@ -356,7 +356,7 @@
 "Locate ${place} and refresh cache" = "${place}に位置を設定してキャッシュを更新";
 
 "intent.stop.title" = "仮想位置情報を停止";
-"intent.stop.desc" = "仮想GPSを停止し、実際の位置に戻します。アプリの停止して復元と同じです。";
+"intent.stop.desc" = "仮想GPSを停止し、実際の位置に戻します。アプリの位置を復元と同じです。";
 "intent.stop.short" = "位置情報を停止";
 "Stop virtual location and refresh cache" = "仮想位置情報を停止してキャッシュを更新";
 

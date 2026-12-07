@@ -39,7 +39,7 @@
 /* Settings */
 "settings.title" = "الإعدادات";
 "settings.section.location" = "خيارات الموقع";
-"settings.nmea_interval" = "فترة NMEA · %.1f ث";
+"settings.nmea_interval" = "فترة الإرسال · %.1f ث";
 "settings.duration" = "مدة الجلسة";
 "settings.duration.continuous" = "مستمر";
 "settings.duration.seconds" = "%d ثانية";
@@ -107,7 +107,7 @@
 "map.interrupted.subtitle" = "استئناف الموقع الأخير: %@";
 
 "map.stop_confirm.title" = "إيقاف المحاكاة واستعادة الموقع الحقيقي؟";
-"map.stop_confirm.button" = "إيقاف واستعادة";
+"map.stop_confirm.button" = "استعادة الموقع";
 "map.stop_confirm.message" = "بعد الإيقاف، سيعود iOS إلى موقع GPS الحقيقي لجهازك.";
 
 "map.permission.denied" = "صلاحية الموقع معطلة؛ لا يمكن بدء موقع الإكسسوار.";
@@ -116,7 +116,7 @@
 "map.last_error" = "آخر خطأ: %@";
 
 "map.button.update_location" = "تحديث إلى هنا";
-"map.button.stop_restore" = "إيقاف واستعادة";
+"map.button.stop_restore" = "استعادة الموقع";
 "map.button.start" = "بدء الموقع";
 
 "map.restore.banner.stale" = "انقطع الإكسسوار، لكن iOS لا يزال يخزّن الموقع السابق مؤقتًا (شائع داخل المباني). انقر أدناه للتحديث بنقرة واحدة لاستعادة GPS الحقيقي.";
@@ -356,7 +356,7 @@
 "Locate ${place} and refresh cache" = "تحديد موقع ${place} وتحديث الذاكرة المؤقتة";
 
 "intent.stop.title" = "إيقاف الموقع الافتراضي";
-"intent.stop.desc" = "أوقف الموقع الافتراضي واستعد الموقع الحقيقي، كما يفعل زر الإيقاف والاستعادة في التطبيق.";
+"intent.stop.desc" = "أوقف الموقع الافتراضي واستعد الموقع الحقيقي، كما يفعل زر استعادة الموقع في التطبيق.";
 "intent.stop.short" = "إيقاف الموقع";
 "Stop virtual location and refresh cache" = "إيقاف الموقع الافتراضي وتحديث الذاكرة المؤقتة";
 
