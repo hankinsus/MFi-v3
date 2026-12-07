@@ -3011,11 +3011,9 @@ public final class RelocViewModel: ObservableObject {
             }
             return
         }
-        // A standard GPS callback is not a failed lock. Keep scoring the accessory sample.
-        if telemetry.isProducedByAccessory != true {
-            return
+        if telemetry.isProducedByAccessory == true {
+            lastSessionAccessoryTelemetry = telemetry
         }
-        lastSessionAccessoryTelemetry = telemetry
         if coreLocation.isReducedAccuracy && !loggedReducedAccuracyForSession {
             loggedReducedAccuracyForSession = true
             appendEvent(ProtocolEvent(
@@ -3061,8 +3059,6 @@ public final class RelocViewModel: ObservableObject {
             if consecutiveVertAccIncreases >= 6 && telemetry.verticalAccuracy >= 20.0 {
                 isDeadReckoningFrozen = true
             }
-        } else {
-            resetDeadReckoningTracker()
         }
 
         // Tight distance thresholds prevent stale dead-reckoned pins from falsely confirming a route.
@@ -3091,9 +3087,30 @@ public final class RelocViewModel: ObservableObject {
             }
         } else {
             let horizontal = telemetry.horizontalAccuracy
-            let accuracyAllowance = (horizontal.isFinite && horizontal >= 0) ? min(200.0, horizontal + 40.0) : 0
-            maxDistanceMeters = max(80.0, accuracyAllowance)
+            let accuracyAllowance = (horizontal.isFinite && horizontal >= 0) ? min(500.0, horizontal * 3 + 80.0) : 150.0
+            maxDistanceMeters = max(150.0, accuracyAllowance)
         }
+
+        let farFromSavedReal: Bool = {
+            guard let real = lastKnownRealLocation else { return false }
+            return RouteGeometry.distanceMeters(
+                lat1: real.latitude,
+                lon1: real.longitude,
+                lat2: telemetry.latitude,
+                lon2: telemetry.longitude
+            ) > LongJumpPlanner.screeningRadiusMeters
+        }()
+        let atTarget = isFreshFix
+            && telemetry.isSimulatedBySoftware != true
+            && distance < maxDistanceMeters
+        // Device GPS in the phone's real city is not a failed lock and must not clear one in progress.
+        // A report that has already moved to a distant target is the fix Apple Maps and other apps show.
+        if telemetry.isProducedByAccessory != true && !atTarget {
+            return
+        }
+        // A fix that stays on the target is a lock. Dead reckoning only rejects a frozen point
+        // that is still away from the target, which is the old real position.
+        let deadReckoningOffTarget = isDeadReckoningFrozen && !atTarget
 
         let relation = LongJumpPlanner.classifyReportedFix(
             targetLatitude: expectedLoc.latitude,
@@ -3106,20 +3123,19 @@ public final class RelocViewModel: ObservableObject {
         )
 
         let hasFreshSessionPackets = isAccessoryLocationConfirmed || snapshot.packetsAcknowledged >= 2
+        let reportedByAccessory = telemetry.isProducedByAccessory == true
         let rawMatch = !snapshot.activeSentences.isEmpty
             && hasFreshSessionPackets
-            && isFreshFix
-            && telemetry.isProducedByAccessory == true
-            && telemetry.isSimulatedBySoftware != true
-            && !isDeadReckoningFrozen
-            && distance < maxDistanceMeters
+            && atTarget
+            && !deadReckoningOffTarget
+            && (reportedByAccessory || farFromSavedReal)
         if rawMatch {
             let mapFix = toMapCoordinate(
                 CLLocationCoordinate2D(latitude: telemetry.latitude, longitude: telemetry.longitude)
             )
             displayedUserMapCoordinate = mapFix
         }
-        let confirmed = stabilizedAccessoryMatch(rawMatch)
+        let confirmed = stabilizedAccessoryMatch(rawMatch, immediate: rawMatch && farFromSavedReal)
 
         if confirmed {
             if locationServicesJumpNeedsManual || settingsJumpArmed {
@@ -3425,7 +3441,15 @@ public final class RelocViewModel: ObservableObject {
     }
 
     /// Holds a matching accessory fix for about a second before the UI may say 100%.
-    private func stabilizedAccessoryMatch(_ rawMatch: Bool) -> Bool {
+    /// A fix that is already on a target more than 15 km from the saved real position confirms
+    /// immediately: that coordinate cannot be the phone's own GPS.
+    private func stabilizedAccessoryMatch(_ rawMatch: Bool, immediate: Bool = false) -> Bool {
+        if rawMatch && immediate {
+            accessoryMatchSince = nil
+            stableConfirmTask?.cancel()
+            stableConfirmTask = nil
+            return true
+        }
         if rawMatch {
             if isAccessoryLocationConfirmed {
                 accessoryMatchSince = nil
