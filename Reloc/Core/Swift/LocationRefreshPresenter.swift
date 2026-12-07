@@ -102,9 +102,20 @@ final class LocationRefreshPresenter: NSObject, ObservableObject {
         enqueueCurrentFrame()
         startHeartbeat()
 
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) { [weak self] in
-            self?.tryStartPiPIfDesired()
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.12) { [weak self] in
+            self?.armSystemOverlay()
         }
+    }
+
+    /// Starts the system Picture in Picture while Reloc is still foregrounded,
+    /// so the countdown is already floating when Shortcuts opens Location Services.
+    func armSystemOverlay() {
+        guard outcome == .inProgress else { return }
+        wantsAutoStart = true
+        guard ensureControllerAttached() else { return }
+        configureAudioSession()
+        enqueueCurrentFrame()
+        promoteInlineGuideToPictureInPicture()
     }
 
     private func startHeartbeat() {
@@ -276,15 +287,15 @@ final class LocationRefreshPresenter: NSObject, ObservableObject {
         return true
     }
 
-    /// Starts under the search bar so it does not cover the place card, and stays above the tab bar.
-    /// System PiP starts only when the app resigns, so the card can sit over Settings.
+    /// Compact card in the lower area, above the tab bar and away from a page's top controls.
+    /// System PiP uses this rect as its source, then stays on screen over Settings.
     private func placeGuide(_ view: SampleBufferHostView, in window: UIWindow) {
-        let width = min(340, window.bounds.width - 28)
-        let height: CGFloat = 118
-        let top = window.safeAreaInsets.top + 108
+        let width: CGFloat = min(176, window.bounds.width * 0.46)
+        let height: CGFloat = 100
+        let bottomLimit = window.bounds.height - (96 + window.safeAreaInsets.bottom) - height
         view.frame = CGRect(
-            x: (window.bounds.width - width) / 2,
-            y: top,
+            x: window.bounds.width - width - 12,
+            y: bottomLimit,
             width: width,
             height: height
         )
@@ -388,8 +399,8 @@ final class LocationRefreshPresenter: NSObject, ObservableObject {
     }
 
     private func renderSampleBuffer() -> CMSampleBuffer? {
-        let width = 640
-        let height = 224
+        let width = 360
+        let height = 200
 
         let renderKey = RenderCacheKey(
             outcome: outcome,
@@ -495,6 +506,11 @@ final class LocationRefreshPresenter: NSObject, ObservableObject {
     }
 
     private func drawCard(in rect: CGRect) {
+        let sx = rect.width / 360
+        let sy = rect.height / 200
+        func px(_ x: CGFloat) -> CGFloat { x * sx }
+        func py(_ y: CGFloat) -> CGFloat { y * sy }
+        func font(_ size: CGFloat) -> UIFont { .systemFont(ofSize: size * min(sx, sy), weight: .semibold) }
         // Dark sleek surface gradient
         let bgColors: [CGColor]
         switch outcome {
@@ -531,13 +547,13 @@ final class LocationRefreshPresenter: NSObject, ObservableObject {
             accentColor = UIColor(red: 0.96, green: 0.34, blue: 0.34, alpha: 1)
         }
         accentColor.setFill()
-        UIRectFill(CGRect(x: 0, y: 0, width: rect.width, height: 6))
+        UIRectFill(CGRect(x: 0, y: 0, width: rect.width, height: py(5)))
 
         let isRTL = L10n.isRTL
         let writingDirection: NSWritingDirection = isRTL ? .rightToLeft : .leftToRight
 
         // Header badge
-        let dotRect = CGRect(x: isRTL ? rect.width - 36 : 24, y: 26, width: 12, height: 12)
+        let dotRect = CGRect(x: isRTL ? rect.width - px(28) : px(14), y: py(16), width: px(8), height: px(8))
         UIBezierPath(ovalIn: dotRect).fill()
 
         let headerPara = NSMutableParagraphStyle()
@@ -547,9 +563,9 @@ final class LocationRefreshPresenter: NSObject, ObservableObject {
 
         let headerText = L10n.tr("pip.header") as NSString
         headerText.draw(
-            in: CGRect(x: isRTL ? 24 : 46, y: 20, width: rect.width - 70, height: 32),
+            in: CGRect(x: isRTL ? px(12) : px(28), y: py(12), width: rect.width - px(40), height: py(22)),
             withAttributes: [
-                .font: UIFont.systemFont(ofSize: 21, weight: .semibold),
+                .font: font(13),
                 .foregroundColor: UIColor.white.withAlphaComponent(0.88),
                 .paragraphStyle: headerPara,
             ]
@@ -562,9 +578,9 @@ final class LocationRefreshPresenter: NSObject, ObservableObject {
             badgePara.alignment = isRTL ? .left : .right
             badgePara.baseWritingDirection = writingDirection
             statusBadge.draw(
-                in: CGRect(x: 24, y: 22, width: rect.width - 48, height: 30),
+                in: CGRect(x: px(12), y: py(12), width: rect.width - px(24), height: py(22)),
                 withAttributes: [
-                    .font: UIFont.monospacedDigitSystemFont(ofSize: 19, weight: .semibold),
+                    .font: UIFont.monospacedDigitSystemFont(ofSize: 12 * min(sx, sy), weight: .semibold),
                     .foregroundColor: accentColor,
                     .paragraphStyle: badgePara,
                 ]
@@ -573,7 +589,7 @@ final class LocationRefreshPresenter: NSObject, ObservableObject {
 
         // Subtle divider
         UIColor.white.withAlphaComponent(0.12).setFill()
-        UIRectFill(CGRect(x: 24, y: 58, width: rect.width - 48, height: 1.5))
+        UIRectFill(CGRect(x: px(12), y: py(40), width: rect.width - px(24), height: max(1, py(1))))
 
         if let secs = countdownSeconds {
             let text = (secs > 0 ? L10n.format("pip.countdown.seconds", secs) : L10n.tr("pip.countdown.now")) as NSString
@@ -581,14 +597,14 @@ final class LocationRefreshPresenter: NSObject, ObservableObject {
             bigPara.alignment = .center
             bigPara.baseWritingDirection = writingDirection
             let bigAttrs: [NSAttributedString.Key: Any] = [
-                .font: UIFont.monospacedDigitSystemFont(ofSize: secs > 0 ? 68 : 44, weight: .bold),
+                .font: UIFont.monospacedDigitSystemFont(ofSize: (secs > 0 ? 42 : 28) * min(sx, sy), weight: .bold),
                 .foregroundColor: secs > 0
                     ? UIColor(red: 1.0, green: 0.80, blue: 0.28, alpha: 1)
                     : UIColor(red: 0.16, green: 0.86, blue: 0.56, alpha: 1),
                 .paragraphStyle: bigPara,
             ]
             text.draw(
-                in: CGRect(x: 24, y: secs > 0 ? 70 : 84, width: rect.width - 48, height: secs > 0 ? 86 : 64),
+                in: CGRect(x: px(12), y: py(secs > 0 ? 48 : 58), width: rect.width - px(24), height: py(secs > 0 ? 70 : 52)),
                 withAttributes: bigAttrs
             )
 
@@ -598,12 +614,12 @@ final class LocationRefreshPresenter: NSObject, ObservableObject {
             hintPara.lineBreakMode = .byWordWrapping
             hintPara.baseWritingDirection = writingDirection
             let hintAttrs: [NSAttributedString.Key: Any] = [
-                .font: UIFont.systemFont(ofSize: 20, weight: .medium),
+                .font: UIFont.systemFont(ofSize: 12 * min(sx, sy), weight: .medium),
                 .foregroundColor: UIColor.white.withAlphaComponent(0.82),
                 .paragraphStyle: hintPara,
             ]
             hint.draw(
-                in: CGRect(x: 24, y: 158, width: rect.width - 48, height: 54),
+                in: CGRect(x: px(12), y: py(122), width: rect.width - px(24), height: py(64)),
                 withAttributes: hintAttrs
             )
         } else {
@@ -613,9 +629,9 @@ final class LocationRefreshPresenter: NSObject, ObservableObject {
             paragraph.baseWritingDirection = writingDirection
 
             (headline as NSString).draw(
-                in: CGRect(x: 24, y: 74, width: rect.width - 48, height: 46),
+                in: CGRect(x: px(12), y: py(50), width: rect.width - px(24), height: py(40)),
                 withAttributes: [
-                    .font: UIFont.systemFont(ofSize: 30, weight: .bold),
+                    .font: UIFont.systemFont(ofSize: 16 * min(sx, sy), weight: .bold),
                     .foregroundColor: UIColor.white,
                     .paragraphStyle: paragraph,
                 ]
@@ -626,9 +642,9 @@ final class LocationRefreshPresenter: NSObject, ObservableObject {
             subPara.alignment = isRTL ? .right : .left
             subPara.baseWritingDirection = writingDirection
             (subtitle as NSString).draw(
-                in: CGRect(x: 24, y: 124, width: rect.width - 48, height: 84),
+                in: CGRect(x: px(12), y: py(94), width: rect.width - px(24), height: py(90)),
                 withAttributes: [
-                    .font: UIFont.systemFont(ofSize: 22, weight: .medium),
+                    .font: UIFont.systemFont(ofSize: 12 * min(sx, sy), weight: .medium),
                     .foregroundColor: UIColor.white.withAlphaComponent(0.76),
                     .paragraphStyle: subPara,
                 ]

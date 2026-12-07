@@ -286,7 +286,7 @@
 "logs.empty.title" = "尚無協定事件";
 "logs.empty.subtitle" = "開始定位後，這裡會即時顯示連線交握與 NMEA 資料流。";
 "logs.search.prompt" = "篩選事件（如 FFFA / acknowledged）";
-"logs.telemetry.title" = "CoreLocation 即時實測";
+"logs.telemetry.title" = "最近一次定位";
 "logs.telemetry.monitoring" = "正在讀取這一次系統回報";
 "logs.telemetry.idle" = "點一下讀取一次，不會持續打開定位";
 "logs.telemetry.start" = "讀取一次";
@@ -297,7 +297,7 @@
 "logs.telemetry.hint" = "點一下「讀取一次」查看目前這一筆系統回報，不會持續打開定位。";
 "settings.shortcuts.add_location_services.subtitle" = "名稱必須是「定位服務」。加入一次後，定位按鈕會執行這條捷徑。";
 "settings.shortcuts.add_location_services" = "加入「定位服務」捷徑";
-"logs.telemetry.reading" = "正在讀取這一次系統回報";
+"logs.telemetry.reading" = "正在讀取";
 
 /* 子母畫面定位重新整理指引 */
 "pip.header" = "Reloc · 一鍵觸發定位";
@@ -538,3 +538,9 @@
 "settings.diagnostics_tab.footer" = "關閉後不再記錄新的協定事件。";
 "logs.recording_off.title" = "日誌記錄已關閉";
 "logs.recording_off.subtitle" = "目前沒有記錄協定事件。在設定裡打開「記錄協定日誌」後才會繼續寫入。";
+
+"logs.telemetry.empty" = "尚無系統回報";
+
+"logs.telemetry.refresh" = "再讀取一次";
+
+"pip.step1.returned" = "已進入定位服務。請關閉頂部開關，倒數會自動開始。";

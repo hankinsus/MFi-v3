@@ -286,7 +286,7 @@
 "logs.empty.title" = "프로토콜 이벤트 없음";
 "logs.empty.subtitle" = "위치 세션을 시작하면 실시간 iAP2 핸드셰이크와 NMEA 스트림이 표시됩니다.";
 "logs.search.prompt" = "이벤트 필터 (예: FFFA / acknowledged)";
-"logs.telemetry.title" = "실시간 CoreLocation 진단";
+"logs.telemetry.title" = "최근 위치 보고";
 "logs.telemetry.monitoring" = "이번 시스템 보고 한 번 읽는 중";
 "logs.telemetry.idle" = "한 번만 읽습니다. 위치 구독을 유지하지 않습니다.";
 "logs.telemetry.start" = "한 번 읽기";
@@ -297,7 +297,7 @@
 "logs.telemetry.hint" = "「한 번 읽기」로 현재 시스템 보고만 확인합니다. 위치 업데이트는 계속되지 않습니다.";
 "settings.shortcuts.add_location_services.subtitle" = "이름은 「定位服务」여야 합니다. 한 번 추가하면 위치 버튼이 그 단축어를 실행합니다.";
 "settings.shortcuts.add_location_services" = "「定位服务」단축어 추가";
-"logs.telemetry.reading" = "이번 시스템 보고 한 번 읽는 중";
+"logs.telemetry.reading" = "읽는 중";
 
 /* PiP 위치 새로고침 안내 */
 "pip.header" = "Reloc · 위치 새로고침";
@@ -538,3 +538,9 @@
 "settings.diagnostics_tab.footer" = "끄면 새 로그를 기록하지 않습니다.";
 "logs.recording_off.title" = "로그 기록이 꺼져 있습니다";
 "logs.recording_off.subtitle" = "프로토콜 이벤트를 기록하지 않습니다. 설정에서 프로토콜 로그 기록을 켜면 다시 저장됩니다.";
+
+"logs.telemetry.empty" = "아직 시스템 보고가 없습니다";
+
+"logs.telemetry.refresh" = "다시 읽기";
+
+"pip.step1.returned" = "위치 서비스가 열렸습니다. 위쪽 스위치를 끄면 카운트다운이 시작됩니다.";

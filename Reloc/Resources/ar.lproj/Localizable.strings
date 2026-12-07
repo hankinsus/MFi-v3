@@ -286,7 +286,7 @@
 "logs.empty.title" = "لا توجد أحداث بروتوكول";
 "logs.empty.subtitle" = "ابدأ جلسة موقع لفحص مصافحات iAP2 المباشرة وتدفقات NMEA.";
 "logs.search.prompt" = "تصفية الأحداث (مثل FFFA / acknowledged)";
-"logs.telemetry.title" = "بيانات CoreLocation المباشرة";
+"logs.telemetry.title" = "آخر تقرير موقع";
 "logs.telemetry.monitoring" = "جارٍ قراءة هذا التقرير مرة واحدة";
 "logs.telemetry.idle" = "اضغط مرة واحدة. لا تبقى قراءة الموقع مستمرة.";
 "logs.telemetry.start" = "قراءة مرة واحدة";
@@ -297,7 +297,7 @@
 "logs.telemetry.hint" = "اضغط «قراءة مرة واحدة» لرؤية التقرير الحالي. لا تبقى تحديثات الموقع قيد التشغيل.";
 "settings.shortcuts.add_location_services.subtitle" = "يجب أن يبقى الاسم 定位服务. بعد إضافته مرة واحدة، يشغّله زر الموقع.";
 "settings.shortcuts.add_location_services" = "إضافة اختصار «定位服务»";
-"logs.telemetry.reading" = "جارٍ قراءة هذا التقرير مرة واحدة";
+"logs.telemetry.reading" = "جارٍ القراءة";
 
 /* PiP Location Refresh Guide */
 "pip.header" = "Reloc · تحديث الموقع";
@@ -538,3 +538,9 @@
 "settings.diagnostics_tab.footer" = "عند الإيقاف لا تُسجَّل أحداث جديدة.";
 "logs.recording_off.title" = "تسجيل السجل متوقف";
 "logs.recording_off.subtitle" = "لا تُسجَّل أحداث البروتوكول الآن. فعّل تسجيل سجل البروتوكول من الإعدادات لاستئناف التسجيل.";
+
+"logs.telemetry.empty" = "لا يوجد تقرير من النظام بعد";
+
+"logs.telemetry.refresh" = "قراءة مرة أخرى";
+
+"pip.step1.returned" = "خدمات الموقع مفتوحة. أوقف المفتاح العلوي ليبدأ العد التنازلي.";

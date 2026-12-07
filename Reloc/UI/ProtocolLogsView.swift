@@ -213,63 +213,72 @@ struct ProtocolLogsView: View {
     }
 
     private var telemetryDashboard: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack(spacing: 8) {
-                SettingsIconBadge(systemName: "sensor.tag.radiowaves.forward.fill", color: monitor.isReadingOnce ? RelocTheme.emerald : RelocTheme.accent)
-                VStack(alignment: .leading, spacing: 1) {
-                    Text(L10n.tr("logs.telemetry.title"))
-                        .font(.subheadline.weight(.semibold))
-                    Text(monitor.isReadingOnce ? L10n.tr("logs.telemetry.reading") : L10n.tr("logs.telemetry.idle"))
-                        .font(.caption2)
+        Button {
+            RelocTheme.hapticLight()
+            monitor.readOnce()
+        } label: {
+            VStack(alignment: .leading, spacing: 10) {
+                HStack(spacing: 8) {
+                    SettingsIconBadge(systemName: "location.fill", color: RelocTheme.accent)
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(L10n.tr("logs.telemetry.title"))
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(.primary)
+                        if monitor.isReadingOnce {
+                            Text(L10n.tr("logs.telemetry.reading"))
+                                .font(.caption2)
+                                .foregroundStyle(.secondary)
+                        } else if let t = monitor.latest {
+                            Text(Self.timeFormatter.string(from: t.timestamp))
+                                .font(.caption2.monospacedDigit())
+                                .foregroundStyle(.secondary)
+                        }
+                    }
+                    Spacer()
+                    Image(systemName: "arrow.clockwise")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(.tertiary)
+                        .frame(width: 28, height: 28)
+                        .opacity(monitor.isReadingOnce ? 0.35 : 1)
+                }
+
+                if let t = monitor.latest {
+                    HStack(spacing: 8) {
+                        telemetryMetric(label: L10n.tr("logs.telemetry.coords"), value: String(format: "%.5f, %.5f", t.latitude, t.longitude))
+                        telemetryMetric(label: L10n.tr("logs.telemetry.acc_alt"), value: String(format: "±%.1fm · %.0fm", t.horizontalAccuracy, t.altitude))
+                    }
+
+                    HStack(spacing: 8) {
+                        flagBadge(
+                            title: L10n.tr("logs.telemetry.simulated"),
+                            key: "isSimulatedBySoftware",
+                            value: t.isSimulatedBySoftware,
+                            goodWhen: false
+                        )
+                        flagBadge(
+                            title: L10n.tr("logs.telemetry.accessory"),
+                            key: "isProducedByAccessory",
+                            value: t.isProducedByAccessory,
+                            goodWhen: true
+                        )
+                    }
+                } else if !monitor.isReadingOnce {
+                    Text(L10n.tr("logs.telemetry.empty"))
+                        .font(.caption)
                         .foregroundStyle(.secondary)
                 }
-                Spacer()
-                Button {
-                    RelocTheme.hapticLight()
-                    monitor.readOnce()
-                } label: {
-                    Text(L10n.tr("logs.telemetry.start"))
-                        .font(.caption.weight(.semibold))
-                        .padding(.horizontal, 12)
-                        .padding(.vertical, 6)
-                        .background(RelocTheme.accent.opacity(0.16), in: Capsule())
-                        .foregroundStyle(RelocTheme.accent)
-                }
-                .disabled(monitor.isReadingOnce)
             }
-
-            if let t = monitor.latest {
-                HStack(spacing: 8) {
-                    telemetryMetric(label: L10n.tr("logs.telemetry.coords"), value: String(format: "%.5f, %.5f", t.latitude, t.longitude))
-                    telemetryMetric(label: L10n.tr("logs.telemetry.acc_alt"), value: String(format: "±%.1fm · %.0fm", t.horizontalAccuracy, t.altitude))
-                }
-
-                HStack(spacing: 8) {
-                    flagBadge(
-                        title: L10n.tr("logs.telemetry.simulated"),
-                        key: "isSimulatedBySoftware",
-                        value: t.isSimulatedBySoftware,
-                        goodWhen: false
-                    )
-                    flagBadge(
-                        title: L10n.tr("logs.telemetry.accessory"),
-                        key: "isProducedByAccessory",
-                        value: t.isProducedByAccessory,
-                        goodWhen: true
-                    )
-                }
-            } else {
-                Text(L10n.tr("logs.telemetry.hint"))
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-            }
+            .padding(14)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+            .overlay(
+                RoundedRectangle(cornerRadius: 18, style: .continuous)
+                    .strokeBorder(Color.primary.opacity(0.06), lineWidth: 0.8)
+            )
         }
-        .padding(14)
-        .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-        .overlay(
-            RoundedRectangle(cornerRadius: 18, style: .continuous)
-                .strokeBorder(Color.primary.opacity(0.06), lineWidth: 0.8)
-        )
+        .buttonStyle(.plain)
+        .disabled(monitor.isReadingOnce)
+        .accessibilityLabel(L10n.tr("logs.telemetry.refresh"))
     }
 
     private func telemetryMetric(label: String, value: String) -> some View {

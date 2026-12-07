@@ -136,15 +136,50 @@ struct ContentView: View {
 }
 
 /// Lighter than `ultraThinMaterial`, which reads as a solid white capsule in light mode.
+/// Frosted capsule: enough fill to read the labels, enough blur that the page still shows through.
 private struct TranslucentTabBlur: UIViewRepresentable {
-    func makeUIView(context: Context) -> UIVisualEffectView {
-        let view = UIVisualEffectView(effect: UIBlurEffect(style: .systemUltraThinMaterial))
-        view.isUserInteractionEnabled = false
-        view.alpha = 0.52
-        return view
+    func makeUIView(context: Context) -> FrostedCapsuleView {
+        FrostedCapsuleView()
     }
 
-    func updateUIView(_ uiView: UIVisualEffectView, context: Context) {
-        uiView.alpha = 0.52
+    func updateUIView(_ uiView: FrostedCapsuleView, context: Context) {
+        uiView.applyStyle()
+    }
+}
+
+private final class FrostedCapsuleView: UIView {
+    private let tint = UIView()
+    private let blur = UIVisualEffectView(effect: UIBlurEffect(style: .systemThinMaterial))
+
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        isUserInteractionEnabled = false
+        tint.isUserInteractionEnabled = false
+        blur.isUserInteractionEnabled = false
+        addSubview(tint)
+        addSubview(blur)
+        applyStyle()
+    }
+
+    required init?(coder: NSCoder) { nil }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        tint.frame = bounds
+        blur.frame = bounds
+    }
+
+    override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {
+        super.traitCollectionDidChange(previousTraitCollection)
+        applyStyle()
+    }
+
+    func applyStyle() {
+        let dark = traitCollection.userInterfaceStyle == .dark
+        tint.backgroundColor = dark
+            ? UIColor(white: 0.06, alpha: 0.38)
+            : UIColor(white: 1.0, alpha: 0.46)
+        blur.effect = UIBlurEffect(style: dark ? .systemThinMaterialDark : .systemThinMaterialLight)
+        blur.alpha = 0.86
     }
 }

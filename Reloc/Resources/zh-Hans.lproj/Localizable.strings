@@ -286,7 +286,7 @@
 "logs.empty.title" = "暂无协议事件";
 "logs.empty.subtitle" = "开始定位后，这里会实时展示连接握手与 NMEA 数据流。";
 "logs.search.prompt" = "筛选事件（如 FFFA / acknowledged）";
-"logs.telemetry.title" = "CoreLocation 实时实测";
+"logs.telemetry.title" = "最近一次定位";
 "logs.telemetry.monitoring" = "正在读取这一次系统上报";
 "logs.telemetry.idle" = "点击读取一次，不会持续打开定位";
 "logs.telemetry.start" = "读取一次";
@@ -297,7 +297,7 @@
 "logs.telemetry.hint" = "点击「读取一次」查看当前这一条系统上报，不会持续打开定位。";
 "settings.shortcuts.add_location_services.subtitle" = "名称必须是「定位服务」。添加一次后，定位按钮会运行这条快捷指令。";
 "settings.shortcuts.add_location_services" = "添加「定位服务」快捷指令";
-"logs.telemetry.reading" = "正在读取这一次系统上报";
+"logs.telemetry.reading" = "正在读取";
 
 /* PiP Location Refresh Guide */
 "pip.header" = "Reloc · 一键触发定位";
@@ -538,3 +538,9 @@
 "settings.diagnostics_tab.footer" = "关闭后不再记录新的协议事件。";
 "logs.recording_off.title" = "日志记录已关闭";
 "logs.recording_off.subtitle" = "当前没有记录协议事件。在设置里打开「记录协议日志」后才会继续写入。";
+
+"logs.telemetry.empty" = "尚无系统上报";
+
+"logs.telemetry.refresh" = "再读取一次";
+
+"pip.step1.returned" = "已进入定位服务。请关闭顶部开关，倒计时会自动开始。";

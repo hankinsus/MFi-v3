@@ -286,7 +286,7 @@
 "logs.empty.title" = "No Protocol Events";
 "logs.empty.subtitle" = "Start a location session to inspect live iAP2 handshakes and NMEA streams.";
 "logs.search.prompt" = "Filter events (e.g. FFFA / acknowledged)";
-"logs.telemetry.title" = "Live CoreLocation Telemetry";
+"logs.telemetry.title" = "Last location report";
 "logs.telemetry.monitoring" = "Reading this one system report";
 "logs.telemetry.idle" = "Tap once. This does not keep a location subscription running.";
 "logs.telemetry.start" = "Read once";
@@ -297,7 +297,7 @@
 "logs.telemetry.hint" = "Tap Read once to see the current system report. Location updates do not stay on.";
 "settings.shortcuts.add_location_services.subtitle" = "The name must stay 定位服务. After you add it once, the location button runs that Shortcut.";
 "settings.shortcuts.add_location_services" = "Add the “定位服务” Shortcut";
-"logs.telemetry.reading" = "Reading this one system report";
+"logs.telemetry.reading" = "Reading";
 
 /* PiP Location Refresh Guide */
 "pip.header" = "Reloc · Location Refresh";
@@ -538,3 +538,9 @@
 "settings.diagnostics_tab.footer" = "Off stops new log events.";
 "logs.recording_off.title" = "Logging is off";
 "logs.recording_off.subtitle" = "Protocol events are not being recorded. Turn Record protocol logs on in Settings to capture them again.";
+
+"logs.telemetry.empty" = "No system report yet";
+
+"logs.telemetry.refresh" = "Read again";
+
+"pip.step1.returned" = "Location Services is open. Turn the top switch off and the countdown starts.";

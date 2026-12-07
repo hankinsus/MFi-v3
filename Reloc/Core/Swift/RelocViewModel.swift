@@ -633,6 +633,11 @@ public final class RelocViewModel: ObservableObject {
         }
         if isLocationRefreshGuideActive || isRestoreRefreshGuideActive {
             LocationRefreshPresenter.shared.restoreInlineGuideIfNeeded()
+            reconcileLocationGuideAfterReturn()
+        }
+        if awaitingShortcutInstallReturn {
+            awaitingShortcutInstallReturn = false
+            attemptLocationServicesShortcut(token: settingsJumpToken, allowInstallFallback: false)
         }
     }
 
@@ -649,6 +654,9 @@ public final class RelocViewModel: ObservableObject {
             resumeMapFollowOnForeground = true
         }
         coreLocation.stopMapFollow()
+        if visibleTab == 1 {
+            coreLocation.readOnce()
+        }
     }
 
     // MARK: - Coordinate Mapping Helpers
@@ -3380,14 +3388,14 @@ public final class RelocViewModel: ObservableObject {
     }
 
     public func openLocationServicesSettings() {
-        // iPhone 17 Pro on current iOS stayed inside Reloc when these URLs were opened,
-        // and `open()` success was not proof that Settings appeared. `App-Prefs:` and
-        // the app's own settings URL previously landed on Settings → Apps, so they are
-        // not used. Each candidate is kept only if the app actually resigns active.
+        // In-app prefs: and settings-navigation URLs stay inside this SideStore build.
+        // The installed Shortcut named 定位服务 is what actually opens Location Services,
+        // so it runs immediately. App-Prefs: and the app's own settings URL are not used.
         settingsJumpToken += 1
         let token = settingsJumpToken
         locationServicesJumpNeedsManual = false
-        attemptLocationServicesJump(Self.locationServicesCandidates, index: 0, token: token, usePrivateWorkspace: false)
+        LocationRefreshPresenter.shared.armSystemOverlay()
+        attemptLocationServicesShortcut(token: token, allowInstallFallback: true)
     }
 
     /// None of these is `App-Prefs:` or the app's own settings URL. Opening any
@@ -3410,7 +3418,7 @@ public final class RelocViewModel: ObservableObject {
             self.settingsJumpArmed = false
             self.openLocationServicesSettings()
         }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 1.1) { [weak self] in
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { [weak self] in
             guard let self, self.settingsJumpArmed else { return }
             guard stillNeeded(self) || self.snapshot.isRunning || self.isRestoringRealLocation else {
                 self.settingsJumpArmed = false
@@ -3457,27 +3465,78 @@ public final class RelocViewModel: ObservableObject {
         return components?.url
     }
 
-    /// In-app URLs stayed inside Reloc. Ask Shortcuts to run 「定位服务」.
-    /// If that also stays inside Reloc, the Shortcut is not installed yet.
-    private func attemptLocationServicesShortcut(token: Int) {
+    private var awaitingShortcutInstallReturn = false
+    private var didLeaveForLocationServicesPage = false
+
+    /// Ask Shortcuts to run 「定位服务」 immediately. Reloc must leave the foreground.
+    /// If it stays active, the Shortcut is not installed yet.
+    private func attemptLocationServicesShortcut(token: Int, allowInstallFallback: Bool) {
         guard token == settingsJumpToken else { return }
         guard let url = Self.locationServicesShortcutRunURL else {
-            presentLocationServicesShortcutInstaller(token: token)
+            if allowInstallFallback {
+                presentLocationServicesShortcutInstaller(token: token)
+            } else {
+                markLocationServicesJumpFailed()
+            }
             return
         }
+        LocationRefreshPresenter.shared.armSystemOverlay()
         UIApplication.shared.open(url, options: [:]) { [weak self] _ in
             Task { @MainActor in
-                try? await Task.sleep(nanoseconds: 1_000_000_000)
+                try? await Task.sleep(nanoseconds: 450_000_000)
                 guard let self, token == self.settingsJumpToken else { return }
-                if UIApplication.shared.applicationState != .active { return }
-                self.presentLocationServicesShortcutInstaller(token: token)
+                if UIApplication.shared.applicationState != .active {
+                    self.store.locationServicesShortcutReady = true
+                    self.didLeaveForLocationServicesPage = true
+                    return
+                }
+                self.store.locationServicesShortcutReady = false
+                if allowInstallFallback {
+                    self.presentLocationServicesShortcutInstaller(token: token)
+                } else {
+                    self.markLocationServicesJumpFailed()
+                }
             }
         }
+    }
+
+    /// After returning from Location Services, match the guide to the switch the user actually left.
+    private func reconcileLocationGuideAfterReturn() {
+        guard isLocationRefreshGuideActive, snapshot.isRunning, !isAccessoryLocationConfirmed else { return }
+        let status = coreLocation.authorizationStatus
+        if status == .denied || status == .restricted {
+            if !locationRefreshSawDisabled {
+                locationRefreshSawDisabled = true
+                startLocationRefreshCountdown()
+            }
+            return
+        }
+        if locationRefreshSawDisabled {
+            refreshCountdownTask?.cancel()
+            refreshCountdownTask = nil
+            LocationRefreshPresenter.shared.updateLocationRefresh(
+                step: 3,
+                headline: L10n.tr("pip.step3.reopened.headline"),
+                subtitle: L10n.tr("pip.step3.reopened.subtitle")
+            )
+            session?.triggerFastBurst(seconds: 25.0)
+            schedulePostRefreshRecoveryWatchdog()
+            didLeaveForLocationServicesPage = false
+            return
+        }
+        guard didLeaveForLocationServicesPage else { return }
+        didLeaveForLocationServicesPage = false
+        LocationRefreshPresenter.shared.updateLocationRefresh(
+            step: 1,
+            headline: L10n.tr("pip.step1.headline"),
+            subtitle: L10n.tr("pip.step1.returned")
+        )
     }
 
     /// Opens the iCloud page that adds the Shortcut. Leaving Reloc for that page is not a Location Services success.
     private func presentLocationServicesShortcutInstaller(token: Int) {
         guard token == settingsJumpToken else { return }
+        awaitingShortcutInstallReturn = true
         locationServicesJumpNeedsManual = true
         let manual = L10n.tr("pip.jump.manual")
         if isLocationRefreshGuideActive || isRestoreRefreshGuideActive {

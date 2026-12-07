@@ -320,6 +320,7 @@ public final class CredentialStore {
         static let lastLongitude = "reloc.lastLon"
         static let lastAltitude = "reloc.lastAlt"
         static let hasUserTarget = "reloc.hasUserTarget"
+        static let locationServicesShortcutReady = "reloc.locationServicesShortcutReady"
     }
 
     public var intervalSeconds: Double {
@@ -393,6 +394,12 @@ public final class CredentialStore {
 
     /// True after the user picks or starts a point. A missing key on an older install
     /// follows the saved coordinate; a fresh install has neither and stays on real GPS.
+    /// Set after `shortcuts://run-shortcut?name=定位服务` actually leaves Reloc.
+    public var locationServicesShortcutReady: Bool {
+        get { defaults.bool(forKey: Keys.locationServicesShortcutReady) }
+        set { defaults.set(newValue, forKey: Keys.locationServicesShortcutReady) }
+    }
+
     public var hasUserSelectedTarget: Bool {
         get {
             if defaults.object(forKey: Keys.hasUserTarget) != nil {
