@@ -46,37 +46,17 @@ enum RelocTheme {
     }
 }
 
-/// Matches the system 「Apple 地图样式」 menu. Ultra-thin blur keeps the map visible.
-/// The system menu also lays a warm cream (light) or light-gray (dark) wash on that
-/// blur. Ultra-thin alone keeps the dark-mode vibrancy, which reads black.
+/// Matches the system 「Apple 地图样式」 menu. That popover is an ultra-thin blur:
+/// the map stays visible through it. `.regularMaterial` is the darker, more solid
+/// plate that made the tab bar, place card, and HUD circles look opaque.
 enum RelocPopoverChrome {
     static let cornerRadius: CGFloat = 28
     static let material: Material = .ultraThinMaterial
-    static let stroke = Color.primary.opacity(0.10)
+    static let stroke = Color.primary.opacity(0.12)
     static let strokeWidth: CGFloat = 0.5
-    static let shadow = Color.black.opacity(0.14)
+    static let shadow = Color.black.opacity(0.16)
     static let shadowRadius: CGFloat = 2
     static let shadowY: CGFloat = 1
-
-    static func lift(_ scheme: ColorScheme) -> Color {
-        switch scheme {
-        case .dark:
-            return Color.white.opacity(0.20)
-        default:
-            return Color(red: 0.99, green: 0.975, blue: 0.94).opacity(0.62)
-        }
-    }
-}
-
-struct RelocPopoverPlate<S: InsettableShape>: View {
-    @Environment(\.colorScheme) private var colorScheme
-    var shape: S
-
-    var body: some View {
-        shape.fill(RelocPopoverChrome.material)
-            .overlay { shape.fill(RelocPopoverChrome.lift(colorScheme)) }
-            .overlay { shape.strokeBorder(RelocPopoverChrome.stroke, lineWidth: RelocPopoverChrome.strokeWidth) }
-    }
 }
 
 struct RelocPopoverSurface: ViewModifier {
@@ -84,9 +64,11 @@ struct RelocPopoverSurface: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .background {
-                RelocPopoverPlate(shape: RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
-            }
+            .background(RelocPopoverChrome.material, in: RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
+            .overlay(
+                RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+                    .strokeBorder(RelocPopoverChrome.stroke, lineWidth: RelocPopoverChrome.strokeWidth)
+            )
             .shadow(color: RelocPopoverChrome.shadow, radius: RelocPopoverChrome.shadowRadius, y: RelocPopoverChrome.shadowY)
     }
 }
@@ -145,8 +127,11 @@ struct MapHUDIconButton: View {
                     if isActive {
                         Circle().fill(activeColor)
                     } else {
-                        RelocPopoverPlate(shape: Circle())
+                        Circle().fill(RelocPopoverChrome.material)
                     }
+                }
+                .overlay {
+                    Circle().strokeBorder(RelocPopoverChrome.stroke, lineWidth: RelocPopoverChrome.strokeWidth)
                 }
                 .shadow(color: RelocPopoverChrome.shadow, radius: RelocPopoverChrome.shadowRadius, y: RelocPopoverChrome.shadowY)
         }

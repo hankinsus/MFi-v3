@@ -125,7 +125,7 @@
 "map.restore.banner.refresh_now" = "今すぐ更新";
 
 "map.live.confirmed.title" = "アクセサリGPSが有効です";
-"map.live.confirmed.subtitle" = "外部ソース確認済み（isProducedByAccessory = true）。他のアプリに切り替えて問題ありません。";
+"map.live.confirmed.subtitle" = "外部ソース確認済み。";
 "map.live.waiting_sub.detail" = "MFi認証は完了しましたが、iOSがまだアクセサリ位置情報を開始していません。";
 "map.live.pending_lock.detail" = "NMEAは接続済みですが、iOSがキャッシュ済みの位置情報を保持しています。下からワンタップ更新（7秒PiPタイマー付き）を実行してください。";
 "map.live.pending_lock.distant_detail" = "指定地点が現在地から15km以上離れており、iOSのWi-Fi／基地局検証（CLNmeaScreener）によりブロックされています。下から更新してください。機内モード使用時は「設定 → Wi-Fi」でWi-Fiを完全にオフ（コントロールセンターではスキャン継続）にするか、防回弾ルールを併用してください。";

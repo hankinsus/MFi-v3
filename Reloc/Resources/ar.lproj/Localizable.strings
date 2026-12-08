@@ -125,7 +125,7 @@
 "map.restore.banner.refresh_now" = "تحديث الآن";
 
 "map.live.confirmed.title" = "GPS الإكسسوار نشط";
-"map.live.confirmed.subtitle" = "تم التحقق من المصدر الخارجي (isProducedByAccessory = true). آمن التبديل بين التطبيقات.";
+"map.live.confirmed.subtitle" = "تم التحقق من المصدر الخارجي.";
 "map.live.waiting_sub.detail" = "نجحت مصادقة MFi، لكن النظام لم يبدأ موقع الإكسسوار بعد.";
 "map.live.pending_lock.detail" = "متصل بـ NMEA، لكن iOS لا يزال يحتفظ بموقعه المؤقت. انقر أدناه للتحديث بنقرة واحدة (مع مؤقت PiP 7 ثوانٍ).";
 "map.live.pending_lock.distant_detail" = "الهدف يبعد أكثر من 15 كم عن موقعك الحقيقي ومحجوب بواسطة فلترة Wi-Fi/شبكة iOS (CLNmeaScreener). انقر على التحديث أدناه؛ عند استخدام وضع الطيران، أوقف Wi-Fi تمامًا من الإعدادات ← Wi-Fi (مركز التحكم لا يزال يمسح)، أو استخدم قواعد منع الارتداد.";

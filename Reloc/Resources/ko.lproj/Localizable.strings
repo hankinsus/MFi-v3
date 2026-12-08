@@ -125,7 +125,7 @@
 "map.restore.banner.refresh_now" = "지금 새로고침";
 
 "map.live.confirmed.title" = "외장 GPS가 100% 활성화됨";
-"map.live.confirmed.subtitle" = "시스템이 외장 소스(isProducedByAccessory = true)를 확인했습니다. 다른 앱으로 전환해도 됩니다.";
+"map.live.confirmed.subtitle" = "시스템이 외장 소스를 확인했습니다.";
 "map.live.waiting_sub.detail" = "MFi 인증은 완료되었으나 시스템이 외장 GPS 위치를 아직 시작하지 않았습니다.";
 "map.live.pending_lock.detail" = "NMEA 스트림이 연결되었으나 iOS가 기존 캐시 위치를 유지 중입니다. 아래 원탭 새로고침으로 강제 전환할 수 있습니다.";
 "map.live.pending_lock.distant_detail" = "목표가 실제 위치에서 15 km 이상 떨어져 iOS Wi-Fi/기지국 검증(CLNmeaScreener)에 의해 차단되었습니다. 아래 새로고침을 실행하세요. 에어플레인 모드 사용 시 '설정 → Wi-Fi'에서 Wi-Fi를 완전히 끄거나(제어 센터 해제는 스캔 유지) 프록시 규칙을 함께 사용하세요.";

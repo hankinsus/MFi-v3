@@ -125,7 +125,7 @@
 "map.restore.banner.refresh_now" = "立即刷新";
 
 "map.live.confirmed.title" = "外设 GPS 已 100% 生效";
-"map.live.confirmed.subtitle" = "系统已确认外设来源（isProducedByAccessory = true），可直接切去任意 App";
+"map.live.confirmed.subtitle" = "系统已确认外设来源";
 "map.live.waiting_sub.detail" = "MFi 鉴权已通过，但系统尚未开始外设定位。";
 "map.live.pending_lock.detail" = "NMEA 已连通，但系统仍在沿用本机缓存定位。点击下方一键刷新（含悬浮 7 秒倒计时）即可 100% 强制切换。";
 "map.live.pending_lock.distant_detail" = "目标距真实位置 >15 km，已被系统 Wi-Fi / 基站筛选（CLNmeaScreener）拦截。点击下方一键刷新；开启飞行模式时请同时在系统「设置 → 无线局域网」彻底关闭 Wi-Fi（控制中心仅断开仍会扫描），或配合防回弹规则使用。";

@@ -125,7 +125,7 @@
 "map.restore.banner.refresh_now" = "Refresh Now";
 
 "map.live.confirmed.title" = "Accessory GPS Active";
-"map.live.confirmed.subtitle" = "Verified external source (isProducedByAccessory = true). Safe to switch apps.";
+"map.live.confirmed.subtitle" = "Verified external source.";
 "map.live.waiting_sub.detail" = "MFi auth succeeded, but iOS has not started accessory location yet.";
 "map.live.pending_lock.detail" = "NMEA connected, but iOS is still holding its cached location. Tap below for a 1-tap refresh (with 7s PiP timer).";
 "map.live.pending_lock.distant_detail" = "Target is >15 km from your real location and blocked by iOS Wi-Fi/Cell screening (CLNmeaScreener). Tap refresh below; when using Airplane Mode, also turn Wi-Fi fully OFF in Settings → Wi-Fi (Control Center still scans), or use anti-snapback rules.";

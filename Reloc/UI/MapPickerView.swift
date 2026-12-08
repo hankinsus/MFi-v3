@@ -548,7 +548,8 @@ struct MapPickerView: View {
                     .font(.system(size: 16, weight: .semibold))
                     .foregroundStyle(Color.primary)
                     .frame(width: 44, height: 44)
-                    .background { RelocPopoverPlate(shape: Circle()) }
+                    .background(Circle().fill(RelocPopoverChrome.material))
+                    .overlay(Circle().strokeBorder(RelocPopoverChrome.stroke, lineWidth: RelocPopoverChrome.strokeWidth))
                     .shadow(color: RelocPopoverChrome.shadow, radius: RelocPopoverChrome.shadowRadius, y: RelocPopoverChrome.shadowY)
             }
             .buttonStyle(.plain)

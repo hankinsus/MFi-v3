@@ -264,14 +264,12 @@ struct ProtocolLogsView: View {
                     HStack(spacing: 8) {
                         flagBadge(
                             title: L10n.tr("logs.telemetry.simulated"),
-                            key: "isSimulatedBySoftware",
                             value: sample.isSimulatedBySoftware,
                             goodWhen: false,
                             word: simulatedWord
                         )
                         flagBadge(
                             title: L10n.tr("logs.telemetry.accessory"),
-                            key: "isProducedByAccessory",
                             value: sample.isProducedByAccessory,
                             goodWhen: true,
                             word: accessoryWord
@@ -367,7 +365,7 @@ struct ProtocolLogsView: View {
         .background(Color.secondary.opacity(0.08), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
     }
 
-    private func flagBadge(title: String, key: String, value: Bool?, goodWhen: Bool, word: (Bool) -> String) -> some View {
+    private func flagBadge(title: String, value: Bool?, goodWhen: Bool, word: (Bool) -> String) -> some View {
         let text = value.map(word) ?? L10n.tr("logs.flag.unknown")
         let tint: Color = {
             guard let v = value else { return .secondary }
@@ -376,17 +374,10 @@ struct ProtocolLogsView: View {
         return HStack(spacing: 5) {
             Image(systemName: value == goodWhen ? "checkmark.circle.fill" : (value == nil ? "questionmark.circle" : "exclamationmark.triangle.fill"))
                 .font(.caption2)
-            VStack(alignment: .leading, spacing: 0) {
-                Text("\(title): \(text)")
-                    .font(.system(size: 12, weight: .semibold))
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.75)
-                Text(key)
-                    .font(.system(size: 9, design: .monospaced))
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.75)
-            }
+            Text("\(title): \(text)")
+                .font(.system(size: 12, weight: .semibold))
+                .lineLimit(1)
+                .minimumScaleFactor(0.75)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, 9)

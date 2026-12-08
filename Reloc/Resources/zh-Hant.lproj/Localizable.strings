@@ -125,7 +125,7 @@
 "map.restore.banner.refresh_now" = "立即重新整理";
 
 "map.live.confirmed.title" = "外設 GPS 已 100% 生效";
-"map.live.confirmed.subtitle" = "系統已確認外設來源（isProducedByAccessory = true），可直接切換至其他 App";
+"map.live.confirmed.subtitle" = "系統已確認外設來源";
 "map.live.waiting_sub.detail" = "MFi 驗證已通過，但系統尚未開始外設定位。";
 "map.live.pending_lock.detail" = "NMEA 已連通，但系統仍在沿用本機快取定位。點擊下方一鍵重新整理（含懸浮倒數計時）即可強制切換。";
 "map.live.pending_lock.distant_detail" = "目標距真實位置 >15 km，已被系統 Wi-Fi / 基地台篩選（CLNmeaScreener）攔截。點擊下方一鍵重新整理；開啟飛航模式時請同時於系統「設定 → Wi-Fi」徹底關閉 Wi-Fi（控制中心僅中斷仍會掃描），或搭配防回彈規則使用。";
