@@ -30,6 +30,8 @@ public final class BackgroundKeepAlive: NSObject, CLLocationManagerDelegate {
     public private(set) var showsBackgroundIndicator: Bool = true
 
     public var onDiagnostic: ((String, [String: Any]) -> Void)?
+    /// When false, status snapshots are not built or delivered. Location keep-alive is unchanged.
+    public var recordsDiagnostics = true
     public var onLocationUpdate: ((CLLocation) -> Void)?
     public var onAuthorizationChange: ((CLAuthorizationStatus, CLAccuracyAuthorization) -> Void)?
     public var onForegroundResume: (() -> Void)?
@@ -298,6 +300,7 @@ public final class BackgroundKeepAlive: NSObject, CLLocationManagerDelegate {
     }
 
     private func emitStatus(_ event: String, appStateOverride: String? = nil) {
+        guard recordsDiagnostics else { return }
         let statusName: String
         switch locationManager.authorizationStatus {
         case .authorizedAlways: statusName = "always"

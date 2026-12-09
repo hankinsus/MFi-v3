@@ -1,5 +1,6 @@
 import AppIntents
 import SwiftUI
+import UIKit
 
 @main
 struct RelocApp: App {
@@ -34,27 +35,31 @@ struct ContentView: View {
     @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
-        TabView(selection: $viewModel.selectedTab) {
-            MapPickerView(viewModel: viewModel, switchToConfig: { viewModel.selectedTab = 1 })
-                .tabItem {
-                    Label(L10n.tr("tab.location"), systemImage: "location.north.circle.fill")
-                }
-                .tag(0)
-
-            ConfigurationView(viewModel: viewModel)
-                .tabItem {
-                    Label(L10n.tr("tab.settings"), systemImage: "gearshape.fill")
-                }
-                .tag(1)
-
-            ProtocolLogsView(viewModel: viewModel)
-                .tabItem {
-                    Label(L10n.tr("tab.logs"), systemImage: "waveform.path.ecg")
-                }
-                .tag(2)
+        ZStack {
+            page(0) {
+                MapPickerView(viewModel: viewModel, switchToConfig: { viewModel.selectedTab = 2 })
+            }
+            page(1) {
+                ProtocolLogsView(viewModel: viewModel)
+            }
+            page(2) {
+                ConfigurationView(viewModel: viewModel)
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            floatingTabBar
+                .padding(.horizontal, 16)
+                .padding(.top, 8)
+                .padding(.bottom, 6)
         }
         .onAppear {
             viewModel.processPendingInboxFiles()
+            viewModel.pauseIdleLocationIfNeeded(visibleTab: viewModel.selectedTab)
+            viewModel.resumeInterruptedSessionIfNeeded()
+        }
+        .relocOnChange(of: viewModel.selectedTab) { tab in
+            viewModel.pauseIdleLocationIfNeeded(visibleTab: tab)
         }
         .relocOnChange(of: scenePhase) { phase in
             if phase == .active {
@@ -71,5 +76,54 @@ struct ContentView: View {
         } message: {
             Text(viewModel.alertMessage ?? "")
         }
+    }
+
+    private func page<Content: View>(_ tag: Int, @ViewBuilder content: () -> Content) -> some View {
+        let active = viewModel.selectedTab == tag
+        return content()
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .opacity(active ? 1 : 0)
+            .allowsHitTesting(active)
+            .accessibilityHidden(!active)
+            .zIndex(active ? 1 : 0)
+    }
+
+    private var floatingTabBar: some View {
+        HStack(spacing: 0) {
+            tabButton(tag: 0, title: L10n.tr("tab.map"), systemImage: "map.fill")
+            tabButton(tag: 1, title: L10n.tr("tab.logs"), systemImage: "waveform.path.ecg")
+            tabButton(tag: 2, title: L10n.tr("tab.settings"), systemImage: "gearshape.fill")
+        }
+        .padding(.horizontal, 4)
+        .padding(.vertical, 6)
+        .relocPopoverSurface()
+        .accessibilityElement(children: .contain)
+    }
+
+    private func tabButton(tag: Int, title: String, systemImage: String) -> some View {
+        let selected = viewModel.selectedTab == tag
+        return Button {
+            guard viewModel.selectedTab != tag else { return }
+            RelocTheme.hapticLight()
+            viewModel.selectedTab = tag
+        } label: {
+            VStack(spacing: 3) {
+                Image(systemName: systemImage)
+                    .font(.system(size: 20, weight: .semibold))
+                    .frame(height: 22)
+                Text(title)
+                    .font(.system(size: 11, weight: selected ? .semibold : .medium))
+                    .lineLimit(2)
+                    .minimumScaleFactor(0.75)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .foregroundStyle(selected ? RelocTheme.accent : Color(uiColor: .secondaryLabel))
+            .frame(maxWidth: .infinity)
+            .frame(minHeight: 50)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(selected ? .isSelected : [])
     }
 }

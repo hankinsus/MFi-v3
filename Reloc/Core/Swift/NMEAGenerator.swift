@@ -232,8 +232,8 @@ public enum NMEAGenerator {
 public struct NMEATelemetrySynthesizer: Sendable {
     public struct Frame: Equatable, Sendable {
         public var location: TargetLocation
-        public let hdop: Double
-        public let satellites: Int
+        public var hdop: Double
+        public var satellites: Int
         public let geoidSeparation: Double
     }
 

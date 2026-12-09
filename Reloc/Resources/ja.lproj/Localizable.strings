@@ -1,4 +1,5 @@
 /* Tabs & Common */
+"tab.map" = "地図";
 "tab.location" = "位置情報";
 "tab.settings" = "設定";
 "tab.logs" = "診断";
@@ -38,13 +39,13 @@
 /* Settings */
 "settings.title" = "設定";
 "settings.section.location" = "位置情報オプション";
-"settings.nmea_interval" = "NMEA送信間隔 · %.1f秒";
+"settings.nmea_interval" = "送信間隔 · %.1f秒";
 "settings.duration" = "セッション時間";
 "settings.duration.continuous" = "連続実行";
 "settings.duration.seconds" = "%d秒";
 "settings.duration.hours" = "%d時間";
 "settings.gcj02" = "中国本土 GCJ-02 座標補正";
-"settings.micro_jitter" = "微小ゆらぎ（±0.6m GPSドリフト）";
+"settings.micro_jitter" = "微小ゆらぎ";
 "settings.dynamic_island.title" = "Dynamic Island 位置表示";
 "settings.dynamic_island.on_hint" = "バックグラウンド時にDynamic Island／ステータスバーへ表示";
 "settings.dynamic_island.off_ready" = "非表示（サイレントバックグラウンド位置情報で動作）";
@@ -62,12 +63,12 @@
 "settings.apple_map_style" = "Appleマップのスタイル";
 "settings.appearance.footer" = "標準ではAppleマップ（MapKit）を使用します。純粋な国際WGS-84タイルを使用する場合は、世界市街図、OpenStreetMap、または世界衛星写真に切り替えてください。";
 "settings.section.shortcuts" = "ショートカット";
-"settings.shortcuts.start_summary" = "お気に入りを選択 → GPS開始 → 位置情報サービスを開いてキャッシュ消去";
-"settings.shortcuts.stop_summary" = "GPS停止 → 7秒PiPタイマー表示＆位置情報サービスを開いて本来のGPSへ復帰";
+"settings.shortcuts.start_summary" = "保存した場所でGPSを開始します。位置が完全にロックされるまで位置情報サービスを開こうとします。15 km以内も含みます。";
+"settings.shortcuts.stop_summary" = "仮想GPSを停止し、実際の位置に戻します。";
 "settings.shortcuts.open_app" = "Apple「ショートカット」を開く";
 "settings.shortcuts.copy_prefs_title" = "位置情報サービスのリンクをコピー";
 "settings.shortcuts.copied" = "コピー済み";
-"settings.shortcuts.footer" = "「ショートカット」アプリでRelocを検索すると、これら2つのアクションを追加できます。「ショートカット」標準の「URLを開く」アクションを続けて使う場合は、「仮想位置情報を開始」の後に prefs:root=Privacy&path=LOCATION を渡してください。";
+"settings.shortcuts.footer" = "ショートカットでRelocを検索して追加します。ロックされるまで位置情報サービスを開こうとし、15 km以内は短いカウントです。開始後に「URLを開く」へ prefs:root=Privacy&path=LOCATION を渡すこともできます。";
 
 /* Map Picker */
 "map.search.placeholder" = "場所を検索 または 緯度, 経度";
@@ -77,7 +78,7 @@
 "map.menu.style" = "Appleマップのスタイル";
 "map.menu.coordinates" = "座標";
 "map.menu.manual_input" = "座標を入力";
-"map.pin.active" = "適用中の位置";
+"map.pin.active" = "選択した位置";
 "map.pin.pending" = "更新予定の位置";
 "map.unknown_place" = "名称不明の場所";
 "map.selected_place" = "選択中の場所";
@@ -85,12 +86,21 @@
 "map.wgs84_coord" = "WGS-84座標";
 
 "map.status.confirmed" = "アクセサリGPS有効 ✓";
+"map.status.accessory_inactive" = "外部ソースは未適用";
+"map.status.accessory_reported" = "外部ソース応答 · 未固定";
 "map.status.pending_refresh" = "更新が必要 · ACK %d";
 "map.status.switching" = "GPSロック中 · ACK %d";
-"map.status.auth_refresh" = "認証済み · 更新が必要";
-"map.status.auth_waking" = "認証済み · 購読中…";
+"map.status.auth_refresh" = "認証済み · 位置情報の更新待ち";
+"map.status.auth_waking" = "認証済み · 位置情報を起動中…";
 "map.status.connecting" = "位置情報を開始中…";
-"map.status.idle" = "待機中 · 地点を選択";
+"map.status.idle" = "準備完了 · 実際の位置";
+"map.status.real" = "実際の位置";
+"map.status.ready_pick" = "準備完了 · 地点選択";
+"map.hud.location_services" = "位置情報サービス";
+"map.airplane.hint" = "機内モードはコントロールセンターで切り替えてください。このアイコンは状態の表示だけです。";
+"map.airplane.on" = "機内モード オン";
+"map.airplane.off" = "機内モード オフ";
+"map.airplane.unknown" = "機内モード不明";
 
 "map.altitude.resolving" = "標高取得中…";
 "map.altitude.value" = "標高 %.1fm";
@@ -99,16 +109,16 @@
 "map.interrupted.subtitle" = "前回の位置を再開：%@";
 
 "map.stop_confirm.title" = "シミュレーションを停止して本来の位置に戻しますか？";
-"map.stop_confirm.button" = "停止して復元";
+"map.stop_confirm.button" = "位置を復元";
 "map.stop_confirm.message" = "停止すると、iOSは端末の本来のGPS位置情報に切り替わります。";
 
-"map.permission.denied" = "位置情報の権限がオフのため、アクセサリ購読を開始できません。";
+"map.permission.denied" = "位置情報の権限がオフのため、アクセサリ位置情報を開始できません。";
 "map.permission.reduced" = "「正確な位置情報」がオフのため、アクセサリGPSがロックできない、またはずれる場合があります。";
 "map.restored.notice" = "端末の本来のGPS位置情報に戻りました";
 "map.last_error" = "直前のエラー：%@";
 
 "map.button.update_location" = "この位置に更新";
-"map.button.stop_restore" = "停止して復元";
+"map.button.stop_restore" = "位置を復元";
 "map.button.start" = "位置情報を開始";
 
 "map.restore.banner.stale" = "アクセサリ接続は終了しましたが、iOSに直前の位置キャッシュが残っています（屋内ではよくある現象です）。下のワンタップ更新で本来のGPSに戻せます。";
@@ -117,14 +127,16 @@
 "map.restore.banner.refresh_now" = "今すぐ更新";
 
 "map.live.confirmed.title" = "アクセサリGPSが有効です";
-"map.live.confirmed.subtitle" = "外部ソース確認済み（isProducedByAccessory = true）。他のアプリに切り替えて問題ありません。";
-"map.live.waiting_sub.detail" = "MFi認証は完了しましたが、iOSがまだアクセサリGPSを購読していません。下からワンタップ更新（7秒PiPタイマー付き）を実行してください。";
+"map.live.confirmed.subtitle" = "外部ソース確認済み。";
+"map.live.waiting_sub.detail" = "MFi認証は完了しましたが、iOSがまだアクセサリ位置情報を開始していません。";
 "map.live.pending_lock.detail" = "NMEAは接続済みですが、iOSがキャッシュ済みの位置情報を保持しています。下からワンタップ更新（7秒PiPタイマー付き）を実行してください。";
 "map.live.pending_lock.distant_detail" = "指定地点が現在地から15km以上離れており、iOSのWi-Fi／基地局検証（CLNmeaScreener）によりブロックされています。下から更新してください。機内モード使用時は「設定 → Wi-Fi」でWi-Fiを完全にオフ（コントロールセンターではスキャン継続）にするか、防回弾ルールを併用してください。";
 "map.live.refresh_button" = "位置情報サービスをワンタップ更新（PiPガイド）";
 "map.live.connecting" = "ローカルアクセサリ通信路の作成とMFi認証を実行中…";
-"map.live.waking_sub" = "認証完了。システムのアクセサリGPS購読を起動中…";
+"map.live.waking_sub" = "認証完了。システムのアクセサリGPS位置情報を起動中…";
 "map.live.injecting" = "高速NMEAストリームを送信中、システムロックを待機しています…";
+"map.live.screening" = "外部ソースは応答していますが、座標はまだ目標に固定されていません。基地局や Wi-Fi が位置を引き戻すことがあります。";
+"map.live.accessory_inactive" = "外部ソースは未適用です。端末自身の位置を使っています。";
 "map.live.force_refresh" = "更新";
 
 "map.search.error.not_found" = "一致する場所が見つかりません。別のキーワードでお試しください。";
@@ -132,7 +144,7 @@
 "map.search.error.network" = "検索に失敗しました。ネットワーク接続を確認してください。";
 
 /* Places Sheet */
-"places.title" = "保存済み・ルート";
+"places.title" = "保存した場所";
 "places.picker" = "カテゴリ";
 "places.tab.favorites" = "場所 (%d)";
 "places.tab.routes" = "ルート (%d)";
@@ -230,22 +242,23 @@
 "gpx.error.invalid_xml" = "無効なGPX XML形式です：%@";
 "gpx.error.no_coordinates" = "このGPXファイルに有効な座標が見つかりませんでした。";
 "gpx.error.stop_session_first" = "GPXファイルを読み込む前に、実行中のルートシミュレーションを停止してください。";
+"gpx.error.routes_removed" = "ルートファイルは読み込めません。点が1つの GPX だけ、地図のピンに使えます。";
 
 /* Backup & Migration (JSON) */
 "settings.section.backup" = "バックアップと移行";
-"settings.backup.footer" = "保存済みの場所とルートをすべてJSON形式で書き出し、機種変更や共有に利用できます。読み込み時は重複を自動で除外して安全に統合します。GPXファイルの読み込みにも対応しています。";
-"backup.action.export" = "場所とルートを書き出す（JSON）";
-"backup.action.import" = "バックアップを読み込む（JSON）";
-"backup.action.import_any" = "バックアップ／GPXを読み込む";
-"backup.export.summary" = "場所 %d件 · ルート %d件";
-"backup.import.subtitle" = "Reloc JSONバックアップ・GPXファイル対応";
-"backup.import.success" = "読み込み完了：場所 %d件、ルート %d件を追加しました。";
-"backup.import.success_with_updates" = "読み込み完了：場所 %d件、ルート %d件を追加（%d件を更新）しました。";
+"settings.backup.footer" = "保存した場所を JSON で書き出して、機種変更や共有に使えます。読み込みは重複を除いて結合し、既存の場所は置き換えません。";
+"backup.action.export" = "場所を書き出す";
+"backup.action.import" = "バックアップを読み込む";
+"backup.action.import_any" = "バックアップを読み込む";
+"backup.export.summary" = "場所 %d 件";
+"backup.import.subtitle" = "Reloc の JSON バックアップのみ";
+"backup.import.success" = "読み込み完了：場所を %d 件追加しました。";
+"backup.import.success_with_updates" = "読み込み完了：場所を %d 件追加しました（%d 件を更新）。";
 "backup.error.unreadable" = "選択したバックアップファイルを読み込めませんでした。";
 "backup.error.too_large" = "バックアップファイルのサイズが上限（20 MB）を超えています。";
 "backup.error.invalid_format" = "無効なJSONバックアップ形式です：%@";
-"backup.error.empty" = "このバックアップファイルに有効な場所またはルートが含まれていません。";
-"backup.error.nothing_to_export" = "書き出せる保存済みの場所またはルートがありません。";
+"backup.error.empty" = "このバックアップに有効な場所がありません。";
+"backup.error.nothing_to_export" = "書き出せる保存済みの場所がありません。";
 
 /* Starter Favorites */
 "favorite.tokyo_station.name" = "東京駅";
@@ -277,15 +290,19 @@
 "logs.empty.title" = "プロトコルイベントはありません";
 "logs.empty.subtitle" = "位置情報セッションを開始すると、iAP2ハンドシェイクとNMEAストリームをリアルタイムで確認できます。";
 "logs.search.prompt" = "イベントを検索（例：FFFA / acknowledged）";
-"logs.telemetry.title" = "CoreLocation リアルタイム計測";
-"logs.telemetry.monitoring" = "iOSが報告する位置情報ソースをリアルタイム取得中";
-"logs.telemetry.idle" = "iOSが外部GPSとして認識しているかを確認";
-"logs.telemetry.start" = "計測開始";
+"logs.telemetry.title" = "直前の位置情報";
+"logs.telemetry.locate_title" = "定位情報";
+"logs.telemetry.monitoring" = "この1回のシステム報告を読み取り中";
+"logs.telemetry.idle" = "1回だけ読み取ります。位置情報の更新は続けません。";
+"logs.telemetry.start" = "1回読み取る";
 "logs.telemetry.coords" = "緯度 / 経度";
 "logs.telemetry.acc_alt" = "精度 / 標高";
 "logs.telemetry.simulated" = "ソフト模擬";
 "logs.telemetry.accessory" = "アクセサリ";
-"logs.telemetry.hint" = "上の「計測開始」をタップすると、iOSのsourceInformationフラグをリアルタイムで確認できます。";
+"logs.telemetry.hint" = "「1回読み取る」で現在のシステム報告を見ます。位置情報の更新は続けません。";
+"settings.shortcuts.add_location_services.subtitle" = "名前は「定位服务」のままにしてください。追加後、位置情報ボタンがそのショートカットを実行します。";
+"settings.shortcuts.add_location_services" = "「定位服务」ショートカットを追加";
+"logs.telemetry.reading" = "読み取り中";
 
 /* PiP Location Refresh Guide */
 "pip.header" = "Reloc · 位置情報更新";
@@ -295,7 +312,7 @@
 "pip.step1.headline" = "① 位置情報サービスをオフ";
 "pip.step1.subtitle" = "オフにすると7秒カウントダウンが自動開始します";
 "pip.step1.subtitle_seconds" = "オフにすると %d 秒カウントダウンが自動開始します";
-"pip.step1.distant_subtitle_seconds" = "オフ後 %d 秒待機；15 km 超は設定で Wi-Fi も完全にオフ推奨";
+"pip.step1.distant_subtitle_seconds" = "機内モードをオンにしてから位置情報サービスを開きます。位置情報サービスをオフにすると %d 秒のカウントが始まります。";
 "pip.step1.restore.subtitle" = "アクセサリキャッシュを消去し、7秒カウントが自動開始します";
 "pip.step2.headline" = "② 位置情報キャッシュを消去中";
 "pip.step2.restore.headline" = "② アクセサリキャッシュを消去中";
@@ -305,10 +322,10 @@
 "pip.step3.restore.subtitle" = "オンにするとiOSが本来のGPSへ即座に復帰します";
 "pip.step3.reopened.headline" = "③ 位置情報サービスを再開";
 "pip.step3.reopened.subtitle" = "アクセサリGPSをロック中、1〜2秒お待ちください…";
-"pip.step3.subscribed.headline" = "③ アクセサリGPSを購読済み";
+"pip.step3.subscribed.headline" = "③ アクセサリ位置情報を開始";
 "pip.step3.subscribed.subtitle" = "目標座標をロック中、1〜2秒お待ちください…";
 "pip.step3.retry_longer.headline" = "未ロック · もう一度オフにしてください";
-"pip.step3.retry_longer.subtitle" = "位置情報サービスを再度オフで %d 秒待機（設定で Wi-Fi もオフ推奨）";
+"pip.step3.retry_longer.subtitle" = "位置情報サービスをもう一度オフにして %d 秒待ちます。5G も Wi-Fi も 15 km 超を遮るので、先に機内モードが必要です。";
 "pip.step3.restoring.headline" = "③ 本来のGPSを取得中…";
 "pip.step3.restoring.subtitle" = "位置情報サービス再開済み、1〜2秒お待ちください";
 "pip.countdown.seconds" = "%d秒";
@@ -338,12 +355,12 @@
 "intent.prompt.choose_favorite" = "どの保存済みの場所に設定しますか？";
 
 "intent.start_favorite.title" = "仮想位置情報を開始";
-"intent.start_favorite.desc" = "保存済みの場所を選んで仮想GPSを開始し、7秒PiPタイマーを起動してiOSの「位置情報サービス」画面へ移動しキャッシュを消去します（prefs: URLも出力します）。";
+"intent.start_favorite.desc" = "保存した場所で仮想GPSを開始します。位置が完全にロックされるまで更新ガイドを表示し、位置情報サービスを開こうとします。15 km以内も含みます。";
 "intent.start_favorite.short" = "位置情報を開始";
 "Locate ${place} and refresh cache" = "${place}に位置を設定してキャッシュを更新";
 
 "intent.stop.title" = "仮想位置情報を停止";
-"intent.stop.desc" = "仮想アクセサリの接続を解除し、7秒の復元PiPタイマーを起動してiOSの「位置情報サービス」画面へ直接移動し、残留キャッシュを消去します。";
+"intent.stop.desc" = "仮想GPSを停止し、実際の位置に戻します。アプリの位置を復元と同じです。";
 "intent.stop.short" = "位置情報を停止";
 "Stop virtual location and refresh cache" = "仮想位置情報を停止してキャッシュを更新";
 
@@ -389,7 +406,7 @@
 "map.distant.warning" = "現在地から %@（15 km 超）：長めのリフレッシュまたはプロキシルールを推奨";
 "map.distant.rules_button" = "対策ルール";
 "settings.refresh_countdown.title" = "PiP カウントダウン時間";
-"settings.refresh_countdown.auto" = "自動 (7s / 18s)";
+"settings.refresh_countdown.auto" = "自動";
 "settings.refresh_countdown.seconds" = "%d 秒";
 "route.action.reverse" = "ルートを反転";
 "settings.proxy_rules.title" = "遠距離戻し防止プロキシルール";
@@ -408,7 +425,7 @@
 "proxy_rules.warning.footer" = "gs-loc.apple.com と gs-loc-cn.apple.com のみを遮断します。ls.apple.com 全体を遮断すると Apple マップの表示・検索・経路案内が使えなくなるため避けてください。";
 
 /* お気に入り検索・グループ・編集 */
-"places.search.placeholder" = "お気に入り・グループ・ルートを検索";
+"places.search.placeholder" = "保存した場所やグループを検索";
 "places.search.empty" = "一致する項目がありません";
 "places.group.all" = "すべて";
 "places.group.ungrouped" = "未分類";
@@ -444,7 +461,7 @@
 "intent.start_route.short" = "ルート開始";
 "Start route ${route}" = "ルート ${route} を開始";
 "intent.start_coord.title" = "座標を指定して位置を開始";
-"intent.start_coord.desc" = "指定した緯度・経度（WGS-84 / GCJ-02 対応）で仮想 GPS を開始します。";
+"intent.start_coord.desc" = "指定した緯度・経度（WGS-84 / GCJ-02）で仮想GPSを開始します。位置が完全にロックされるまで位置情報サービスを開こうとします。15 km以内も含みます。";
 "Locate at (${latitude}, ${longitude})" = "座標 (${latitude}, ${longitude}) に位置を設定";
 
 /* アクセサリ認証情報 */
@@ -453,28 +470,16 @@
 "mfi.source.imported" = "このデバイスに読み込み済み";
 "mfi.source.bundled" = "ビルドに同梱";
 "mfi.source.none" = "未読み込み";
-"mfi.subject" = "サブジェクト";
-"mfi.serial" = "シリアル番号";
-"mfi.validity" = "有効期間（UTC）";
-"mfi.validity.range" = "%1$@ – %2$@";
-"mfi.validity.expired" = "期限切れ";
-"mfi.validity.not_yet" = "まだ有効ではありません";
-"mfi.subject.unknown" = "不明なサブジェクト";
 "mfi.none.body" = "公開ビルドにはアクセサリ認証情報は含まれません。PKCS#7 証明書と暗号化されていない P-256 秘密鍵を読み込んでください。認証情報はこのデバイスのキーチェーンにのみ保存され、同梱の認証情報より優先されます。";
 "mfi.imported.body" = "認証情報はこのデバイスのキーチェーンにのみ保存され、書き出されません。削除すると、ビルドに同梱されている場合はそちらの認証情報に戻ります。";
 "mfi.bundled.body" = "現在はビルドに同梱された認証情報を使用しています。自分の証明書と秘密鍵を読み込むと、削除するまでそちらが優先されます。";
 "mfi.unusable.body" = "保存済みの認証情報を使用できません。証明書と秘密鍵を読み込み直すか、削除して同梱の認証情報に戻してください。";
 "mfi.action.certificate" = "証明書を選択";
 "mfi.action.key" = "秘密鍵を選択";
-"mfi.action.bundle" = "Zip または PEM を読み込む";
-"mfi.action.paste" = "PEM を貼り付け";
 "mfi.action.remove" = "読み込んだ認証情報を削除";
 "mfi.action.clear_pending" = "選択をクリア";
 "mfi.pending.certificate" = "証明書を選択しました。対応する秘密鍵を選択してください。";
 "mfi.pending.key" = "秘密鍵を選択しました。対応する証明書を選択してください。";
-"mfi.paste.title" = "PEM を貼り付け";
-"mfi.paste.help" = "暗号化されていない PKCS#8 または SEC1 秘密鍵と、証明書または PKCS#7 を貼り付けてください。この画面から書き出されるものはありません。";
-"mfi.paste.import" = "読み込む";
 "mfi.import.success" = "認証情報をこのデバイスに保存しました。";
 "mfi.remove.title" = "読み込んだ認証情報を削除しますか？";
 "mfi.remove.message" = "キーチェーンのコピーを削除します。同梱の認証情報は、このビルドに含まれている場合にのみ使われます。";
@@ -511,3 +516,56 @@
 "longjump.action.got_it" = "了解";
 "longjump.action.rules" = "プロキシルール";
 "longjump.banner.button" = "チェックリスト";
+
+/* Added settings, map link, and starter cities */
+"settings.wifi_mode" = "Wi-Fi モード";
+"settings.wifi_mode.footer" = "自動: 15 km を超え、Wi-Fi かモバイル通信でまだ測位できるときは機内モードをオンにしてから位置情報サービスを開きます。どちらも使えないときは位置情報サービスだけを開きます。オン／オフで固定できます。";
+"settings.diagnostics_tab" = "プロトコルログを記録";
+"map.locate.virtual" = "仮想位置へ移動";
+"map.locate.real" = "実際の GPS 位置へ移動";
+"map.menu.paste_link" = "地図リンクまたは座標を貼り付け";
+"maplink.error.unparsed" = "使える座標がありません。高徳、Apple マップ、Google マップのリンク、または「緯度, 経度」を貼り付けてください。";
+"intent.start_link.title" = "共有された場所から開始";
+"intent.start_link.desc" = "高徳、Apple マップ、Google マップのリンク、または貼り付けた座標でピンを置いて開始します。";
+"intent.start_link.short" = "共有された場所";
+"intent.param.shared_text" = "リンクまたは座標";
+"intent.prompt.shared_text" = "地図リンクまたは座標を貼り付け";
+"favorite.city.new_york" = "ニューヨーク";
+"favorite.city.los_angeles" = "ロサンゼルス";
+"favorite.city.london" = "ロンドン";
+"favorite.city.singapore" = "シンガポール";
+"favorite.city.hong_kong" = "香港";
+"favorite.city.seoul" = "ソウル";
+
+"pip.jump.manual" = "「プライバシーとセキュリティ → 位置情報サービス」を自動で開けませんでした。「定位服务」というショートカットを追加してから再試行してください。機内モードとShadowrocketは自分でオンにし、位置情報サービスをオフにしてからカウント後にオンに戻します。";
+"map.jump.retry" = "位置情報サービスを開き直す";
+"map.locate.follow" = "実際のGPS位置を中央に表示して追従";
+"map.locate.waiting" = "実際のGPSを取得しています…";
+"map.status.real_waiting" = "実際のGPSを待っています";
+"settings.diagnostics_tab.footer" = "オフにすると新しいログは記録されません。";
+"logs.recording_off.title" = "ログ記録はオフです";
+"logs.recording_off.subtitle" = "プロトコルイベントは記録されていません。設定の「プロトコルログを記録」をオンにすると再開します。";
+
+"logs.telemetry.empty" = "システム報告はまだありません";
+
+"logs.telemetry.refresh" = "もう一度読み取る";
+
+"pip.step1.returned" = "位置情報サービスを開きました。上のスイッチをオフにするとカウントが始まります。";
+
+"logs.telemetry.status_line" = "外部ソース %@ · ソフトウェア模擬 %@";
+"logs.telemetry.accessory_place" = "アクセサリ位置";
+"logs.flag.yes" = "はい";
+"logs.flag.no" = "いいえ";
+"logs.flag.active" = "有効";
+"logs.flag.inactive" = "無効";
+"logs.flag.unknown" = "—";
+
+"settings.shortcuts.add_airplane_location" = "「飞行定位服务」ショートカットを追加";
+
+"settings.shortcuts.add_airplane_location.subtitle" = "名前は「飞行定位服务」のままにしてください。15 km を超えると、機内モードをオンにしてから位置情報サービスを開きます。";
+
+"settings.wifi_mode.auto" = "自動";
+
+"settings.wifi_mode.on" = "オン";
+
+"settings.wifi_mode.off" = "オフ";

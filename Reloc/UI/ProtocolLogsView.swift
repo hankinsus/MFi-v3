@@ -88,7 +88,9 @@ struct ProtocolLogsView: View {
                         }
                     }
                     Spacer()
-                    Text(L10n.format("logs.events_count", events.count))
+                    Text(viewModel.showDiagnosticsTab
+                         ? L10n.format("logs.events_count", events.count)
+                         : L10n.tr("logs.recording_off.title"))
                         .font(.caption2.monospacedDigit())
                         .foregroundStyle(.secondary)
                 }
@@ -97,7 +99,21 @@ struct ProtocolLogsView: View {
 
                 Divider()
 
-                if events.isEmpty {
+                if !viewModel.showDiagnosticsTab {
+                    VStack(spacing: 12) {
+                        Image(systemName: "waveform.path.ecg.rectangle")
+                            .font(.system(size: 40))
+                            .foregroundStyle(Color.secondary.opacity(0.7))
+                        Text(L10n.tr("logs.recording_off.title"))
+                            .font(.headline)
+                        Text(L10n.tr("logs.recording_off.subtitle"))
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                            .multilineTextAlignment(.center)
+                            .padding(.horizontal, 32)
+                    }
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                } else if events.isEmpty {
                     VStack(spacing: 12) {
                         Image(systemName: "waveform.path.ecg.rectangle")
                             .font(.system(size: 40))
@@ -197,98 +213,134 @@ struct ProtocolLogsView: View {
     }
 
     private var telemetryDashboard: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack(spacing: 8) {
-                SettingsIconBadge(systemName: "sensor.tag.radiowaves.forward.fill", color: monitor.isMonitoring ? RelocTheme.emerald : RelocTheme.accent)
-                VStack(alignment: .leading, spacing: 1) {
-                    Text(L10n.tr("logs.telemetry.title"))
-                        .font(.subheadline.weight(.semibold))
-                    Text(monitor.isMonitoring ? L10n.tr("logs.telemetry.monitoring") : L10n.tr("logs.telemetry.idle"))
-                        .font(.caption2)
-                        .foregroundStyle(.secondary)
-                }
-                Spacer()
-                if viewModel.snapshot.isRunning {
-                    Text(L10n.tr("places.active_badge"))
-                        .font(.caption.weight(.semibold))
-                        .padding(.horizontal, 11)
-                        .padding(.vertical, 5.5)
-                        .background(RelocTheme.emerald.opacity(0.16), in: Capsule())
-                        .foregroundStyle(RelocTheme.emerald)
-                } else {
-                    Button {
-                        RelocTheme.hapticLight()
-                        if monitor.isMonitoring {
-                            monitor.stop()
-                        } else {
-                            monitor.requestAndStart()
+        let locating = viewModel.snapshot.isRunning
+        let sample = displayedTelemetrySample(locating: locating)
+        return Button {
+            guard !monitor.isReadingOnce else { return }
+            RelocTheme.hapticLight()
+            monitor.readOnce()
+        } label: {
+            VStack(alignment: .leading, spacing: 10) {
+                HStack(spacing: 8) {
+                    SettingsIconBadge(
+                        systemName: locating ? "location.fill" : "location.circle.fill",
+                        color: RelocTheme.accent
+                    )
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(telemetryTitle(locating: locating, sample: sample))
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(Color.primary)
+                        if sample == nil, monitor.isReadingOnce {
+                            Text(L10n.tr("logs.telemetry.reading"))
+                                .font(.caption.weight(.semibold))
+                                .foregroundStyle(Color.primary)
                         }
-                    } label: {
-                        Text(monitor.isMonitoring ? L10n.tr("common.stop") : L10n.tr("logs.telemetry.start"))
-                            .font(.caption.weight(.semibold))
-                            .padding(.horizontal, 12)
-                            .padding(.vertical, 6)
-                            .background(
-                                (monitor.isMonitoring ? RelocTheme.crimson : RelocTheme.accent).opacity(0.16),
-                                in: Capsule()
-                            )
-                            .foregroundStyle(monitor.isMonitoring ? RelocTheme.crimson : RelocTheme.accent)
                     }
-                }
-            }
-
-            if let t = monitor.latest {
-                HStack(spacing: 8) {
-                    telemetryMetric(label: L10n.tr("logs.telemetry.coords"), value: String(format: "%.5f, %.5f", t.latitude, t.longitude))
-                    telemetryMetric(label: L10n.tr("logs.telemetry.acc_alt"), value: String(format: "±%.1fm · %.0fm", t.horizontalAccuracy, t.altitude))
+                    Spacer()
+                    Image(systemName: "arrow.clockwise")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(RelocTheme.accent)
+                        .frame(width: 28, height: 28)
                 }
 
-                HStack(spacing: 8) {
-                    flagBadge(
-                        title: L10n.tr("logs.telemetry.simulated"),
-                        key: "isSimulatedBySoftware",
-                        value: t.isSimulatedBySoftware,
-                        goodWhen: false
-                    )
-                    flagBadge(
-                        title: L10n.tr("logs.telemetry.accessory"),
-                        key: "isProducedByAccessory",
-                        value: t.isProducedByAccessory,
-                        goodWhen: true
-                    )
+                if let sample {
+                    HStack(alignment: .center, spacing: 8) {
+                        telemetryMetric(
+                            label: L10n.tr("logs.telemetry.coords"),
+                            value: String(format: "%.5f, %.5f", sample.latitude, sample.longitude)
+                        )
+                        .layoutPriority(1)
+                        telemetryMetric(
+                            label: L10n.tr("logs.telemetry.acc_alt"),
+                            value: sample.horizontalAccuracy >= 0
+                                ? String(format: "±%.1fm · %.0fm", sample.horizontalAccuracy, sample.altitude)
+                                : String(format: "— · %.0fm", sample.altitude)
+                        )
+                        .fixedSize(horizontal: true, vertical: false)
+                    }
+
+                    HStack(spacing: 8) {
+                        flagBadge(
+                            title: L10n.tr("logs.telemetry.simulated"),
+                            value: sample.isSimulatedBySoftware,
+                            goodWhen: false,
+                            word: simulatedWord
+                        )
+                        flagBadge(
+                            title: L10n.tr("logs.telemetry.accessory"),
+                            value: sample.isProducedByAccessory,
+                            goodWhen: true,
+                            word: accessoryWord
+                        )
+                    }
+                } else if !monitor.isReadingOnce {
+                    Text(L10n.tr("logs.telemetry.empty"))
+                        .font(.caption)
+                        .foregroundStyle(Color.primary)
                 }
-            } else {
-                Text(L10n.tr("logs.telemetry.hint"))
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
             }
+            .padding(14)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(Color(uiColor: .systemBackground), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+            .overlay(
+                RoundedRectangle(cornerRadius: 18, style: .continuous)
+                    .strokeBorder(Color.primary.opacity(0.08), lineWidth: 0.8)
+            )
         }
-        .padding(14)
-        .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-        .overlay(
-            RoundedRectangle(cornerRadius: 18, style: .continuous)
-                .strokeBorder(Color.primary.opacity(0.06), lineWidth: 0.8)
-        )
+        .buttonStyle(.plain)
+        .accessibilityLabel(L10n.tr("logs.telemetry.refresh"))
+    }
+
+    /// The card shows the latest Core Location sample, coordinates and flags together.
+    /// Mixing the spoofed target with a later non-accessory flag made the map say 100%
+    /// while this card said 未生效.
+    private func displayedTelemetrySample(locating: Bool) -> LiveLocationTelemetry? {
+        _ = locating
+        return monitor.latest
+    }
+
+    /// 「真实位置」 only when the sample is the phone's own fix. An accessory sample is 「外设位置」.
+    private func telemetryTitle(locating: Bool, sample: LiveLocationTelemetry?) -> String {
+        if sample?.isProducedByAccessory == true {
+            return L10n.tr("logs.telemetry.accessory_place")
+        }
+        if let sample, sample.isProducedByAccessory != true, sample.isSimulatedBySoftware != true {
+            return L10n.tr("map.status.real")
+        }
+        if sample == nil, !locating {
+            return L10n.tr("map.status.real")
+        }
+        return L10n.tr("logs.telemetry.locate_title")
+    }
+
+    private func simulatedWord(_ value: Bool) -> String {
+        L10n.tr(value ? "logs.flag.yes" : "logs.flag.no")
+    }
+
+    private func accessoryWord(_ value: Bool) -> String {
+        L10n.tr(value ? "logs.flag.active" : "logs.flag.inactive")
     }
 
     private func telemetryMetric(label: String, value: String) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
+        VStack(alignment: .center, spacing: 2) {
             Text(label)
-                .font(.caption2)
+                .font(.caption2.weight(.medium))
                 .foregroundStyle(.secondary)
+                .multilineTextAlignment(.center)
             Text(value)
                 .font(.caption.monospacedDigit().weight(.semibold))
+                .multilineTextAlignment(.center)
                 .lineLimit(1)
-                .minimumScaleFactor(0.8)
+                .minimumScaleFactor(0.55)
                 .environment(\.layoutDirection, .leftToRight)
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .frame(maxWidth: .infinity)
         .padding(9)
         .background(Color.secondary.opacity(0.08), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
     }
 
-    private func flagBadge(title: String, key: String, value: Bool?, goodWhen: Bool) -> some View {
-        let text = value.map { $0 ? "true" : "false" } ?? "nil"
+    private func flagBadge(title: String, value: Bool?, goodWhen: Bool, word: (Bool) -> String) -> some View {
+        let text = value.map(word) ?? L10n.tr("logs.flag.unknown")
         let tint: Color = {
             guard let v = value else { return .secondary }
             return (v == goodWhen) ? RelocTheme.emerald : RelocTheme.crimson
@@ -296,19 +348,13 @@ struct ProtocolLogsView: View {
         return HStack(spacing: 5) {
             Image(systemName: value == goodWhen ? "checkmark.circle.fill" : (value == nil ? "questionmark.circle" : "exclamationmark.triangle.fill"))
                 .font(.caption2)
-            VStack(alignment: .leading, spacing: 0) {
-                Text("\(title): \(text)")
-                    .font(.system(size: 11, weight: .semibold, design: .monospaced))
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.75)
-                Text(key)
-                    .font(.system(size: 9, design: .monospaced))
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.75)
-            }
+            Text("\(title): \(text)")
+                .font(.caption.weight(.semibold))
+                .multilineTextAlignment(.center)
+                .lineLimit(2)
+                .minimumScaleFactor(0.8)
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .frame(maxWidth: .infinity, alignment: .center)
         .padding(.horizontal, 9)
         .padding(.vertical, 6)
         .background(tint.opacity(0.13), in: RoundedRectangle(cornerRadius: 10, style: .continuous))

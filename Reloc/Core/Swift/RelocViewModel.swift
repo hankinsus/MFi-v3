@@ -14,18 +14,6 @@ public enum InjectionPhase: Equatable, Sendable {
     case activeConfirmed
 }
 
-/// Why the long-jump checklist is on screen. Starting actions wait until the user continues.
-public enum LongJumpPrompt: String, Identifiable, Equatable, Sendable {
-    case startFixed
-    case startRoute
-    case startJoystick
-    case updatePin
-    case browse
-    case rebound
-
-    public var id: String { rawValue }
-}
-
 @MainActor
 public final class RelocViewModel: ObservableObject {
     public static let shared = RelocViewModel()
@@ -63,6 +51,19 @@ public final class RelocViewModel: ObservableObject {
         didSet {
             store.backgroundLocationIndicatorEnabled = backgroundLocationIndicatorEnabled
             keepAlive.setBackgroundIndicatorEnabled(backgroundLocationIndicatorEnabled)
+        }
+    }
+    @Published public var wifiModeSetting: WifiModeSetting {
+        didSet { store.wifiModeSetting = wifiModeSetting }
+    }
+    @Published public var showDiagnosticsTab: Bool {
+        didSet {
+            store.showDiagnosticsTab = showDiagnosticsTab
+            keepAlive.recordsDiagnostics = showDiagnosticsTab
+            session?.setRecordsEvents(showDiagnosticsTab)
+            if !showDiagnosticsTab {
+                events.removeAll()
+            }
         }
     }
     @Published public var appearanceMode: AppAppearanceMode {
@@ -108,7 +109,10 @@ public final class RelocViewModel: ObservableObject {
     /// The location currently being sent to the iPhone (or ready to send).
     @Published public var targetLocation: TargetLocation {
         didSet {
-            store.lastTargetLocation = targetLocation
+            if !isApplyingRealPlace {
+                store.lastTargetLocation = targetLocation
+                store.hasUserSelectedTarget = true
+            }
             pushLocationToSession()
         }
     }
@@ -271,11 +275,35 @@ public final class RelocViewModel: ObservableObject {
     @Published public var isAccessoryLocationConfirmed = false
     @Published public var needsLocationServiceRefresh = false
     /// Non-nil while the long-jump checklist should be presented.
-    @Published public var longJumpPrompt: LongJumpPrompt?
+    /// In-app start/update past 15 km: run the one-tap refresh once MFi auth succeeds.
+    private var pendingDistantRefreshAfterAuth = false
+    private var pendingInAppLockGuide = false
+    private var didAutoResumeInterruptedSession = false
+    private var pendingDistantRefreshSkipsSettingsJump = false
+    private var pendingDistantRefreshSkipsGuide = false
+    private var accessoryMatchSince: Date?
+    private var stableConfirmTask: Task<Void, Never>?
+    private var userChosePlaceAfterRestore = false
+    private var isApplyingRealPlace = false
+    private var lastGeocodedRealLatitude: Double?
+    private var lastGeocodedRealLongitude: Double?
+    private var resumeMapFollowOnForeground = false
+    private var settingsJumpToken = 0
+    private var settingsJumpArmed = false
     @Published public var isLocationRefreshGuideActive = false
     @Published public var isRestoringRealLocation = false
     @Published public var needsRestoreLocationRefresh = false
     @Published public var realLocationRestoredNotice = false
+    /// True while the locate button is centering and following a non-accessory GPS fix.
+    @Published public var isFollowingRealLocation = false
+    /// Idle map is showing a user-picked point rather than the real-position card.
+    @Published public var isViewingSelection = false
+    /// Map-space coordinate of the latest real fix, drawn as the blue user dot while idle.
+    @Published public var displayedUserMapCoordinate: CLLocationCoordinate2D?
+    /// Last non-accessory fix for the idle status row. Never the selected virtual pin.
+    @Published public var realStatusFix: TargetLocation?
+    /// The Settings jump stayed inside Reloc, so the user needs the manual path.
+    @Published public var locationServicesJumpNeedsManual = false
     @Published public private(set) var locationAuthorizationStatus: CLAuthorizationStatus = .notDetermined
     @Published public private(set) var isLocationReducedAccuracy = false
     @Published public var events: [ProtocolEvent] = []
@@ -288,6 +316,9 @@ public final class RelocViewModel: ObservableObject {
     private var lastKnownRealLocation: TargetLocation?
     private var lastPersistedRealLocation: TargetLocation?
     private let networkPathMonitor = NWPathMonitor()
+    private var pathUsesWifi = false
+    private var pathUsesCellular = false
+    private var didReceivePathUpdate = false
     private let networkPathQueue = DispatchQueue(label: "com.reloc.netpath", qos: .utility)
     private var lastNetworkSatisfied: Bool?
     private var isAppInForeground = true
@@ -307,12 +338,19 @@ public final class RelocViewModel: ObservableObject {
     private var locationStopDebounceTask: Task<Void, Never>?
     private var locationRefreshSawDisabled = false
     private var locationRefreshRetryCount = 0
+    /// Id of the countdown pass currently open. 0 means no pass has started for this guide.
+    private var openLocationRefreshPassID = 0
+    /// Pass id already scored as "ended without the location change taking effect".
+    private var scoredLocationRefreshPassID = 0
     private var consecutiveLockLossCount = 0
     private var didReassertUnconfirmedScreening = false
     private var distantSnapbackCount = 0
     private var lastAccessoryVerticalAccuracy: Double?
     private var consecutiveVertAccIncreases = 0
     private var lastAccessoryReportedCoordinate: CLLocationCoordinate2D?
+    /// Newest Core Location sample that iOS marked as coming from the accessory.
+    /// A parallel device-GPS sample must not replace this while a session is running.
+    private var lastSessionAccessoryTelemetry: LiveLocationTelemetry?
     private var lastAutoReconnectAt: TimeInterval = 0
     private let autoReconnectCooldownSeconds: TimeInterval = 90.0
     private var loggedReducedAccuracyForSession = false
@@ -377,7 +415,19 @@ public final class RelocViewModel: ObservableObject {
 
     /// Effective PiP refresh countdown seconds (honoring Auto distant escalation or user override).
     public var effectiveRefreshCountdownSeconds: Int {
-        refreshCountdownPreset.effectiveSeconds(isDistant: isDistantFromRealLocation || isInspectedLocationDistant)
+        let distant = isDistantFromRealLocation || isInspectedLocationDistant
+        switch refreshCountdownPreset {
+        case .auto:
+            return LongJumpPlanner.locationServicesCountdownSeconds(
+                isDistant: distant,
+                attempt: locationRefreshRetryCount
+            )
+        case .sec7, .sec15, .sec30:
+            if locationRefreshRetryCount > 0 {
+                return distant ? max(refreshCountdownPreset.rawValue, 25) : max(refreshCountdownPreset.rawValue, 6)
+            }
+            return refreshCountdownPreset.rawValue
+        }
     }
 
     public var effectiveRouteTargetDistanceMeters: Double? {
@@ -394,6 +444,8 @@ public final class RelocViewModel: ObservableObject {
         self.gcj02CorrectionEnabled = store.gcj02CorrectionEnabled
         self.microJitterEnabled = store.microJitterEnabled
         self.backgroundLocationIndicatorEnabled = store.backgroundLocationIndicatorEnabled
+        self.wifiModeSetting = store.wifiModeSetting
+        self.showDiagnosticsTab = store.showDiagnosticsTab
         self.appearanceMode = store.appearanceMode
         self.appLanguage = store.appLanguage
         self.mapStyle = store.mapStyle
@@ -420,7 +472,9 @@ public final class RelocViewModel: ObservableObject {
 
         self.lastKnownRealLocation = store.loadCachedRealLocation()
         self.lastPersistedRealLocation = self.lastKnownRealLocation
+        self.realStatusFix = self.lastKnownRealLocation
         self.keepAlive.setBackgroundIndicatorEnabled(self.backgroundLocationIndicatorEnabled)
+        self.keepAlive.recordsDiagnostics = self.showDiagnosticsTab
         self.refreshMFiCredentials()
 
         LocationRefreshPresenter.shared.onGuideClosed = { [weak self] in
@@ -431,8 +485,19 @@ public final class RelocViewModel: ObservableObject {
         // boost NMEA acquisition and nudge CoreLocation without requiring manual retry.
         networkPathMonitor.pathUpdateHandler = { [weak self] path in
             let satisfied = (path.status == .satisfied)
+            let wifi = path.usesInterfaceType(.wifi)
+            let cellular = LongJumpPlanner.cellularRadioCanAnchor(
+                usesCellularInterface: path.usesInterfaceType(.cellular),
+                cellularInterfaceAvailable: path.availableInterfaces.contains { $0.type == .cellular },
+                pathSatisfied: satisfied,
+                pathExpensive: path.isExpensive,
+                usesWifiInterface: wifi
+            )
             Task { @MainActor [weak self] in
                 guard let self else { return }
+                self.didReceivePathUpdate = true
+                self.pathUsesWifi = wifi
+                self.pathUsesCellular = cellular
                 let wasSatisfied = self.lastNetworkSatisfied
                 self.lastNetworkSatisfied = satisfied
                 if wasSatisfied == true && !satisfied,
@@ -455,7 +520,7 @@ public final class RelocViewModel: ObservableObject {
         networkPathMonitor.start(queue: networkPathQueue)
 
         self.keepAlive.onDiagnostic = { [weak self] event, details in
-            guard let self else { return }
+            guard let self, self.showDiagnosticsTab else { return }
             var payload = details
             payload["event"] = event
             let detailText: String
@@ -480,12 +545,29 @@ public final class RelocViewModel: ObservableObject {
 
         self.coreLocation.onTelemetryUpdate = { [weak self] telemetry in
             self?.evaluateCoreLocationConfirmation(telemetry)
+            self?.noteRealFix(telemetry)
         }
+
+        NotificationCenter.default.publisher(for: UIApplication.willResignActiveNotification)
+            .receive(on: RunLoop.main)
+            .sink { [weak self] _ in
+                self?.noteLocationShortcutResignActive()
+            }
+            .store(in: &cancellables)
 
         NotificationCenter.default.publisher(for: UIApplication.didEnterBackgroundNotification)
             .receive(on: RunLoop.main)
             .sink { [weak self] _ in
-                self?.isAppInForeground = false
+                guard let self else { return }
+                self.isAppInForeground = false
+                self.noteLocationShortcutResignActive()
+                self.pauseMapFollowForBackground()
+                // A long lock suspends a cold stream. Push a fresh burst as the screen locks
+                // so locationd still has accessory fixes while the process is allowed to run.
+                if self.snapshot.isRunning {
+                    self.session?.triggerFastBurst(seconds: 20)
+                    self.keepAlive.nudgeLocationSubscription()
+                }
             }
             .store(in: &cancellables)
 
@@ -518,7 +600,28 @@ public final class RelocViewModel: ObservableObject {
             }
             .store(in: &cancellables)
 
-        reverseGeocode(wgsLocation: targetLocation)
+        isViewingSelection = store.hasUserSelectedTarget
+        if store.hasUserSelectedTarget {
+            if let real = lastKnownRealLocation {
+                displayedUserMapCoordinate = toMapCoordinate(
+                    CLLocationCoordinate2D(latitude: real.latitude, longitude: real.longitude)
+                )
+                realStatusFix = real
+            }
+            reverseGeocode(wgsLocation: targetLocation)
+            coreLocation.requestOneShot()
+        } else {
+            isFollowingRealLocation = true
+            if let real = lastKnownRealLocation {
+                isApplyingRealPlace = true
+                selectWGSLocation(real, resolveAltitude: false)
+                isApplyingRealPlace = false
+            } else {
+                selectedPlaceName = L10n.tr("map.status.real_waiting")
+                selectedPlaceAddress = ""
+            }
+            coreLocation.startMapFollow()
+        }
     }
 
     deinit {
@@ -526,6 +629,7 @@ public final class RelocViewModel: ObservableObject {
     }
 
     private func appendEvent(_ event: ProtocolEvent) {
+        guard showDiagnosticsTab else { return }
         events.append(event)
         if events.count > 500 {
             events.removeFirst(events.count - 500)
@@ -560,14 +664,48 @@ public final class RelocViewModel: ObservableObject {
             joystickProgress = pendingJoy
         }
         coreLocation.flushLatestToUI()
+        if resumeMapFollowOnForeground && isFollowingRealLocation && !snapshot.isRunning && selectedTab == 0 {
+            resumeMapFollowOnForeground = false
+            coreLocation.startMapFollow()
+        }
         if snapshot.isRunning {
             session?.wakeForImmediateReconnect()
-            if isLocationRefreshGuideActive && !LocationRefreshPresenter.shared.isActive {
-                handleRefreshGuideClosed()
-            }
-        } else if isRestoreRefreshGuideActive && !LocationRefreshPresenter.shared.isActive {
-            handleRefreshGuideClosed()
+            // Unlock and return-from-Settings both need a fresh accessory burst.
+            // This does not open Location Services again.
+            session?.triggerFastBurst(seconds: 12)
+            keepAlive.nudgeLocationSubscription()
         }
+        if isLocationRefreshGuideActive || isRestoreRefreshGuideActive {
+            LocationRefreshPresenter.shared.restoreInlineGuideIfNeeded()
+            reconcileLocationGuideAfterReturn()
+        }
+        if awaitingShortcutInstallReturn {
+            awaitingShortcutInstallReturn = false
+            // A resign after the shortcut opened means the user already reached Location Services
+            // (or the installer). Screen mirroring bounces the app active and must not open it again.
+            if !didLeaveForLocationServicesPage && !shortcutDidLeaveApp {
+                attemptLocationServicesShortcut(
+                    token: settingsJumpToken,
+                    allowInstallFallback: false,
+                    armOverlay: shortcutJumpWantsOverlay
+                )
+            }
+        }
+    }
+
+    /// Idle GPS is only for the visible map. Logs and Settings must not keep a stream running.
+    public func pauseIdleLocationIfNeeded(visibleTab: Int) {
+        guard !snapshot.isRunning, !isRestoringRealLocation else { return }
+        if visibleTab == 0 {
+            if isFollowingRealLocation {
+                coreLocation.startMapFollow()
+            }
+            return
+        }
+        if isFollowingRealLocation {
+            resumeMapFollowOnForeground = true
+        }
+        coreLocation.stopMapFollow()
     }
 
     // MARK: - Coordinate Mapping Helpers
@@ -1178,6 +1316,9 @@ public final class RelocViewModel: ObservableObject {
                 return true
             }
 
+            alertMessage = L10n.tr("gpx.error.routes_removed")
+            return false
+
             guard !snapshot.isRunning else {
                 alertMessage = L10n.tr("gpx.error.stop_session_first")
                 return false
@@ -1384,11 +1525,10 @@ public final class RelocViewModel: ObservableObject {
                 addedRoutes: addedRoutes,
                 updatedRoutes: updatedRoutes
             )
-            let updatedTotal = updatedFavorites + updatedRoutes
-            if updatedTotal > 0 {
-                alertMessage = L10n.format("backup.import.success_with_updates", addedFavorites, addedRoutes, updatedTotal)
+            if updatedFavorites > 0 {
+                alertMessage = L10n.format("backup.import.success_with_updates", addedFavorites, updatedFavorites)
             } else {
-                alertMessage = L10n.format("backup.import.success", addedFavorites, addedRoutes)
+                alertMessage = L10n.format("backup.import.success", addedFavorites)
             }
             return summary
         } catch {
@@ -1550,6 +1690,12 @@ public final class RelocViewModel: ObservableObject {
         address: String? = nil,
         resolveAltitude: Bool = false
     ) {
+        if !snapshot.isRunning && !isApplyingRealPlace {
+            isFollowingRealLocation = false
+            isViewingSelection = true
+            userChosePlaceAfterRestore = true
+            coreLocation.stopMapFollow()
+        }
         if snapshot.isRunning {
             // Keep active reported location unchanged until user taps "更新到此位置".
             pendingLocation = wgsLoc
@@ -1581,74 +1727,63 @@ public final class RelocViewModel: ObservableObject {
     }
 
     public func requestStartFixed() {
-        guard canStartSession else { return }
-        if isInspectedLocationDistant {
-            longJumpPrompt = .startFixed
+        guard store.hasUserSelectedTarget else {
+            beginFollowingRealLocation()
             return
         }
+        guard canStartSession else { return }
+        isFollowingRealLocation = false
+        isViewingSelection = true
+        userChosePlaceAfterRestore = true
+        coreLocation.stopMapFollow()
+        let cached = store.lastTargetLocation
+        if abs(targetLocation.latitude - cached.latitude) > 1e-7
+            || abs(targetLocation.longitude - cached.longitude) > 1e-7 {
+            targetLocation = cached
+        }
+        pendingInAppLockGuide = true
+        pendingDistantRefreshSkipsSettingsJump = false
+        pendingDistantRefreshSkipsGuide = false
+        pendingDistantRefreshAfterAuth = LongJumpPlanner.inAppStartShouldRefreshAfterAuth(
+            distanceFromRealMeters: distanceFromRealLocationMeters
+        )
         start(mode: .send)
+        if !snapshot.isRunning {
+            pendingDistantRefreshAfterAuth = false
+            pendingInAppLockGuide = false
+        }
     }
 
     public func requestStartRoute() {
         guard canStartSession, plannedRoutePoints.count >= 2 else { return }
-        if isInspectedLocationDistant {
-            longJumpPrompt = .startRoute
-            return
-        }
+        pendingDistantRefreshAfterAuth = LongJumpPlanner.inAppStartShouldRefreshAfterAuth(
+            distanceFromRealMeters: distanceFromRealLocationMeters
+        )
         startRouteSession()
+        if !snapshot.isRunning {
+            pendingDistantRefreshAfterAuth = false
+        }
     }
 
     public func requestStartJoystick() {
         guard canStartSession else { return }
-        if isInspectedLocationDistant {
-            longJumpPrompt = .startJoystick
-            return
-        }
+        pendingDistantRefreshAfterAuth = LongJumpPlanner.inAppStartShouldRefreshAfterAuth(
+            distanceFromRealMeters: distanceFromRealLocationMeters
+        )
         startJoystickSession()
+        if !snapshot.isRunning {
+            pendingDistantRefreshAfterAuth = false
+        }
     }
 
+    /// Moves the live target. Unlike 开始定位, this does not open Location Services.
     public func requestApplyPendingUpdate() {
-        guard let pending = pendingLocation else { return }
-        let origin = session?.currentComparisonLocation() ?? targetLocation
-        if LongJumpPlanner.strategy(
-            fromLatitude: origin.latitude,
-            fromLongitude: origin.longitude,
-            toLatitude: pending.latitude,
-            toLongitude: pending.longitude
-        ) == .reestablishSession {
-            longJumpPrompt = .updatePin
-            return
-        }
+        guard pendingLocation != nil else { return }
         applyPendingLocationUpdate()
-    }
-
-    public func presentLongJumpChecklist() {
-        if longJumpPrompt == nil {
-            longJumpPrompt = .browse
-        }
-    }
-
-    public func confirmLongJumpPrompt() {
-        let prompt = longJumpPrompt
-        longJumpPrompt = nil
-        switch prompt {
-        case .startFixed:
-            start(mode: .send)
-        case .startRoute:
-            startRouteSession()
-        case .startJoystick:
-            startJoystickSession()
-        case .updatePin:
-            applyPendingLocationUpdate()
-        case .rebound:
-            launchOneTapLocationRefresh()
-        case .browse, nil:
-            break
-        }
-    }
-
-    public func dismissLongJumpPrompt() {
-        longJumpPrompt = nil
+        pendingDistantRefreshAfterAuth = false
+        pendingInAppLockGuide = false
+        pendingDistantRefreshSkipsSettingsJump = true
+        pendingDistantRefreshSkipsGuide = true
     }
 
     public func applyPendingLocationUpdate() {
@@ -2023,7 +2158,18 @@ public final class RelocViewModel: ObservableObject {
         targetLocation = TargetLocation(latitude: record.latitude, longitude: record.longitude, altitude: record.altitude)
         selectedPlaceName = record.placeName
         pendingLocation = nil
+        pendingInAppLockGuide = true
+        pendingDistantRefreshSkipsSettingsJump = false
+        pendingDistantRefreshSkipsGuide = false
         start(mode: .send)
+    }
+
+    /// A killed process cannot keep the accessory session. On the next launch, start it again
+    /// and open Location Services the same way a manual 恢复 does.
+    public func resumeInterruptedSessionIfNeeded() {
+        guard interruptedSession != nil, !snapshot.isRunning, !didAutoResumeInterruptedSession else { return }
+        didAutoResumeInterruptedSession = true
+        resumeInterruptedSession()
     }
 
     public func dismissInterruptedSession() {
@@ -2185,13 +2331,20 @@ public final class RelocViewModel: ObservableObject {
         )
 
         isAccessoryLocationConfirmed = false
+        isFollowingRealLocation = false
         consecutiveLockLossCount = 0
         didReassertUnconfirmedScreening = false
         distantSnapbackCount = 0
-        longJumpPrompt = nil
+        accessoryMatchSince = nil
+        stableConfirmTask?.cancel()
+        stableConfirmTask = nil
         resetDeadReckoningTracker()
         needsLocationServiceRefresh = false
         isLocationRefreshGuideActive = false
+        lastSessionAccessoryTelemetry = nil
+        displayedUserMapCoordinate = toMapCoordinate(
+            CLLocationCoordinate2D(latitude: targetLocation.latitude, longitude: targetLocation.longitude)
+        )
         lastAutoReconnectAt = 0
         pendingBackgroundSnapshot = nil
         loggedReducedAccuracyForSession = false
@@ -2258,6 +2411,7 @@ public final class RelocViewModel: ObservableObject {
                         }
                         self.isAccessoryLocationConfirmed = false
                         self.needsLocationServiceRefresh = false
+                        self.pendingDistantRefreshAfterAuth = false
                         self.injectionPhase = .idle
                         if self.isLocationRefreshGuideActive {
                             self.isLocationRefreshGuideActive = false
@@ -2327,6 +2481,7 @@ public final class RelocViewModel: ObservableObject {
                 }
             }
         )
+        newSession.setRecordsEvents(showDiagnosticsTab)
         newSession.setFallbackRealLocation(lastKnownRealLocation)
         if isInspectedLocationDistant {
             newSession.armLongJumpAcquisition()
@@ -2357,7 +2512,12 @@ public final class RelocViewModel: ObservableObject {
         consecutiveLockLossCount = 0
         didReassertUnconfirmedScreening = false
         distantSnapbackCount = 0
-        longJumpPrompt = nil
+        lastSessionAccessoryTelemetry = nil
+        pendingDistantRefreshAfterAuth = false
+        pendingInAppLockGuide = false
+        accessoryMatchSince = nil
+        stableConfirmTask?.cancel()
+        stableConfirmTask = nil
         resetDeadReckoningTracker()
         needsLocationServiceRefresh = false
         injectionPhase = .idle
@@ -2367,7 +2527,12 @@ public final class RelocViewModel: ObservableObject {
         }
         store.saveInterruptedSession(nil)
         interruptedSession = nil
+        isFollowingRealLocation = false
+        userChosePlaceAfterRestore = false
+        settingsJumpArmed = false
+        settingsJumpToken += 1
         beginRealLocationRecovery()
+        presentRestoreLocationGuideAndJump()
     }
 
     // MARK: - Post-Stop Real GPS Recovery
@@ -2390,10 +2555,13 @@ public final class RelocViewModel: ObservableObject {
         restoreTask?.cancel()
         restoreNoticeTask?.cancel()
         restoreNoticeTask = nil
+        isViewingSelection = false
+        isFollowingRealLocation = true
         isRestoringRealLocation = true
         needsRestoreLocationRefresh = false
         realLocationRestoredNotice = false
         lastRestoreAuthStatus = coreLocation.authorizationStatus
+        publishKnownRealPlaceOnCard()
 
         restoreTask = Task { @MainActor [weak self] in
             // Wait briefly for Void NMEA (GGA quality=0 / RMC status=V) + iAP2 RST + tunnel close to flush.
@@ -2474,31 +2642,47 @@ public final class RelocViewModel: ObservableObject {
         }
     }
 
-    public func launchOneTapRestoreRefresh(skipAutoSettingsJump: Bool = false) {
-        restoreTask?.cancel()
-        restoreTask = nil
+    /// Stop/restore guide. Always pairs with Shortcut 「定位服务」, never airplane mode.
+    private func presentRestoreLocationGuideAndJump() {
         refreshCountdownTask?.cancel()
         refreshCountdownTask = nil
         isRestoreRefreshGuideActive = true
         isRestoringRealLocation = true
         lastRestoreAuthStatus = coreLocation.authorizationStatus
-        LocationRefreshPresenter.shared.startLocationRefreshGuide(countdownSeconds: 7, isDistant: false)
+        LocationRefreshPresenter.shared.startLocationRefreshGuide(
+            countdownSeconds: LongJumpPlanner.restoreCountdownSeconds,
+            isDistant: false
+        )
+        LocationRefreshPresenter.shared.updateLocationRefresh(
+            step: 1,
+            headline: L10n.tr("pip.step1.headline"),
+            subtitle: L10n.tr("pip.step1.restore.subtitle")
+        )
+        scheduleSettingsJumpAfterGuide { $0.isRestoreRefreshGuideActive }
+    }
+
+    public func launchOneTapRestoreRefresh(skipAutoSettingsJump: Bool = false) {
+        refreshCountdownTask?.cancel()
+        refreshCountdownTask = nil
+        isRestoreRefreshGuideActive = true
+        isRestoringRealLocation = true
+        lastRestoreAuthStatus = coreLocation.authorizationStatus
+        LocationRefreshPresenter.shared.startLocationRefreshGuide(
+            countdownSeconds: LongJumpPlanner.restoreCountdownSeconds,
+            isDistant: false
+        )
         LocationRefreshPresenter.shared.updateLocationRefresh(
             step: 1,
             headline: L10n.tr("pip.step1.headline"),
             subtitle: L10n.tr("pip.step1.restore.subtitle")
         )
         guard !skipAutoSettingsJump else { return }
-        // Let PiP enter smoothly before switching apps to Settings (avoids transition stutter).
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) { [weak self] in
-            guard let self, self.isRestoreRefreshGuideActive else { return }
-            self.openLocationServicesSettings()
-        }
+        scheduleSettingsJumpAfterGuide(stillNeeded: { $0.isRestoreRefreshGuideActive })
     }
 
     private func startRestoreRefreshCountdown() {
         refreshCountdownTask?.cancel()
-        let countdownTotal = 7
+        let countdownTotal = LongJumpPlanner.restoreCountdownSeconds
         refreshCountdownTask = Task { @MainActor [weak self] in
             for remaining in stride(from: countdownTotal, through: 1, by: -1) {
                 guard !Task.isCancelled, let self, self.isRestoreRefreshGuideActive else { return }
@@ -2536,6 +2720,8 @@ public final class RelocViewModel: ObservableObject {
         refreshCountdownTask = nil
         locationStopDebounceTask?.cancel()
         locationStopDebounceTask = nil
+        stableConfirmTask?.cancel()
+        stableConfirmTask = nil
         locationRefreshSawDisabled = false
     }
 
@@ -2558,13 +2744,14 @@ public final class RelocViewModel: ObservableObject {
         // 1–2: non-destructive accuracy-tier nudge (avoids dropping active consumers to 0)
         // 3: hard CoreLocation pulse
         // 4: cooldown-guarded iAP2 link reconnect to clear stale `iap2d` state, then surface 1-tap refresh.
+        launchPendingLockGuideAfterAuth()
         subscriptionPulseTask?.cancel()
         subscriptionPulseTask = Task { @MainActor [weak self] in
             for attempt in 1...3 {
-                let delayNs: UInt64 = attempt == 1 ? 1_500_000_000 : 2_000_000_000
+                let delayNs: UInt64 = attempt == 1 ? 350_000_000 : 600_000_000
                 try? await Task.sleep(nanoseconds: delayNs)
                 guard !Task.isCancelled, let self, self.snapshot.isRunning else { return }
-                if !self.snapshot.activeSentences.isEmpty { return }
+                if !self.snapshot.activeSentences.isEmpty || self.isAccessoryLocationConfirmed { return }
                 self.appendEvent(ProtocolEvent(
                     name: "auto_subscription_pulse",
                     detail: "{\"event\":\"auto_subscription_pulse\",\"attempt\":\(attempt),\"mode\":\"\(attempt < 3 ? "nudge" : "pulse")\"}"
@@ -2576,9 +2763,9 @@ public final class RelocViewModel: ObservableObject {
                 }
             }
 
-            try? await Task.sleep(nanoseconds: 2_500_000_000)
+            try? await Task.sleep(nanoseconds: 800_000_000)
             guard !Task.isCancelled, let self, self.snapshot.isRunning else { return }
-            if !self.snapshot.activeSentences.isEmpty { return }
+            if !self.snapshot.activeSentences.isEmpty || self.isAccessoryLocationConfirmed { return }
 
             if self.canTriggerAutoReconnect() {
                 self.lastAutoReconnectAt = ProcessInfo.processInfo.systemUptime
@@ -2591,6 +2778,36 @@ public final class RelocViewModel: ObservableObject {
                 self.needsLocationServiceRefresh = true
             }
         }
+    }
+
+    /// After MFi auth, start the Location Services countdown immediately.
+    /// In-app starts and Shortcuts do this at every distance until the fix locks.
+    /// A Shortcut can still turn the guide or the jump off.
+    private func launchPendingLockGuideAfterAuth() {
+        guard snapshot.isRunning else { return }
+        guard !isAccessoryLocationConfirmed else {
+            pendingInAppLockGuide = false
+            pendingDistantRefreshAfterAuth = false
+            dismissLocationServicesJump()
+            return
+        }
+        let inApp = pendingInAppLockGuide
+        let shortcut = pendingDistantRefreshAfterAuth
+        guard inApp || shortcut else { return }
+        pendingInAppLockGuide = false
+        pendingDistantRefreshAfterAuth = false
+        let skipJump = pendingDistantRefreshSkipsSettingsJump
+        let skipGuide = pendingDistantRefreshSkipsGuide
+        pendingDistantRefreshSkipsSettingsJump = false
+        pendingDistantRefreshSkipsGuide = false
+        guard !isLocationRefreshGuideActive else { return }
+        if skipGuide {
+            if !skipJump {
+                openLocationServicesSettings()
+            }
+            return
+        }
+        launchOneTapLocationRefresh(skipAutoSettingsJump: skipJump)
     }
 
     private func handleLocationSubscribed() {
@@ -2706,6 +2923,23 @@ public final class RelocViewModel: ObservableObject {
     }
 
     private func evaluateCoreLocationConfirmation(_ telemetry: LiveLocationTelemetry?) {
+        if let telemetry, telemetry.isProducedByAccessory == false,
+           telemetry.latitude.isFinite, telemetry.longitude.isFinite {
+            // Device GPS keeps arriving beside the accessory fix. While a virtual session
+            // is running, that sample must not move the blue dot off the spoofed location.
+            if !snapshot.isRunning {
+                displayedUserMapCoordinate = toMapCoordinate(
+                    CLLocationCoordinate2D(latitude: telemetry.latitude, longitude: telemetry.longitude)
+                )
+            }
+            if abs(telemetry.timestamp.timeIntervalSinceNow) < 30 {
+                realStatusFix = TargetLocation(
+                    latitude: telemetry.latitude,
+                    longitude: telemetry.longitude,
+                    altitude: telemetry.altitude
+                )
+            }
+        }
         if let telemetry, telemetry.isProducedByAccessory == false {
             let anchor = session?.currentComparisonLocation() ?? targetLocation
             let adopt = LongJumpPlanner.shouldAdoptAsRealLocation(
@@ -2720,6 +2954,7 @@ public final class RelocViewModel: ObservableObject {
             if adopt {
                 let real = TargetLocation(latitude: telemetry.latitude, longitude: telemetry.longitude, altitude: telemetry.altitude)
                 lastKnownRealLocation = real
+                realStatusFix = real
                 session?.setFallbackRealLocation(real)
                 let shouldPersist: Bool
                 if let prev = lastPersistedRealLocation {
@@ -2748,7 +2983,12 @@ public final class RelocViewModel: ObservableObject {
                 isRestoringRealLocation = false
                 needsRestoreLocationRefresh = false
                 realLocationRestoredNotice = true
-                coreLocation.stop()
+                adoptRealPlace(telemetry, recenter: !userChosePlaceAfterRestore, replaceCard: !userChosePlaceAfterRestore)
+                if isFollowingRealLocation {
+                    coreLocation.startMapFollow()
+                } else {
+                    coreLocation.stop()
+                }
                 RelocTheme.hapticSuccess()
                 appendEvent(ProtocolEvent(
                     name: "real_location_restored",
@@ -2777,9 +3017,13 @@ public final class RelocViewModel: ObservableObject {
         guard snapshot.isRunning, let telemetry else {
             if !snapshot.isRunning {
                 isAccessoryLocationConfirmed = false
+                lastSessionAccessoryTelemetry = nil
                 resetDeadReckoningTracker()
             }
             return
+        }
+        if telemetry.isProducedByAccessory == true {
+            lastSessionAccessoryTelemetry = telemetry
         }
         if coreLocation.isReducedAccuracy && !loggedReducedAccuracyForSession {
             loggedReducedAccuracyForSession = true
@@ -2826,8 +3070,6 @@ public final class RelocViewModel: ObservableObject {
             if consecutiveVertAccIncreases >= 6 && telemetry.verticalAccuracy >= 20.0 {
                 isDeadReckoningFrozen = true
             }
-        } else {
-            resetDeadReckoningTracker()
         }
 
         // Tight distance thresholds prevent stale dead-reckoned pins from falsely confirming a route.
@@ -2855,8 +3097,42 @@ public final class RelocViewModel: ObservableObject {
                 maxDistanceMeters = 55.0
             }
         } else {
-            maxDistanceMeters = 80.0
+            let horizontal = telemetry.horizontalAccuracy
+            let accuracyAllowance = (horizontal.isFinite && horizontal >= 0) ? min(500.0, horizontal * 3 + 80.0) : 150.0
+            maxDistanceMeters = max(150.0, accuracyAllowance)
         }
+
+        let farFromSavedReal: Bool = {
+            guard let real = lastKnownRealLocation else { return false }
+            return RouteGeometry.distanceMeters(
+                lat1: real.latitude,
+                lon1: real.longitude,
+                lat2: telemetry.latitude,
+                lon2: telemetry.longitude
+            ) > LongJumpPlanner.screeningRadiusMeters
+        }()
+        let atTarget = isFreshFix
+            && telemetry.isSimulatedBySoftware != true
+            && distance < maxDistanceMeters
+        // Device GPS in the phone's real city is not a failed lock and must not clear one in progress.
+        // A report that has already moved to a distant target is the fix Apple Maps and other apps show.
+        if telemetry.isProducedByAccessory != true && !atTarget {
+            if isFreshFix, isAccessoryLocationConfirmed {
+                let accessoryAge = lastSessionAccessoryTelemetry.map {
+                    Date().timeIntervalSince($0.timestamp)
+                } ?? 999
+                if accessoryAge > 5 {
+                    isAccessoryLocationConfirmed = false
+                    session?.markCoreLocationConfirmed(false)
+                    needsLocationServiceRefresh = true
+                    updateInjectionPhase()
+                }
+            }
+            return
+        }
+        // A fix that stays on the target is a lock. Dead reckoning only rejects a frozen point
+        // that is still away from the target, which is the old real position.
+        let deadReckoningOffTarget = isDeadReckoningFrozen && !atTarget
 
         let relation = LongJumpPlanner.classifyReportedFix(
             targetLatitude: expectedLoc.latitude,
@@ -2869,14 +3145,24 @@ public final class RelocViewModel: ObservableObject {
         )
 
         let hasFreshSessionPackets = isAccessoryLocationConfirmed || snapshot.packetsAcknowledged >= 2
-        let confirmed = !snapshot.activeSentences.isEmpty
+        let reportedByAccessory = telemetry.isProducedByAccessory == true
+        let rawMatch = !snapshot.activeSentences.isEmpty
             && hasFreshSessionPackets
-            && isFreshFix
-            && (telemetry.isProducedByAccessory == true)
-            && !isDeadReckoningFrozen
-            && distance < maxDistanceMeters
+            && atTarget
+            && !deadReckoningOffTarget
+            && reportedByAccessory
+        if rawMatch {
+            let mapFix = toMapCoordinate(
+                CLLocationCoordinate2D(latitude: telemetry.latitude, longitude: telemetry.longitude)
+            )
+            displayedUserMapCoordinate = mapFix
+        }
+        let confirmed = stabilizedAccessoryMatch(rawMatch, immediate: rawMatch && farFromSavedReal)
 
         if confirmed {
+            if locationServicesJumpNeedsManual || settingsJumpArmed {
+                dismissLocationServicesJump()
+            }
             consecutiveLockLossCount = 0
             didReassertUnconfirmedScreening = false
             distantSnapbackCount = 0
@@ -2897,6 +3183,8 @@ public final class RelocViewModel: ObservableObject {
             session?.markCoreLocationConfirmed(confirmed)
             if confirmed {
                 needsLocationServiceRefresh = false
+                dismissLocationServicesJump()
+                pendingCameraFocus = displayedUserMapCoordinate ?? activeMapCoordinate
                 lockWatchdogTask?.cancel()
                 lockWatchdogTask = nil
                 keepAlive.endTransientBackgroundBridge()
@@ -2905,12 +3193,11 @@ public final class RelocViewModel: ObservableObject {
                     name: "accessory_location_confirmed",
                     detail: String(format: "{\"event\":\"accessory_location_confirmed\",\"distance_m\":%.1f,\"accuracy_m\":%.1f,\"vert_acc_m\":%.1f,\"alt_m\":%.1f}", distance, telemetry.horizontalAccuracy, telemetry.verticalAccuracy, telemetry.altitude)
                 ))
-                if longJumpPrompt == .rebound {
-                    longJumpPrompt = nil
-                }
                 if isLocationRefreshGuideActive {
                     isLocationRefreshGuideActive = false
                     locationRefreshRetryCount = 0
+                    openLocationRefreshPassID = 0
+                    scoredLocationRefreshPassID = 0
                     postRefreshRecoveryTask?.cancel()
                     postRefreshRecoveryTask = nil
                     refreshCountdownTask?.cancel()
@@ -2947,9 +3234,6 @@ public final class RelocViewModel: ObservableObject {
                     session?.reassertDistantTarget(reestablish: reestablish)
                     keepAlive.nudgeLocationSubscription()
                     needsLocationServiceRefresh = true
-                    if snapped && longJumpPrompt == nil {
-                        longJumpPrompt = .rebound
-                    }
                 } else {
                     session?.triggerFastBurst(seconds: 15.0)
                     keepAlive.nudgeLocationSubscription()
@@ -2994,7 +3278,8 @@ public final class RelocViewModel: ObservableObject {
             injectionPhase = .idle
             return
         }
-        if isAccessoryLocationConfirmed {
+        let accessoryNow = coreLocation.latest?.isProducedByAccessory == true
+        if isAccessoryLocationConfirmed && accessoryNow {
             injectionPhase = .activeConfirmed
         } else if !snapshot.activeSentences.isEmpty || snapshot.packetsAcknowledged > 0 {
             injectionPhase = .injectingPendingLock
@@ -3012,6 +3297,9 @@ public final class RelocViewModel: ObservableObject {
         // Cancel background pulse/watchdog tasks immediately so they never stop CLLocationManager
         // and falsely trigger a 0xFFFC countdown before the user touches Location Services.
         cancelTriggerTasks()
+        locationRefreshRetryCount = 0
+        openLocationRefreshPassID = 0
+        scoredLocationRefreshPassID = 0
         let countdown = effectiveRefreshCountdownSeconds
         let distant = isDistantFromRealLocation || isInspectedLocationDistant
         // Acquire a temporary OS background task (~25–30s) paired with PiP to bridge the
@@ -3019,15 +3307,12 @@ public final class RelocViewModel: ObservableObject {
         keepAlive.beginTransientBackgroundBridge(reason: "Reloc.LocationRefresh")
         isLocationRefreshGuideActive = true
         locationRefreshSawDisabled = false
-        locationRefreshRetryCount = 0
         lastRestoreAuthStatus = coreLocation.authorizationStatus
         LocationRefreshPresenter.shared.startLocationRefreshGuide(countdownSeconds: countdown, isDistant: distant)
         session?.triggerFastBurst(seconds: max(60.0, Double(countdown) + 40.0))
         guard !skipAutoSettingsJump else { return }
-        // Wait briefly for PiP to enter smoothly before switching to Settings (prevents stutter).
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) { [weak self] in
-            guard let self, self.isLocationRefreshGuideActive, self.snapshot.isRunning else { return }
-            self.openLocationServicesSettings()
+        scheduleSettingsJumpAfterGuide { guide in
+            guide.isLocationRefreshGuideActive && guide.snapshot.isRunning
         }
     }
 
@@ -3102,15 +3387,15 @@ public final class RelocViewModel: ObservableObject {
                 self.keepAlive.nudgeLocationSubscription()
             }
 
-            // 12.0s: if STILL unconfirmed (common on >100 km jumps or when Control Center Wi-Fi is still on),
-            // unlock immediate in-place retry with a deeper 25–30s countdown right inside Settings!
+            // 12.0s: still unconfirmed, so this pass did not take effect. The next countdown
+            // steps through 3, 6, 10, 15, then 18 seconds.
             try? await Task.sleep(nanoseconds: 5_000_000_000)
             guard !Task.isCancelled, self.snapshot.isRunning, self.isLocationRefreshGuideActive else { return }
             if self.isAccessoryLocationConfirmed { return }
-            self.locationRefreshRetryCount += 1
+            self.scoreUnsuccessfulLocationRefreshPass()
             self.locationRefreshSawDisabled = false
             self.needsLocationServiceRefresh = true
-            let nextSecs = min(30, max(self.effectiveRefreshCountdownSeconds, 25))
+            let nextSecs = self.effectiveRefreshCountdownSeconds
             LocationRefreshPresenter.shared.updateLocationRefresh(
                 step: 1,
                 headline: L10n.tr("pip.step3.retry_longer.headline"),
@@ -3135,14 +3420,25 @@ public final class RelocViewModel: ObservableObject {
         }
     }
 
+    /// One countdown pass is scored once. The next auto duration then moves along
+    /// 3, 6, 10, 15, 18 and stays at 18. A confirmed lock resets the ladder.
+    private func scoreUnsuccessfulLocationRefreshPass() {
+        guard isLocationRefreshGuideActive, !isAccessoryLocationConfirmed else { return }
+        guard openLocationRefreshPassID > 0, scoredLocationRefreshPassID != openLocationRefreshPassID else { return }
+        scoredLocationRefreshPassID = openLocationRefreshPassID
+        locationRefreshRetryCount += 1
+    }
+
     private func startLocationRefreshCountdown() {
         refreshCountdownTask?.cancel()
         postRefreshRecoveryTask?.cancel()
         postRefreshRecoveryTask = nil
+        // Turning Location Services off again means the previous pass ended without a lock.
+        scoreUnsuccessfulLocationRefreshPass()
+        openLocationRefreshPassID += 1
         keepAlive.beginTransientBackgroundBridge(reason: "Reloc.LocationRefreshCountdown")
         let baseCountdown = effectiveRefreshCountdownSeconds
-        let rawCountdown = locationRefreshRetryCount > 0 ? max(baseCountdown, 25) : baseCountdown
-        let countdownTotal = max(5, min(30, rawCountdown))
+        let countdownTotal = max(3, min(30, baseCountdown))
         refreshCountdownTask = Task { @MainActor [weak self] in
             for remaining in stride(from: countdownTotal, through: 1, by: -1) {
                 guard !Task.isCancelled, let self, self.isLocationRefreshGuideActive else { return }
@@ -3162,32 +3458,412 @@ public final class RelocViewModel: ObservableObject {
                 subtitle: L10n.tr("pip.step3.enable.subtitle"),
                 countdown: 0
             )
+            // The off-window ended and the fix has not taken effect. The next pass is longer.
+            self.scoreUnsuccessfulLocationRefreshPass()
         }
     }
 
-    public func openLocationServicesSettings() {
-        let candidates = [
-            "App-Prefs:root=Privacy&path=LOCATION",
-            "prefs:root=Privacy&path=LOCATION",
-            UIApplication.openSettingsURLString,
-        ]
-        openFirstSupportedURL(candidates)
+    /// Holds a matching accessory fix for about a second before the UI may say 100%.
+    /// A fix that is already on a target more than 15 km from the saved real position confirms
+    /// immediately: that coordinate cannot be the phone's own GPS.
+    private func stabilizedAccessoryMatch(_ rawMatch: Bool, immediate: Bool = false) -> Bool {
+        if rawMatch && immediate {
+            accessoryMatchSince = nil
+            stableConfirmTask?.cancel()
+            stableConfirmTask = nil
+            return true
+        }
+        if rawMatch {
+            if isAccessoryLocationConfirmed {
+                accessoryMatchSince = nil
+                return true
+            }
+            if accessoryMatchSince == nil {
+                accessoryMatchSince = Date()
+                scheduleStableConfirmRecheck()
+                return false
+            }
+            return Date().timeIntervalSince(accessoryMatchSince!) >= 1.0
+        }
+        accessoryMatchSince = nil
+        stableConfirmTask?.cancel()
+        stableConfirmTask = nil
+        return false
     }
 
+    private func scheduleStableConfirmRecheck() {
+        stableConfirmTask?.cancel()
+        stableConfirmTask = Task { @MainActor [weak self] in
+            try? await Task.sleep(nanoseconds: 1_100_000_000)
+            guard !Task.isCancelled, let self else { return }
+            let latest = self.coreLocation.latest
+            let sample = latest?.isProducedByAccessory == true
+                ? latest
+                : (self.lastSessionAccessoryTelemetry ?? latest)
+            self.evaluateCoreLocationConfirmation(sample)
+        }
+    }
+
+    private func dismissLocationServicesJump() {
+        locationServicesJumpNeedsManual = false
+        settingsJumpArmed = false
+        settingsJumpToken += 1
+    }
+
+    /// HUD control. Opens the Location Services Shortcut and does not start the countdown.
+    public func jumpToLocationServicesOnly() {
+        beginLocationServicesShortcut(armOverlay: false)
+    }
+
+    /// Used after 「开始定位」 or 「强制刷新」 has already started the countdown guide.
+    public func openLocationServicesSettings() {
+        let restoring = isRestoringRealLocation || isRestoreRefreshGuideActive
+        beginLocationServicesShortcut(armOverlay: true, forceServicesOnly: restoring)
+    }
+
+    private func beginLocationServicesShortcut(armOverlay: Bool, forceServicesOnly: Bool = false) {
+        // App-Prefs: and the app's own settings URL are not used.
+        // Restore always stays on 「定位服务」 so real GPS and the network remain available.
+        pendingLocationShortcut = forceServicesOnly ? .services : currentLocationShortcut
+        settingsJumpToken += 1
+        let token = settingsJumpToken
+        locationServicesJumpNeedsManual = false
+        attemptLocationServicesShortcut(token: token, allowInstallFallback: true, armOverlay: armOverlay)
+    }
+
+    private func scheduleSettingsJumpAfterGuide(stillNeeded: @escaping (RelocViewModel) -> Bool) {
+        settingsJumpArmed = true
+        locationServicesJumpNeedsManual = false
+        // Picture in Picture no longer starts, so this callback must not remain armed.
+        // A late PiP event on return from Settings was a second Location Services jump.
+        LocationRefreshPresenter.shared.onPictureInPictureDidStart = nil
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { [weak self] in
+            guard let self, self.settingsJumpArmed else { return }
+            guard stillNeeded(self) || self.snapshot.isRunning || self.isRestoringRealLocation else {
+                self.settingsJumpArmed = false
+                return
+            }
+            self.settingsJumpArmed = false
+            self.openLocationServicesSettings()
+        }
+    }
+
+    /// Near targets, and any jump before a real fix is known, use 「定位服务」.
+    /// Targets more than 15 km away use 「飞行定位服务」, which turns Airplane Mode on
+    /// and then opens Location Services. Reloc does not toggle those itself.
+    private enum LocationShortcutKind {
+        case services
+        case airplane
+
+        var name: String {
+            switch self {
+            case .services: return "定位服务"
+            case .airplane: return "飞行定位服务"
+            }
+        }
+
+        var installURL: URL {
+            switch self {
+            case .services:
+                return URL(string: "https://www.icloud.com/shortcuts/3070484432f9400aaea9c8916dd09f73")!
+            case .airplane:
+                return URL(string: "https://www.icloud.com/shortcuts/393517f8cb044875bb6c5e1c4318802f")!
+            }
+        }
+
+        var runURL: URL? {
+            var components = URLComponents(string: "shortcuts://run-shortcut")
+            components?.queryItems = [URLQueryItem(name: "name", value: name)]
+            return components?.url
+        }
+    }
+
+    private var awaitingShortcutInstallReturn = false
+    private var didLeaveForLocationServicesPage = false
+    /// Set when this shortcut open resigns the app. The guide clears
+    /// `didLeaveForLocationServicesPage` on return, so the open callback must not use that flag.
+    private var shortcutDidLeaveApp = false
+    /// Token of a `shortcuts://run-shortcut` open that has not been judged yet.
+    /// Resigning active while this matches means Settings (or Shortcuts) actually took over.
+    private var shortcutOpenToken: Int?
+    private var shortcutJumpWantsOverlay = false
+    private var pendingLocationShortcut: LocationShortcutKind = .services
+
+    /// Screen mirroring can keep `applicationState == .active` after Shortcuts has already
+    /// opened Location Services. Remember the resign itself so the return path does not jump again.
+    private func noteLocationShortcutResignActive() {
+        guard let token = shortcutOpenToken, token == settingsJumpToken else { return }
+        shortcutDidLeaveApp = true
+        didLeaveForLocationServicesPage = true
+    }
+
+    private var currentLocationShortcut: LocationShortcutKind {
+        let path = networkPathMonitor.currentPath
+        let policy: LongJumpPlanner.DistantRadioPolicy
+        switch wifiModeSetting {
+        case .off:
+            policy = .neverAirplane
+        case .on:
+            policy = .alwaysAirplane
+        case .auto:
+            policy = .auto
+        }
+        let wifi = path.usesInterfaceType(.wifi) || pathUsesWifi
+        var cellular = LongJumpPlanner.cellularRadioCanAnchor(
+            usesCellularInterface: path.usesInterfaceType(.cellular) || pathUsesCellular,
+            cellularInterfaceAvailable: path.availableInterfaces.contains { $0.type == .cellular },
+            pathSatisfied: path.status == .satisfied,
+            pathExpensive: path.isExpensive,
+            usesWifiInterface: path.usesInterfaceType(.wifi)
+        )
+        // The first path event can lag the Location Services jump. 5G is still a cell
+        // anchor, so a far target uses 「飞行定位服务」 until a path says both radios are down.
+        if !didReceivePathUpdate && !wifi {
+            cellular = true
+        }
+        let airplane = LongJumpPlanner.prefersAirplaneShortcut(
+            distanceFromRealMeters: distanceFromRealLocationMeters,
+            policy: policy,
+            wifiAssociated: wifi,
+            cellularAvailable: cellular
+        )
+        return airplane ? .airplane : .services
+    }
+
+    /// Ask Shortcuts to run 「定位服务」 immediately. Reloc must leave the foreground.
+    /// If it stays active, the Shortcut is not installed yet.
+    /// `armOverlay` is only for 「开始定位」 and 「强制刷新」. The HUD button passes false.
+    private func attemptLocationServicesShortcut(token: Int, allowInstallFallback: Bool, armOverlay: Bool) {
+        guard token == settingsJumpToken else { return }
+        shortcutJumpWantsOverlay = armOverlay
+        shortcutOpenToken = token
+        shortcutDidLeaveApp = false
+        didLeaveForLocationServicesPage = false
+        guard let url = pendingLocationShortcut.runURL else {
+            if allowInstallFallback {
+                presentLocationServicesShortcutInstaller(token: token)
+            } else {
+                markLocationServicesJumpFailed()
+            }
+            return
+        }
+        if armOverlay {
+            LocationRefreshPresenter.shared.armSystemOverlay()
+        }
+        UIApplication.shared.open(url, options: [:]) { [weak self] _ in
+            Task { @MainActor in
+                try? await Task.sleep(nanoseconds: 450_000_000)
+                guard let self, token == self.settingsJumpToken else { return }
+                let handedOff = self.shortcutDidLeaveApp
+                    || UIApplication.shared.applicationState != .active
+                self.shortcutOpenToken = nil
+                if handedOff {
+                    self.store.locationServicesShortcutReady = true
+                    self.shortcutDidLeaveApp = true
+                    self.didLeaveForLocationServicesPage = true
+                    self.awaitingShortcutInstallReturn = false
+                    return
+                }
+                // Still foregrounded and never resigned: the named Shortcut is not installed.
+                // A screen-share bounce that did resign is handled above and does not land here.
+                self.didLeaveForLocationServicesPage = false
+                self.store.locationServicesShortcutReady = false
+                if allowInstallFallback {
+                    self.presentLocationServicesShortcutInstaller(token: token)
+                } else {
+                    self.markLocationServicesJumpFailed()
+                }
+            }
+        }
+    }
+
+    /// After returning from Location Services, match the guide to the switch the user actually left.
+    private func reconcileLocationGuideAfterReturn() {
+        guard isLocationRefreshGuideActive, snapshot.isRunning, !isAccessoryLocationConfirmed else { return }
+        let status = coreLocation.authorizationStatus
+        if status == .denied || status == .restricted {
+            if !locationRefreshSawDisabled {
+                locationRefreshSawDisabled = true
+                startLocationRefreshCountdown()
+            }
+            return
+        }
+        if locationRefreshSawDisabled {
+            refreshCountdownTask?.cancel()
+            refreshCountdownTask = nil
+            LocationRefreshPresenter.shared.updateLocationRefresh(
+                step: 3,
+                headline: L10n.tr("pip.step3.reopened.headline"),
+                subtitle: L10n.tr("pip.step3.reopened.subtitle")
+            )
+            session?.triggerFastBurst(seconds: 25.0)
+            schedulePostRefreshRecoveryWatchdog()
+            didLeaveForLocationServicesPage = false
+            return
+        }
+        guard didLeaveForLocationServicesPage else { return }
+        didLeaveForLocationServicesPage = false
+        LocationRefreshPresenter.shared.updateLocationRefresh(
+            step: 1,
+            headline: L10n.tr("pip.step1.headline"),
+            subtitle: L10n.tr("pip.step1.returned")
+        )
+    }
+
+    /// Opens the iCloud page that adds the Shortcut. Leaving Reloc for that page is not a Location Services success.
+    private func presentLocationServicesShortcutInstaller(token: Int) {
+        guard token == settingsJumpToken else { return }
+        // The install page also resigns the app. That must not count as a Location Services visit,
+        // or the return path would skip the one retry that runs the shortcut after install.
+        shortcutOpenToken = nil
+        shortcutDidLeaveApp = false
+        didLeaveForLocationServicesPage = false
+        awaitingShortcutInstallReturn = true
+        locationServicesJumpNeedsManual = true
+        let manual = L10n.tr("pip.jump.manual")
+        if isLocationRefreshGuideActive || isRestoreRefreshGuideActive {
+            LocationRefreshPresenter.shared.updateLocationRefresh(
+                step: 1,
+                headline: L10n.tr("pip.step1.headline"),
+                subtitle: manual
+            )
+        }
+        UIApplication.shared.open(pendingLocationShortcut.installURL, options: [:]) { [weak self] _ in
+            Task { @MainActor in
+                try? await Task.sleep(nanoseconds: 900_000_000)
+                guard let self, token == self.settingsJumpToken else { return }
+                if UIApplication.shared.applicationState != .active { return }
+                self.markLocationServicesJumpFailed()
+            }
+        }
+    }
+
+    public func openLocationServicesShortcutInstaller() {
+        UIApplication.shared.open(LocationShortcutKind.services.installURL, options: [:], completionHandler: nil)
+    }
+
+    public func openAirplaneLocationShortcutInstaller() {
+        UIApplication.shared.open(LocationShortcutKind.airplane.installURL, options: [:], completionHandler: nil)
+    }
+
+    private func markLocationServicesJumpFailed() {
+        locationServicesJumpNeedsManual = true
+        let manual = L10n.tr("pip.jump.manual")
+        guard isLocationRefreshGuideActive || isRestoreRefreshGuideActive else { return }
+        LocationRefreshPresenter.shared.updateLocationRefresh(
+            step: 1,
+            headline: L10n.tr("pip.step1.headline"),
+            subtitle: manual
+        )
+    }
+
+    public func beginFollowingRealLocation() {
+        guard !snapshot.isRunning else { return }
+        userChosePlaceAfterRestore = false
+        isViewingSelection = false
+        isFollowingRealLocation = true
+        if let fix = freshRealTelemetry() {
+            adoptRealPlace(fix, recenter: true, replaceCard: true)
+        }
+        coreLocation.startMapFollow()
+    }
+
+    public func userPannedMap() {
+        guard isFollowingRealLocation else { return }
+        isFollowingRealLocation = false
+        resumeMapFollowOnForeground = false
+        if !snapshot.isRunning {
+            coreLocation.stopMapFollow()
+        }
+    }
+
+    private func pauseMapFollowForBackground() {
+        guard isFollowingRealLocation, !snapshot.isRunning else { return }
+        resumeMapFollowOnForeground = true
+        coreLocation.stopMapFollow()
+    }
+
+    private func freshRealTelemetry(maxAge: TimeInterval = 45) -> LiveLocationTelemetry? {
+        guard let latest = coreLocation.latest,
+              latest.isProducedByAccessory != true,
+              latest.latitude.isFinite,
+              latest.longitude.isFinite,
+              abs(latest.timestamp.timeIntervalSinceNow) < maxAge else { return nil }
+        return latest
+    }
+
+    private func noteRealFix(_ telemetry: LiveLocationTelemetry) {
+        guard isFollowingRealLocation, !snapshot.isRunning, telemetry.isProducedByAccessory != true else { return }
+        guard abs(telemetry.timestamp.timeIntervalSinceNow) < 20 else { return }
+        let moved = RouteGeometry.distanceMeters(
+            lat1: inspectedLocation.latitude,
+            lon1: inspectedLocation.longitude,
+            lat2: telemetry.latitude,
+            lon2: telemetry.longitude
+        )
+        adoptRealPlace(telemetry, recenter: moved > 8, replaceCard: true)
+    }
+
+    /// Puts the last known real fix on the card as soon as restore starts, before the next GPS callback.
+    private func publishKnownRealPlaceOnCard() {
+        guard !userChosePlaceAfterRestore else { return }
+        if let latest = coreLocation.latest,
+           latest.isProducedByAccessory == false,
+           abs(latest.timestamp.timeIntervalSinceNow) < 30 {
+            adoptRealPlace(latest, recenter: true, replaceCard: true)
+            return
+        }
+        guard let real = lastKnownRealLocation else { return }
+        displayedUserMapCoordinate = toMapCoordinate(CLLocationCoordinate2D(latitude: real.latitude, longitude: real.longitude))
+        realStatusFix = real
+        isApplyingRealPlace = true
+        selectWGSLocation(real, resolveAltitude: false)
+        isApplyingRealPlace = false
+        pendingCameraFocus = displayedUserMapCoordinate
+    }
+
+    private func adoptRealPlace(_ telemetry: LiveLocationTelemetry, recenter: Bool, replaceCard: Bool) {
+        let coordinate = CLLocationCoordinate2D(latitude: telemetry.latitude, longitude: telemetry.longitude)
+        displayedUserMapCoordinate = toMapCoordinate(coordinate)
+        let loc = TargetLocation(latitude: telemetry.latitude, longitude: telemetry.longitude, altitude: telemetry.altitude)
+        realStatusFix = loc
+        if replaceCard {
+            let movedFromGeocode: Double
+            if let lat = lastGeocodedRealLatitude, let lon = lastGeocodedRealLongitude {
+                movedFromGeocode = RouteGeometry.distanceMeters(
+                    lat1: lat, lon1: lon, lat2: loc.latitude, lon2: loc.longitude
+                )
+            } else {
+                movedFromGeocode = .greatestFiniteMagnitude
+            }
+            let cardMatchesFix = RouteGeometry.distanceMeters(
+                lat1: targetLocation.latitude,
+                lon1: targetLocation.longitude,
+                lat2: loc.latitude,
+                lon2: loc.longitude
+            ) < 30
+            if movedFromGeocode > 40 || !cardMatchesFix {
+                lastGeocodedRealLatitude = loc.latitude
+                lastGeocodedRealLongitude = loc.longitude
+                isApplyingRealPlace = true
+                selectWGSLocation(loc, resolveAltitude: false)
+                isApplyingRealPlace = false
+            } else {
+                isApplyingRealPlace = true
+                targetLocation = loc
+                isApplyingRealPlace = false
+            }
+        }
+        if recenter {
+            pendingCameraFocus = displayedUserMapCoordinate
+        }
+    }
+
+    /// Opens Reloc's own page in Settings so the user can change this app's location
+    /// permission. This is not the Privacy & Security → Location Services jump.
     public func openAppSettings() {
         if let url = URL(string: UIApplication.openSettingsURLString) {
             UIApplication.shared.open(url)
-        }
-    }
-
-    private func openFirstSupportedURL(_ strings: [String], index: Int = 0) {
-        guard index < strings.count, let url = URL(string: strings[index]) else { return }
-        UIApplication.shared.open(url, options: [:]) { [weak self] success in
-            if !success {
-                Task { @MainActor in
-                    self?.openFirstSupportedURL(strings, index: index + 1)
-                }
-            }
         }
     }
 
@@ -3511,6 +4187,10 @@ public final class RelocViewModel: ObservableObject {
         snapshot.activeSentences = []
         isAccessoryLocationConfirmed = false
         consecutiveLockLossCount = 0
+        pendingInAppLockGuide = false
+        accessoryMatchSince = nil
+        stableConfirmTask?.cancel()
+        stableConfirmTask = nil
         resetDeadReckoningTracker()
         needsLocationServiceRefresh = false
         injectionPhase = .idle
@@ -3522,7 +4202,9 @@ public final class RelocViewModel: ObservableObject {
         wgsLocation: TargetLocation,
         name: String?,
         subtitle: String? = nil,
-        resolveAltitude: Bool = false
+        resolveAltitude: Bool = false,
+        showDistantGuide: Bool = true,
+        jumpWhenDistant: Bool = true
     ) async {
         let displayName = (name?.trimmingCharacters(in: .whitespacesAndNewlines)).flatMap { $0.isEmpty ? nil : $0 }
             ?? String(format: "%.5f, %.5f", wgsLocation.latitude, wgsLocation.longitude)
@@ -3552,46 +4234,41 @@ public final class RelocViewModel: ObservableObject {
         if resolveAltitude {
             resolveElevation(for: wgsLocation)
         }
+        let wantsLockGuide = showDistantGuide || jumpWhenDistant
+        pendingInAppLockGuide = wantsLockGuide
+        pendingDistantRefreshAfterAuth = false
+        pendingDistantRefreshSkipsSettingsJump = !jumpWhenDistant
+        pendingDistantRefreshSkipsGuide = !showDistantGuide
+        isFollowingRealLocation = false
+        coreLocation.stopMapFollow()
         pendingCameraFocus = activeMapCoordinate
         start(mode: .send)
     }
 
-    /// Loads and starts a saved route by ID or name (used by App Intents and `reloc://route`).
+    /// Route simulation is no longer offered. Callers receive `false` instead of starting a track.
     @discardableResult
     public func startSavedRouteFromShortcut(
         routeID: String? = nil,
         routeName: String? = nil,
         speedOverrideMps: Double? = nil
     ) async -> Bool {
-        let match: SavedRoute? = {
-            if let idStr = routeID, let uuid = UUID(uuidString: idStr),
-               let found = savedRoutes.first(where: { $0.id == uuid }) {
-                return found
-            }
-            if let name = routeName?.trimmingCharacters(in: .whitespacesAndNewlines), !name.isEmpty {
-                if let exact = savedRoutes.first(where: { $0.name.caseInsensitiveCompare(name) == .orderedSame }) {
-                    return exact
-                }
-                if let partial = savedRoutes.first(where: { $0.name.localizedCaseInsensitiveContains(name) }) {
-                    return partial
-                }
-            }
-            return nil
-        }()
-        guard let route = match else { return false }
+        _ = (routeID, routeName, speedOverrideMps)
+        return false
+    }
 
-        if snapshot.isRunning {
-            await stopSessionForImmediateSwitch()
+    /// Starts a fixed pin from a shared map link or pasted coordinate.
+    /// Until the accessory fix locks, this opens the same Location Services guide as an in-app start.
+    public func startFromSharedLocationText(_ text: String) async {
+        guard let place = MapLinkParser.parse(text) else {
+            alertMessage = L10n.tr("maplink.error.unparsed")
+            return
         }
-        loadSavedRoute(route)
-        if let overrideSpeed = speedOverrideMps, overrideSpeed.isFinite, overrideSpeed >= 0.3 {
-            routeSpeedMps = min(35.0, overrideSpeed)
-        }
-        if let first = routeMapWaypointCoordinates.first {
-            pendingCameraFocus = first
-        }
-        startRouteSession()
-        return isRouteSessionActive
+        await startFixedLocationFromShortcut(
+            wgsLocation: TargetLocation(latitude: place.latitude, longitude: place.longitude, altitude: inspectedLocation.altitude),
+            name: place.name,
+            subtitle: nil,
+            resolveAltitude: true
+        )
     }
 
     /// Waits briefly until iAP2 MFi authentication finishes (or session errors/stops) before
@@ -3617,6 +4294,13 @@ public final class RelocViewModel: ObservableObject {
         if url.isFileURL {
             Task { @MainActor [weak self] in
                 self?.importIncomingFile(from: url)
+            }
+            return
+        }
+        if MapLinkParser.parse(url.absoluteString) != nil {
+            incomingURLTask?.cancel()
+            incomingURLTask = Task { @MainActor [weak self] in
+                await self?.startFromSharedLocationText(url.absoluteString)
             }
             return
         }
@@ -3669,16 +4353,10 @@ public final class RelocViewModel: ObservableObject {
                     wgsLocation: loc,
                     name: param("name"),
                     subtitle: nil,
-                    resolveAltitude: parsedAlt == nil
+                    resolveAltitude: parsedAlt == nil,
+                    showDistantGuide: autoRefresh,
+                    jumpWhenDistant: autoRefresh
                 )
-                guard !Task.isCancelled else { return }
-                if autoRefresh {
-                    await self.waitForShortcutAuthReady(timeoutSeconds: 2.5)
-                    guard !Task.isCancelled else { return }
-                    if self.snapshot.isRunning {
-                        self.launchOneTapLocationRefresh()
-                    }
-                }
             case "route":
                 let speedOverride = param("speed").flatMap(Double.init)
                 let started = await self.startSavedRouteFromShortcut(

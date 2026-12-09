@@ -21,6 +21,8 @@ public struct LiveLocationTelemetry: Equatable, Sendable {
 public final class LiveCoreLocationMonitor: NSObject, ObservableObject, CLLocationManagerDelegate {
     @Published public private(set) var latest: LiveLocationTelemetry?
     @Published public private(set) var isMonitoring = false
+    /// True only while a single `requestLocation()` from the logs page is in flight.
+    @Published public private(set) var isReadingOnce = false
     @Published public private(set) var authorizationStatus: CLAuthorizationStatus = .notDetermined
     @Published public private(set) var accuracyAuthorization: CLAccuracyAuthorization = .fullAccuracy
 
@@ -137,6 +139,71 @@ public final class LiveCoreLocationMonitor: NSObject, ObservableObject, CLLocati
         }
     }
 
+    /// Gentler updates for the idle map-follow dot. Recovery still uses navigation accuracy.
+    public func startMapFollow() {
+        authorizationStatus = manager.authorizationStatus
+        accuracyAuthorization = manager.accuracyAuthorization
+        if manager.authorizationStatus == .notDetermined {
+            isMonitoring = true
+            manager.requestWhenInUseAuthorization()
+            return
+        }
+        guard !externalFeedActive else { return }
+        guard authorizationStatus == .authorizedAlways || authorizationStatus == .authorizedWhenInUse else { return }
+        manager.desiredAccuracy = kCLLocationAccuracyBest
+        manager.distanceFilter = 10
+        manager.pausesLocationUpdatesAutomatically = true
+        manager.activityType = .other
+        manager.startUpdatingLocation()
+        ownManagerRunning = true
+        isMonitoring = true
+    }
+
+    public func stopMapFollow() {
+        guard !externalFeedActive else { return }
+        stop()
+        manager.desiredAccuracy = kCLLocationAccuracyBestForNavigation
+        manager.distanceFilter = kCLDistanceFilterNone
+        manager.pausesLocationUpdatesAutomatically = false
+        manager.activityType = .otherNavigation
+    }
+
+    /// One CoreLocation sample. Stops any idle stream this monitor started.
+    public func readOnce() {
+        authorizationStatus = manager.authorizationStatus
+        accuracyAuthorization = manager.accuracyAuthorization
+        if externalFeedActive {
+            flushLatestToUI()
+            isReadingOnce = false
+            return
+        }
+        if ownManagerRunning {
+            manager.stopUpdatingLocation()
+            ownManagerRunning = false
+            isMonitoring = false
+        }
+        isReadingOnce = true
+        let status = manager.authorizationStatus
+        if status == .notDetermined {
+            pendingOneShot = true
+            manager.requestWhenInUseAuthorization()
+            return
+        }
+        guard status == .authorizedAlways || status == .authorizedWhenInUse else {
+            isReadingOnce = false
+            pendingOneShot = false
+            return
+        }
+        pendingOneShot = false
+        manager.requestLocation()
+        Task { @MainActor in
+            try? await Task.sleep(nanoseconds: 8_000_000_000)
+            if self.isReadingOnce {
+                self.isReadingOnce = false
+            }
+        }
+    }
+
     public func requestOneShot() {
         authorizationStatus = manager.authorizationStatus
         accuracyAuthorization = manager.accuracyAuthorization
@@ -193,6 +260,7 @@ public final class LiveCoreLocationMonitor: NSObject, ObservableObject, CLLocati
                 }
             } else if status == .denied || status == .restricted {
                 self.pendingOneShot = false
+                self.isReadingOnce = false
             }
         }
     }
@@ -204,10 +272,17 @@ public final class LiveCoreLocationMonitor: NSObject, ObservableObject, CLLocati
             self.latestRaw = snap
             self.latest = snap
             self.onTelemetryUpdate?(snap)
+            if self.isReadingOnce {
+                self.isReadingOnce = false
+            }
         }
     }
 
     public nonisolated func locationManager(_ manager: CLLocationManager, didFailWithError error: Error) {
-        // Ignore transient CoreLocation failures.
+        Task { @MainActor in
+            if self.isReadingOnce {
+                self.isReadingOnce = false
+            }
+        }
     }
 }
