@@ -27,6 +27,59 @@ private func fields(_ sentence: String) -> [String] {
     body(of: sentence).split(separator: ",", omittingEmptySubsequences: false).map(String.init)
 }
 
+private func testFiveGCountsAsCellularAnchor() {
+    check(
+        LongJumpPlanner.cellularRadioCanAnchor(
+            usesCellularInterface: true,
+            cellularInterfaceAvailable: true,
+            pathSatisfied: true,
+            pathExpensive: true,
+            usesWifiInterface: false
+        ),
+        "usesInterfaceType cellular is a 5G anchor"
+    )
+    check(
+        LongJumpPlanner.cellularRadioCanAnchor(
+            usesCellularInterface: false,
+            cellularInterfaceAvailable: true,
+            pathSatisfied: true,
+            pathExpensive: false,
+            usesWifiInterface: false
+        ),
+        "a satisfied path that only lists the cellular interface still anchors"
+    )
+    check(
+        LongJumpPlanner.cellularRadioCanAnchor(
+            usesCellularInterface: false,
+            cellularInterfaceAvailable: false,
+            pathSatisfied: true,
+            pathExpensive: true,
+            usesWifiInterface: false
+        ),
+        "a satisfied expensive non-wifi path is treated as cellular"
+    )
+    check(
+        !LongJumpPlanner.cellularRadioCanAnchor(
+            usesCellularInterface: false,
+            cellularInterfaceAvailable: false,
+            pathSatisfied: false,
+            pathExpensive: false,
+            usesWifiInterface: false
+        ),
+        "airplane mode is not a cellular anchor"
+    )
+    check(
+        !LongJumpPlanner.cellularRadioCanAnchor(
+            usesCellularInterface: false,
+            cellularInterfaceAvailable: true,
+            pathSatisfied: true,
+            pathExpensive: false,
+            usesWifiInterface: true
+        ),
+        "wifi association is not rewritten into a cellular-only anchor"
+    )
+}
+
 private func testCellularAlsoSelectsAirplaneShortcut() {
     let far = LongJumpPlanner.screeningRadiusMeters + 1
     let near = LongJumpPlanner.screeningRadiusMeters
@@ -412,6 +465,7 @@ private func testSentences() throws {
 struct LongJumpLogicTestRunner {
     static func main() {
         do {
+            testFiveGCountsAsCellularAnchor()
             testCellularAlsoSelectsAirplaneShortcut()
             testInAppStartDoesNotWaitOnChecklist()
             testDistanceAndStrategy()

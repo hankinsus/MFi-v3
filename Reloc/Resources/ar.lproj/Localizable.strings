@@ -86,6 +86,8 @@
 "map.wgs84_coord" = "إحداثيات WGS-84";
 
 "map.status.confirmed" = "GPS الإكسسوار نشط ✓";
+"map.status.accessory_inactive" = "مصدر الملحق غير فعّال";
+"map.status.accessory_reported" = "مصدر الملحق يُبلغ · غير مثبت";
 "map.status.pending_refresh" = "يلزم التحديث · ACK %d";
 "map.status.switching" = "جارٍ قفل GPS · ACK %d";
 "map.status.auth_refresh" = "تمت المصادقة · يلزم تحديث الموقع";
@@ -134,6 +136,7 @@
 "map.live.waking_sub" = "تمت المصادقة. جارٍ إيقاظ موقع GPS الإكسسوار…";
 "map.live.injecting" = "جارٍ بث NMEA بمعدل عالٍ، في انتظار قفل النظام…";
 "map.live.screening" = "مصدر الملحق يُبلغ، لكن الإحداثي لم يُثبَّت على الهدف بعد. قد يسحب البرج الخلوي أو Wi-Fi الموقع للخلف.";
+"map.live.accessory_inactive" = "مصدر الملحق غير فعّال. الهاتف ما زال يستخدم موقعه الخاص.";
 "map.live.force_refresh" = "تحديث";
 
 "map.search.error.not_found" = "لم يُعثر على أماكن مطابقة. جرب كلمة بحث أخرى.";
@@ -322,7 +325,7 @@
 "pip.step3.subscribed.headline" = "③ تم تفعيل موقع GPS الإكسسوار";
 "pip.step3.subscribed.subtitle" = "جارٍ قفل الإحداثيات المستهدفة، انتظر من 1 إلى 2 ثانية…";
 "pip.step3.retry_longer.headline" = "لا يزال يُقفل · أوقف مجددًا";
-"pip.step3.retry_longer.subtitle" = "أوقف خدمات الموقع مجددًا لمدة %d ثانية وتحقق من إيقاف Wi-Fi في الإعدادات";
+"pip.step3.retry_longer.subtitle" = "أوقف خدمات الموقع مجددًا لمدة %d ثانية. شبكة 5G وWi-Fi تحجبان هدفًا أبعد من 15 كم إلى أن يُفعَّل نمط الطيران.";
 "pip.step3.restoring.headline" = "③ جارٍ الحصول على GPS الحقيقي…";
 "pip.step3.restoring.subtitle" = "أُعيد تفعيل خدمات الموقع، انتظر من 1 إلى 2 ثانية";
 "pip.countdown.seconds" = "%d ث";

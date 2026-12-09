@@ -67,7 +67,8 @@ final class LocationRefreshPresenter: NSObject, ObservableObject {
             queue: .main
         ) { [weak self] _ in
             Task { @MainActor in
-                self?.promoteInlineGuideToPictureInPicture()
+                // Leaving for Settings is the moment the one floating countdown should appear.
+                self?.promoteInlineGuideToPictureInPicture(becauseAppIsLeaving: true)
             }
         }
     }
@@ -128,7 +129,7 @@ final class LocationRefreshPresenter: NSObject, ObservableObject {
         stopHeartbeat()
         // Periodic lightweight frame refresh keeps the PiP sample-buffer pipeline alive across
         // longer 18–30s distant cache flushes and Step 3 lock waits.
-        let timer = Timer(timeInterval: 1.5, repeats: true) { [weak self] _ in
+        let timer = Timer(timeInterval: 0.5, repeats: true) { [weak self] _ in
             Task { @MainActor in
                 guard let self, self.outcome == .inProgress, self.hostView != nil else { return }
                 self.enqueueCurrentFrame()
@@ -322,7 +323,7 @@ final class LocationRefreshPresenter: NSObject, ObservableObject {
         )
         view.layer.cornerRadius = 18
         view.clipsToBounds = true
-        view.alpha = 1
+        view.alpha = (pipController?.isPictureInPictureActive == true) ? 0 : 1
         view.isUserInteractionEnabled = true
     }
 
@@ -338,10 +339,15 @@ final class LocationRefreshPresenter: NSObject, ObservableObject {
             if hostView.superview == nil {
                 window.addSubview(hostView)
             }
-            hostView.alpha = 1
             if !guideWasPositioned {
                 placeGuide(hostView, in: window)
                 guideWasPositioned = true
+            }
+            let pipActive = isActive && pipController?.isPictureInPictureActive == true
+            hostView.alpha = pipActive ? 0 : 1
+            closeButton?.isHidden = pipActive
+            if !pipActive {
+                positionCloseButton()
             }
         }
         if heartbeatTimer == nil {
@@ -381,7 +387,7 @@ final class LocationRefreshPresenter: NSObject, ObservableObject {
         guard let close = closeButton, let host = hostView else { return }
         let size: CGFloat = 24
         close.frame = CGRect(x: host.frame.maxX - size - 6, y: host.frame.minY + 6, width: size, height: size)
-        close.isHidden = false
+        close.isHidden = isActive && pipController?.isPictureInPictureActive == true
     }
 
     private func configurePlaybackTimebase(on layer: AVSampleBufferDisplayLayer) {
@@ -400,12 +406,18 @@ final class LocationRefreshPresenter: NSObject, ObservableObject {
 
     private func tryStartPiPIfDesired() {
         guard wantsAutoStart, UIApplication.shared.applicationState != .active else { return }
-        promoteInlineGuideToPictureInPicture()
+        promoteInlineGuideToPictureInPicture(becauseAppIsLeaving: false)
     }
 
-    private func promoteInlineGuideToPictureInPicture() {
-        // The countdown still runs in-app. Starting system Picture in Picture shows the
-        // "video is playing" chrome over the map, which the user does not want.
+    /// One countdown window. While Reloc is on screen the inline card is that window.
+    /// System Picture in Picture starts only as the app leaves, then the inline card hides
+    /// so the map never also shows 「此视频正在画中画播放」.
+    private func promoteInlineGuideToPictureInPicture(becauseAppIsLeaving: Bool) {
+        guard wantsAutoStart, outcome == .inProgress, let pip = pipController else { return }
+        guard !pip.isPictureInPictureActive, pip.isPictureInPicturePossible else { return }
+        if !becauseAppIsLeaving && UIApplication.shared.applicationState == .active { return }
+        enqueueCurrentFrame()
+        pip.startPictureInPicture()
     }
 
     private func enqueueCurrentFrame() {
@@ -517,9 +529,14 @@ final class LocationRefreshPresenter: NSObject, ObservableObject {
         }
 
         frameCounter += 1
+        // Match the layer timebase. A private frame counter lags the host clock, so the
+        // system PiP window stalls and draws the "video is playing" placeholder instead
+        // of these countdown frames.
+        let presentation = hostView?.displayLayer.controlTimebase.map { CMTimebaseGetTime($0) }
+            ?? CMTime(value: frameCounter, timescale: 30)
         var timing = CMSampleTimingInfo(
-            duration: CMTime(value: 1, timescale: 30),
-            presentationTimeStamp: CMTime(value: frameCounter, timescale: 30),
+            duration: CMTime(value: 1, timescale: 2),
+            presentationTimeStamp: presentation,
             decodeTimeStamp: .invalid
         )
         var sampleBuffer: CMSampleBuffer?
@@ -530,11 +547,6 @@ final class LocationRefreshPresenter: NSObject, ObservableObject {
             sampleTiming: &timing,
             sampleBufferOut: &sampleBuffer
         ) == noErr, let sb = sampleBuffer else { return nil }
-
-        if let attachments = CMSampleBufferGetSampleAttachmentsArray(sb, createIfNecessary: true) as? [NSMutableDictionary],
-           let first = attachments.first {
-            first[kCMSampleAttachmentKey_DisplayImmediately] = kCFBooleanTrue
-        }
         return sb
     }
 
@@ -702,6 +714,10 @@ extension LocationRefreshPresenter: AVPictureInPictureControllerDelegate {
         Task { @MainActor in
             guard pictureInPictureController === self.pipController else { return }
             self.isActive = true
+            // The system placeholder is drawn on the source view. Hide that view so only
+            // the floating countdown remains. The view stays in the window so PiP can keep reading it.
+            self.hostView?.alpha = 0
+            self.closeButton?.isHidden = true
             let callback = self.onPictureInPictureDidStart
             self.onPictureInPictureDidStart = nil
             callback?()

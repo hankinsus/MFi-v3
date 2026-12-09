@@ -582,21 +582,23 @@ struct MapPickerView: View {
     }
 
     private var statusPillTitle: String {
+        if viewModel.snapshot.isRunning {
+            let accessoryNow = viewModel.coreLocation.latest?.isProducedByAccessory == true
+            if viewModel.injectionPhase == .activeConfirmed && accessoryNow {
+                return L10n.tr("map.status.confirmed")
+            }
+            if accessoryNow {
+                return L10n.tr("map.status.accessory_reported")
+            }
+            return L10n.tr("map.status.accessory_inactive")
+        }
         switch viewModel.injectionPhase {
-        case .activeConfirmed:
-            return L10n.tr("map.status.confirmed")
-        case .injectingPendingLock:
-            return viewModel.needsLocationServiceRefresh
-                ? L10n.format("map.status.pending_refresh", viewModel.snapshot.packetsAcknowledged)
-                : L10n.format("map.status.switching", viewModel.snapshot.packetsAcknowledged)
-        case .waitingSubscription:
-            return viewModel.needsLocationServiceRefresh ? L10n.tr("map.status.auth_refresh") : L10n.tr("map.status.auth_waking")
-        case .connecting:
-            return L10n.tr("map.status.connecting")
         case .idle:
             return viewModel.isViewingSelection
                 ? L10n.tr("map.status.ready_pick")
                 : L10n.tr("map.status.real")
+        default:
+            return L10n.tr("map.status.accessory_inactive")
         }
     }
 
@@ -1147,25 +1149,16 @@ struct MapPickerView: View {
     /// only means locationd attributed the sample to the accessory. 100% still requires
     /// that sample to sit on the target. Say so instead of leaving “高速注入” up.
     private var liveInjectionStatusText: String {
-        switch viewModel.injectionPhase {
-        case .connecting:
-            return L10n.tr("map.live.connecting")
-        case .waitingSubscription:
-            return L10n.tr("map.live.waking_sub")
-        case .injectingPendingLock:
-            if viewModel.coreLocation.latest?.isProducedByAccessory == true {
-                return L10n.tr("map.live.screening")
-            }
-            return L10n.tr("map.live.injecting")
-        case .activeConfirmed, .idle:
-            return L10n.tr("map.live.injecting")
+        if viewModel.coreLocation.latest?.isProducedByAccessory == true {
+            return L10n.tr("map.live.screening")
         }
+        return L10n.tr("map.live.accessory_inactive")
     }
 
     @ViewBuilder
     private var liveTriggerStatusBanner: some View {
         switch viewModel.injectionPhase {
-        case .activeConfirmed:
+        case .activeConfirmed where viewModel.coreLocation.latest?.isProducedByAccessory == true:
             HStack(spacing: 8) {
                 Image(systemName: "checkmark.seal.fill")
                     .foregroundStyle(RelocTheme.emerald)

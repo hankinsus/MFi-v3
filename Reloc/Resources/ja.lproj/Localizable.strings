@@ -86,6 +86,8 @@
 "map.wgs84_coord" = "WGS-84座標";
 
 "map.status.confirmed" = "アクセサリGPS有効 ✓";
+"map.status.accessory_inactive" = "外部ソースは未適用";
+"map.status.accessory_reported" = "外部ソース応答 · 未固定";
 "map.status.pending_refresh" = "更新が必要 · ACK %d";
 "map.status.switching" = "GPSロック中 · ACK %d";
 "map.status.auth_refresh" = "認証済み · 位置情報の更新待ち";
@@ -134,6 +136,7 @@
 "map.live.waking_sub" = "認証完了。システムのアクセサリGPS位置情報を起動中…";
 "map.live.injecting" = "高速NMEAストリームを送信中、システムロックを待機しています…";
 "map.live.screening" = "外部ソースは応答していますが、座標はまだ目標に固定されていません。基地局や Wi-Fi が位置を引き戻すことがあります。";
+"map.live.accessory_inactive" = "外部ソースは未適用です。端末自身の位置を使っています。";
 "map.live.force_refresh" = "更新";
 
 "map.search.error.not_found" = "一致する場所が見つかりません。別のキーワードでお試しください。";
@@ -322,7 +325,7 @@
 "pip.step3.subscribed.headline" = "③ アクセサリ位置情報を開始";
 "pip.step3.subscribed.subtitle" = "目標座標をロック中、1〜2秒お待ちください…";
 "pip.step3.retry_longer.headline" = "未ロック · もう一度オフにしてください";
-"pip.step3.retry_longer.subtitle" = "位置情報サービスを再度オフで %d 秒待機（設定で Wi-Fi もオフ推奨）";
+"pip.step3.retry_longer.subtitle" = "位置情報サービスをもう一度オフにして %d 秒待ちます。5G も Wi-Fi も 15 km 超を遮るので、先に機内モードが必要です。";
 "pip.step3.restoring.headline" = "③ 本来のGPSを取得中…";
 "pip.step3.restoring.subtitle" = "位置情報サービス再開済み、1〜2秒お待ちください";
 "pip.countdown.seconds" = "%d秒";

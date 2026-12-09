@@ -86,6 +86,8 @@
 "map.wgs84_coord" = "WGS-84 座標";
 
 "map.status.confirmed" = "外設定位已生效 ✓";
+"map.status.accessory_inactive" = "外設來源未生效";
+"map.status.accessory_reported" = "外設來源已回報 · 未鎖定";
 "map.status.pending_refresh" = "待重新整理生效 · ACK %d";
 "map.status.switching" = "切換定位中 · ACK %d";
 "map.status.auth_refresh" = "已驗證 · 待重新整理定位";
@@ -134,6 +136,7 @@
 "map.live.waking_sub" = "驗證成功，正在自動喚醒系統外設 GPS 定位…";
 "map.live.injecting" = "正在高速注入 NMEA 座標，等待系統鎖定外設來源…";
 "map.live.screening" = "外設來源已回報，座標尚未鎖定到目標。基地台或 Wi-Fi 仍可能把定位拉回。";
+"map.live.accessory_inactive" = "外設來源未生效。系統仍在使用本機定位。";
 "map.live.force_refresh" = "強制重新整理";
 
 "map.search.error.not_found" = "找不到相符的地點，請嘗試其他關鍵字";
@@ -322,7 +325,7 @@
 "pip.step3.subscribed.headline" = "③ 系統已重新開啟外設定位";
 "pip.step3.subscribed.subtitle" = "正在高速鎖定目標座標，請稍候 1–2 秒…";
 "pip.step3.retry_longer.headline" = "仍未鎖定 · 請再關閉一次";
-"pip.step3.retry_longer.subtitle" = "直接再次關閉「定位服務」將倒數 %d 秒，並確認設定中 Wi-Fi 已關閉";
+"pip.step3.retry_longer.subtitle" = "再次關閉「定位服務」將倒數 %d 秒。5G 和 Wi-Fi 都會攔截超過 15 公里的定位，需要先打開飛航模式。";
 "pip.step3.restoring.headline" = "③ 正在重新取得本機真實定位…";
 "pip.step3.restoring.subtitle" = "已重新開啟定位服務，請稍候 1–2 秒";
 "pip.countdown.seconds" = "%d 秒";

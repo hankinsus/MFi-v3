@@ -151,6 +151,22 @@ public enum LongJumpPlanner {
         }
     }
 
+    /// 5G and LTE are cellular. `usesInterfaceType(.cellular)` is the normal signal.
+    /// Some paths only list the cellular interface, or show up as a satisfied expensive
+    /// non-Wi-Fi route, and those still anchor `CLNmeaScreener`.
+    public static func cellularRadioCanAnchor(
+        usesCellularInterface: Bool,
+        cellularInterfaceAvailable: Bool,
+        pathSatisfied: Bool,
+        pathExpensive: Bool,
+        usesWifiInterface: Bool
+    ) -> Bool {
+        if usesCellularInterface { return true }
+        if cellularInterfaceAvailable && pathSatisfied && !usesWifiInterface { return true }
+        if pathSatisfied && pathExpensive && !usesWifiInterface { return true }
+        return false
+    }
+
     /// Auto countdown ladder. A jump of 15 km or less starts at 3s. A farther jump starts at 6s.
     /// Each pass that ends without the location change taking effect advances one step,
     /// then stays at 18s.

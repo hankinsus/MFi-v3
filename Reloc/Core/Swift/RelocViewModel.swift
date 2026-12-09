@@ -316,6 +316,9 @@ public final class RelocViewModel: ObservableObject {
     private var lastKnownRealLocation: TargetLocation?
     private var lastPersistedRealLocation: TargetLocation?
     private let networkPathMonitor = NWPathMonitor()
+    private var pathUsesWifi = false
+    private var pathUsesCellular = false
+    private var didReceivePathUpdate = false
     private let networkPathQueue = DispatchQueue(label: "com.reloc.netpath", qos: .utility)
     private var lastNetworkSatisfied: Bool?
     private var isAppInForeground = true
@@ -482,8 +485,19 @@ public final class RelocViewModel: ObservableObject {
         // boost NMEA acquisition and nudge CoreLocation without requiring manual retry.
         networkPathMonitor.pathUpdateHandler = { [weak self] path in
             let satisfied = (path.status == .satisfied)
+            let wifi = path.usesInterfaceType(.wifi)
+            let cellular = LongJumpPlanner.cellularRadioCanAnchor(
+                usesCellularInterface: path.usesInterfaceType(.cellular),
+                cellularInterfaceAvailable: path.availableInterfaces.contains { $0.type == .cellular },
+                pathSatisfied: satisfied,
+                pathExpensive: path.isExpensive,
+                usesWifiInterface: wifi
+            )
             Task { @MainActor [weak self] in
                 guard let self else { return }
+                self.didReceivePathUpdate = true
+                self.pathUsesWifi = wifi
+                self.pathUsesCellular = cellular
                 let wasSatisfied = self.lastNetworkSatisfied
                 self.lastNetworkSatisfied = satisfied
                 if wasSatisfied == true && !satisfied,
@@ -3301,7 +3315,8 @@ public final class RelocViewModel: ObservableObject {
             injectionPhase = .idle
             return
         }
-        if isAccessoryLocationConfirmed {
+        let accessoryNow = coreLocation.latest?.isProducedByAccessory == true
+        if isAccessoryLocationConfirmed && accessoryNow {
             injectionPhase = .activeConfirmed
         } else if !snapshot.activeSentences.isEmpty || snapshot.packetsAcknowledged > 0 {
             injectionPhase = .injectingPendingLock
@@ -3630,11 +3645,24 @@ public final class RelocViewModel: ObservableObject {
         case .auto:
             policy = .auto
         }
+        let wifi = path.usesInterfaceType(.wifi) || pathUsesWifi
+        var cellular = LongJumpPlanner.cellularRadioCanAnchor(
+            usesCellularInterface: path.usesInterfaceType(.cellular) || pathUsesCellular,
+            cellularInterfaceAvailable: path.availableInterfaces.contains { $0.type == .cellular },
+            pathSatisfied: path.status == .satisfied,
+            pathExpensive: path.isExpensive,
+            usesWifiInterface: path.usesInterfaceType(.wifi)
+        )
+        // The first path event can lag the Location Services jump. 5G is still a cell
+        // anchor, so a far target uses 「飞行定位服务」 until a path says both radios are down.
+        if !didReceivePathUpdate && !wifi {
+            cellular = true
+        }
         let airplane = LongJumpPlanner.prefersAirplaneShortcut(
             distanceFromRealMeters: distanceFromRealLocationMeters,
             policy: policy,
-            wifiAssociated: path.usesInterfaceType(.wifi),
-            cellularAvailable: path.usesInterfaceType(.cellular)
+            wifiAssociated: wifi,
+            cellularAvailable: cellular
         )
         return airplane ? .airplane : .services
     }

@@ -86,6 +86,8 @@
 "map.wgs84_coord" = "WGS-84 좌표";
 
 "map.status.confirmed" = "외장 GPS 활성 ✓";
+"map.status.accessory_inactive" = "외장 소스 미적용";
+"map.status.accessory_reported" = "외장 소스 보고됨 · 미고정";
 "map.status.pending_refresh" = "새로고침 필요 · ACK %d";
 "map.status.switching" = "GPS 잠금 중 · ACK %d";
 "map.status.auth_refresh" = "인증 완료 · 위치 새로고침 필요";
@@ -134,6 +136,7 @@
 "map.live.waking_sub" = "인증 완료. 시스템 외장 GPS 위치 활성화 중…";
 "map.live.injecting" = "고속 NMEA 좌표 주입 중, 시스템 잠금 대기 중…";
 "map.live.screening" = "외장 소스는 보고 중이지만 좌표가 아직 목표에 고정되지 않았습니다. 기지국이나 Wi-Fi가 위치를 되돌릴 수 있습니다.";
+"map.live.accessory_inactive" = "외장 소스가 적용되지 않았습니다. 기기의 실제 위치를 사용 중입니다.";
 "map.live.force_refresh" = "새로고침";
 
 "map.search.error.not_found" = "일치하는 장소를 찾을 수 없습니다. 다른 검색어를 입력해 보세요.";
@@ -322,7 +325,7 @@
 "pip.step3.subscribed.headline" = "③ 외장 GPS 위치 시작";
 "pip.step3.subscribed.subtitle" = "목표 좌표 잠금 중, 1~2초 기다려 주세요…";
 "pip.step3.retry_longer.headline" = "아직 잠금 안 됨 · 다시 꺼주세요";
-"pip.step3.retry_longer.subtitle" = "위치 서비스를 다시 끄면 %d초 대기합니다 (설정에서 Wi-Fi도 끄기)";
+"pip.step3.retry_longer.subtitle" = "위치 서비스를 다시 끄면 %d초를 기다립니다. 5G와 Wi-Fi 모두 15 km 밖을 막으므로 먼저 비행기 모드가 필요합니다.";
 "pip.step3.restoring.headline" = "③ 실제 GPS 수신 중…";
 "pip.step3.restoring.subtitle" = "위치 서비스가 다시 켜졌습니다. 1~2초 기다려 주세요";
 "pip.countdown.seconds" = "%d초";

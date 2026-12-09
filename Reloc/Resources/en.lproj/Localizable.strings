@@ -86,6 +86,8 @@
 "map.wgs84_coord" = "WGS-84 Coordinate";
 
 "map.status.confirmed" = "Accessory GPS Active ✓";
+"map.status.accessory_inactive" = "Accessory source inactive";
+"map.status.accessory_reported" = "Accessory reported · not locked";
 "map.status.pending_refresh" = "Refresh Needed · ACK %d";
 "map.status.switching" = "Locking GPS · ACK %d";
 "map.status.auth_refresh" = "Authenticated · Refresh Location";
@@ -134,6 +136,7 @@
 "map.live.waking_sub" = "Authenticated. Waking system accessory GPS location…";
 "map.live.injecting" = "Streaming high-rate NMEA, waiting for system lock…";
 "map.live.screening" = "The accessory source is reporting, but the coordinate is not locked on the target. Cellular or Wi-Fi can still pull it back.";
+"map.live.accessory_inactive" = "Accessory source inactive. The phone is still using its own location.";
 "map.live.force_refresh" = "Refresh";
 
 "map.search.error.not_found" = "No matching places found. Try another keyword.";
@@ -322,7 +325,7 @@
 "pip.step3.subscribed.headline" = "③ Accessory location is on";
 "pip.step3.subscribed.subtitle" = "Locking target coordinates, please wait 1–2s…";
 "pip.step3.retry_longer.headline" = "Still Locking · Toggle OFF Again";
-"pip.step3.retry_longer.subtitle" = "Turn Location Services OFF again for %ds & verify Wi-Fi is OFF in Settings";
+"pip.step3.retry_longer.subtitle" = "Turn Location Services off again for %d seconds. 5G and Wi-Fi both block a target beyond 15 km until Airplane Mode is on.";
 "pip.step3.restoring.headline" = "③ Acquiring Real GPS…";
 "pip.step3.restoring.subtitle" = "Location Services re-enabled, please wait 1–2s";
 "pip.countdown.seconds" = "%d s";

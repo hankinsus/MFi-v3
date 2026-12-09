@@ -80,7 +80,7 @@ struct ProtocolLogsView: View {
                             categoryFilter = cat
                         } label: {
                             Text(cat.title)
-                                .font(.subheadline.weight(.semibold))
+                                .font(.caption.weight(.semibold))
                                 .padding(.horizontal, 12)
                                 .padding(.vertical, 6)
                                 .background(selected ? RelocTheme.accent : Color.secondary.opacity(0.12), in: Capsule())
@@ -228,7 +228,7 @@ struct ProtocolLogsView: View {
                     )
                     VStack(alignment: .leading, spacing: 2) {
                         Text(telemetryTitle(locating: locating, sample: sample))
-                            .font(.headline.weight(.semibold))
+                            .font(.subheadline.weight(.semibold))
                             .foregroundStyle(Color.primary)
                         if sample == nil, monitor.isReadingOnce {
                             Text(L10n.tr("logs.telemetry.reading"))
@@ -244,18 +244,16 @@ struct ProtocolLogsView: View {
                 }
 
                 if let sample {
-                    HStack(spacing: 8) {
-                        telemetryMetric(
-                            label: L10n.tr("logs.telemetry.coords"),
-                            value: String(format: "%.5f, %.5f", sample.latitude, sample.longitude)
-                        )
-                        telemetryMetric(
-                            label: L10n.tr("logs.telemetry.acc_alt"),
-                            value: sample.horizontalAccuracy >= 0
-                                ? String(format: "±%.1fm · %.0fm", sample.horizontalAccuracy, sample.altitude)
-                                : String(format: "— · %.0fm", sample.altitude)
-                        )
-                    }
+                    telemetryMetric(
+                        label: L10n.tr("logs.telemetry.coords"),
+                        value: String(format: "%.5f, %.5f", sample.latitude, sample.longitude)
+                    )
+                    telemetryMetric(
+                        label: L10n.tr("logs.telemetry.acc_alt"),
+                        value: sample.horizontalAccuracy >= 0
+                            ? String(format: "±%.1fm · %.0fm", sample.horizontalAccuracy, sample.altitude)
+                            : String(format: "— · %.0fm", sample.altitude)
+                    )
 
                     HStack(spacing: 8) {
                         flagBadge(
@@ -320,17 +318,19 @@ struct ProtocolLogsView: View {
     }
 
     private func telemetryMetric(label: String, value: String) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
+        VStack(alignment: .center, spacing: 2) {
             Text(label)
-                .font(.subheadline.weight(.medium))
+                .font(.caption.weight(.medium))
                 .foregroundStyle(.secondary)
+                .multilineTextAlignment(.center)
             Text(value)
-                .font(.body.monospacedDigit().weight(.semibold))
-                .lineLimit(1)
-                .minimumScaleFactor(0.8)
+                .font(.subheadline.monospacedDigit().weight(.semibold))
+                .multilineTextAlignment(.center)
+                .lineLimit(2)
+                .minimumScaleFactor(0.7)
                 .environment(\.layoutDirection, .leftToRight)
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .frame(maxWidth: .infinity)
         .padding(9)
         .background(Color.secondary.opacity(0.08), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
     }
@@ -345,11 +345,12 @@ struct ProtocolLogsView: View {
             Image(systemName: value == goodWhen ? "checkmark.circle.fill" : (value == nil ? "questionmark.circle" : "exclamationmark.triangle.fill"))
                 .font(.caption2)
             Text("\(title): \(text)")
-                .font(.subheadline.weight(.semibold))
-                .lineLimit(1)
-                .minimumScaleFactor(0.75)
+                .font(.caption.weight(.semibold))
+                .multilineTextAlignment(.center)
+                .lineLimit(2)
+                .minimumScaleFactor(0.8)
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .frame(maxWidth: .infinity, alignment: .center)
         .padding(.horizontal, 9)
         .padding(.vertical, 6)
         .background(tint.opacity(0.13), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
