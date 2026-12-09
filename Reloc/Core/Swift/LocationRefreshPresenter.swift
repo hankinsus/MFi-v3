@@ -110,8 +110,8 @@ final class LocationRefreshPresenter: NSObject, ObservableObject {
         }
     }
 
-    /// Starts the system Picture in Picture while Reloc is still foregrounded,
-    /// so the countdown is already floating when Shortcuts opens Location Services.
+    /// Prepares the inline countdown. System Picture in Picture stays off while Reloc
+    /// is still the foreground app, so the map does not also show the video placeholder.
     func armSystemOverlay() {
         guard wantsAutoStart, outcome == .inProgress else { return }
         guard ensureControllerAttached() else { return }
@@ -122,7 +122,7 @@ final class LocationRefreshPresenter: NSObject, ObservableObject {
         }
         configureAudioSession()
         enqueueCurrentFrame()
-        promoteInlineGuideToPictureInPicture()
+        promoteInlineGuideToPictureInPicture(becauseAppIsLeaving: false)
     }
 
     private func startHeartbeat() {
