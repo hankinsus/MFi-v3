@@ -56,6 +56,7 @@ struct ContentView: View {
         .onAppear {
             viewModel.processPendingInboxFiles()
             viewModel.pauseIdleLocationIfNeeded(visibleTab: viewModel.selectedTab)
+            viewModel.resumeInterruptedSessionIfNeeded()
         }
         .relocOnChange(of: viewModel.selectedTab) { tab in
             viewModel.pauseIdleLocationIfNeeded(visibleTab: tab)

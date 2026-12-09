@@ -80,7 +80,7 @@ struct ProtocolLogsView: View {
                             categoryFilter = cat
                         } label: {
                             Text(cat.title)
-                                .font(.caption.weight(.semibold))
+                                .font(.subheadline.weight(.semibold))
                                 .padding(.horizontal, 12)
                                 .padding(.vertical, 6)
                                 .background(selected ? RelocTheme.accent : Color.secondary.opacity(0.12), in: Capsule())
@@ -228,13 +228,9 @@ struct ProtocolLogsView: View {
                     )
                     VStack(alignment: .leading, spacing: 2) {
                         Text(telemetryTitle(locating: locating, sample: sample))
-                            .font(.subheadline.weight(.semibold))
+                            .font(.headline.weight(.semibold))
                             .foregroundStyle(Color.primary)
-                        if let sample {
-                            Text(Self.timeFormatter.string(from: sample.timestamp))
-                                .font(.caption2.monospacedDigit())
-                                .foregroundStyle(Color.secondary)
-                        } else if monitor.isReadingOnce {
+                        if sample == nil, monitor.isReadingOnce {
                             Text(L10n.tr("logs.telemetry.reading"))
                                 .font(.caption.weight(.semibold))
                                 .foregroundStyle(Color.primary)
@@ -293,38 +289,12 @@ struct ProtocolLogsView: View {
         .accessibilityLabel(L10n.tr("logs.telemetry.refresh"))
     }
 
-    /// While a locate is running, show that target. Otherwise show the real fix.
+    /// The card shows the latest Core Location sample, coordinates and flags together.
+    /// Mixing the spoofed target with a later non-accessory flag made the map say 100%
+    /// while this card said 未生效.
     private func displayedTelemetrySample(locating: Bool) -> LiveLocationTelemetry? {
-        if locating {
-            let live = viewModel.currentLiveCoordinateSummary
-            let flags = monitor.latest
-            return LiveLocationTelemetry(
-                latitude: live.latitude,
-                longitude: live.longitude,
-                altitude: live.altitude,
-                horizontalAccuracy: flags?.horizontalAccuracy ?? -1,
-                verticalAccuracy: flags?.verticalAccuracy ?? -1,
-                speed: flags?.speed ?? -1,
-                isSimulatedBySoftware: flags?.isSimulatedBySoftware,
-                isProducedByAccessory: flags?.isProducedByAccessory,
-                timestamp: flags?.timestamp ?? Date()
-            )
-        }
-        if let latest = monitor.latest, latest.isProducedByAccessory != true {
-            return latest
-        }
-        guard let real = viewModel.realStatusFix else { return monitor.latest }
-        return LiveLocationTelemetry(
-            latitude: real.latitude,
-            longitude: real.longitude,
-            altitude: real.altitude,
-            horizontalAccuracy: monitor.latest?.horizontalAccuracy ?? -1,
-            verticalAccuracy: monitor.latest?.verticalAccuracy ?? -1,
-            speed: monitor.latest?.speed ?? -1,
-            isSimulatedBySoftware: monitor.latest?.isSimulatedBySoftware,
-            isProducedByAccessory: false,
-            timestamp: monitor.latest?.timestamp ?? Date()
-        )
+        _ = locating
+        return monitor.latest
     }
 
     /// 「真实位置」 only when the sample is the phone's own fix. An accessory sample is 「外设位置」.
@@ -352,10 +322,10 @@ struct ProtocolLogsView: View {
     private func telemetryMetric(label: String, value: String) -> some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(label)
-                .font(.caption2)
+                .font(.subheadline.weight(.medium))
                 .foregroundStyle(.secondary)
             Text(value)
-                .font(.caption.monospacedDigit().weight(.semibold))
+                .font(.body.monospacedDigit().weight(.semibold))
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
                 .environment(\.layoutDirection, .leftToRight)
@@ -375,7 +345,7 @@ struct ProtocolLogsView: View {
             Image(systemName: value == goodWhen ? "checkmark.circle.fill" : (value == nil ? "questionmark.circle" : "exclamationmark.triangle.fill"))
                 .font(.caption2)
             Text("\(title): \(text)")
-                .font(.system(size: 12, weight: .semibold))
+                .font(.subheadline.weight(.semibold))
                 .lineLimit(1)
                 .minimumScaleFactor(0.75)
         }

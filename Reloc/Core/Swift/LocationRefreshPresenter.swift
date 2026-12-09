@@ -404,10 +404,8 @@ final class LocationRefreshPresenter: NSObject, ObservableObject {
     }
 
     private func promoteInlineGuideToPictureInPicture() {
-        guard wantsAutoStart, let pip = pipController else { return }
-        if !pip.isPictureInPictureActive && pip.isPictureInPicturePossible {
-            pip.startPictureInPicture()
-        }
+        // The countdown still runs in-app. Starting system Picture in Picture shows the
+        // "video is playing" chrome over the map, which the user does not want.
     }
 
     private func enqueueCurrentFrame() {

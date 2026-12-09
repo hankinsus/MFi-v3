@@ -2068,8 +2068,12 @@ private struct InteractiveMKMapView: UIViewRepresentable {
                     ? MKCoordinateSpan(latitudeDelta: 0.02, longitudeDelta: 0.02)
                     : mapView.region.span
             )
-            mapView.setRegion(region, animated: true)
+            mapView.setRegion(region, animated: false)
             DispatchQueue.main.async {
+                var nudged = region
+                nudged.span.latitudeDelta = max(region.span.latitudeDelta * 1.001, 0.002)
+                nudged.span.longitudeDelta = max(region.span.longitudeDelta * 1.001, 0.002)
+                mapView.setRegion(nudged, animated: false)
                 cameraTarget = nil
             }
         }

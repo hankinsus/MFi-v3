@@ -278,6 +278,7 @@ public final class RelocViewModel: ObservableObject {
     /// In-app start/update past 15 km: run the one-tap refresh once MFi auth succeeds.
     private var pendingDistantRefreshAfterAuth = false
     private var pendingInAppLockGuide = false
+    private var didAutoResumeInterruptedSession = false
     private var pendingDistantRefreshSkipsSettingsJump = false
     private var pendingDistantRefreshSkipsGuide = false
     private var accessoryMatchSince: Date?
@@ -648,11 +649,15 @@ public final class RelocViewModel: ObservableObject {
         }
         if awaitingShortcutInstallReturn {
             awaitingShortcutInstallReturn = false
-            attemptLocationServicesShortcut(
-                token: settingsJumpToken,
-                allowInstallFallback: false,
-                armOverlay: shortcutJumpWantsOverlay
-            )
+            // Returning from a jump that already left the app must not open Location Services again.
+            // Screen mirroring can bounce the app active and retrigger that path.
+            if !didLeaveForLocationServicesPage {
+                attemptLocationServicesShortcut(
+                    token: settingsJumpToken,
+                    allowInstallFallback: false,
+                    armOverlay: shortcutJumpWantsOverlay
+                )
+            }
         }
     }
 
@@ -2158,7 +2163,18 @@ public final class RelocViewModel: ObservableObject {
         targetLocation = TargetLocation(latitude: record.latitude, longitude: record.longitude, altitude: record.altitude)
         selectedPlaceName = record.placeName
         pendingLocation = nil
+        pendingInAppLockGuide = true
+        pendingDistantRefreshSkipsSettingsJump = false
+        pendingDistantRefreshSkipsGuide = false
         start(mode: .send)
+    }
+
+    /// A killed process cannot keep the accessory session. On the next launch, start it again
+    /// and open Location Services the same way a manual 恢复 does.
+    public func resumeInterruptedSessionIfNeeded() {
+        guard interruptedSession != nil, !snapshot.isRunning, !didAutoResumeInterruptedSession else { return }
+        didAutoResumeInterruptedSession = true
+        resumeInterruptedSession()
     }
 
     public func dismissInterruptedSession() {
@@ -3106,6 +3122,17 @@ public final class RelocViewModel: ObservableObject {
         // Device GPS in the phone's real city is not a failed lock and must not clear one in progress.
         // A report that has already moved to a distant target is the fix Apple Maps and other apps show.
         if telemetry.isProducedByAccessory != true && !atTarget {
+            if isFreshFix, isAccessoryLocationConfirmed {
+                let accessoryAge = lastSessionAccessoryTelemetry.map {
+                    Date().timeIntervalSince($0.timestamp)
+                } ?? 999
+                if accessoryAge > 5 {
+                    isAccessoryLocationConfirmed = false
+                    session?.markCoreLocationConfirmed(false)
+                    needsLocationServiceRefresh = true
+                    updateInjectionPhase()
+                }
+            }
             return
         }
         // A fix that stays on the target is a lock. Dead reckoning only rejects a frozen point
@@ -3128,7 +3155,7 @@ public final class RelocViewModel: ObservableObject {
             && hasFreshSessionPackets
             && atTarget
             && !deadReckoningOffTarget
-            && (reportedByAccessory || farFromSavedReal)
+            && reportedByAccessory
         if rawMatch {
             let mapFix = toMapCoordinate(
                 CLLocationCoordinate2D(latitude: telemetry.latitude, longitude: telemetry.longitude)
