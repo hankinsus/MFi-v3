@@ -133,6 +133,7 @@
 "map.live.connecting" = "正在建立本機外設通道並完成 MFi 驗證…";
 "map.live.waking_sub" = "驗證成功，正在自動喚醒系統外設 GPS 定位…";
 "map.live.injecting" = "正在高速注入 NMEA 座標，等待系統鎖定外設來源…";
+"map.live.screening" = "外設來源已回報，座標尚未鎖定到目標。基地台或 Wi-Fi 仍可能把定位拉回。";
 "map.live.force_refresh" = "強制重新整理";
 
 "map.search.error.not_found" = "找不到相符的地點，請嘗試其他關鍵字";
@@ -515,7 +516,7 @@
 
 /* Added settings, map link, and starter cities */
 "settings.wifi_mode" = "Wi-Fi 模式";
-"settings.wifi_mode.footer" = "自動時，已連上 Wi-Fi 且超過 15 公里會先打開飛航模式再進入定位服務；沒連 Wi-Fi 則不開飛航模式。開或關可手動強制。";
+"settings.wifi_mode.footer" = "自動時，超過 15 公里且手機還能靠 Wi-Fi 或蜂窩定位，會先打開飛航模式再進入定位服務；兩者都不可用則只打開定位服務。開或關可手動強制。";
 "settings.diagnostics_tab" = "記錄協定日誌";
 "map.locate.virtual" = "飛到目前虛擬定位";
 "map.locate.real" = "飛到本機真實 GPS";

@@ -133,6 +133,7 @@
 "map.live.connecting" = "ローカルアクセサリ通信路の作成とMFi認証を実行中…";
 "map.live.waking_sub" = "認証完了。システムのアクセサリGPS位置情報を起動中…";
 "map.live.injecting" = "高速NMEAストリームを送信中、システムロックを待機しています…";
+"map.live.screening" = "外部ソースは応答していますが、座標はまだ目標に固定されていません。基地局や Wi-Fi が位置を引き戻すことがあります。";
 "map.live.force_refresh" = "更新";
 
 "map.search.error.not_found" = "一致する場所が見つかりません。別のキーワードでお試しください。";
@@ -515,7 +516,7 @@
 
 /* Added settings, map link, and starter cities */
 "settings.wifi_mode" = "Wi-Fi モード";
-"settings.wifi_mode.footer" = "自動: Wi-Fi に接続中で 15 km を超えるときだけ機内モードをオンにしてから位置情報サービスを開きます。Wi-Fi 未接続なら機内モードは使いません。オン／オフで固定できます。";
+"settings.wifi_mode.footer" = "自動: 15 km を超え、Wi-Fi かモバイル通信でまだ測位できるときは機内モードをオンにしてから位置情報サービスを開きます。どちらも使えないときは位置情報サービスだけを開きます。オン／オフで固定できます。";
 "settings.diagnostics_tab" = "プロトコルログを記録";
 "map.locate.virtual" = "仮想位置へ移動";
 "map.locate.real" = "実際の GPS 位置へ移動";

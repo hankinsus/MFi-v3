@@ -27,6 +27,65 @@ private func fields(_ sentence: String) -> [String] {
     body(of: sentence).split(separator: ",", omittingEmptySubsequences: false).map(String.init)
 }
 
+private func testCellularAlsoSelectsAirplaneShortcut() {
+    let far = LongJumpPlanner.screeningRadiusMeters + 1
+    let near = LongJumpPlanner.screeningRadiusMeters
+    check(
+        LongJumpPlanner.prefersAirplaneShortcut(
+            distanceFromRealMeters: far,
+            policy: .auto,
+            wifiAssociated: false,
+            cellularAvailable: true
+        ),
+        "cellular alone past 15 km uses the airplane shortcut"
+    )
+    check(
+        !LongJumpPlanner.prefersAirplaneShortcut(
+            distanceFromRealMeters: far,
+            policy: .auto,
+            wifiAssociated: false,
+            cellularAvailable: false
+        ),
+        "no wifi and no cellular stays on Location Services"
+    )
+    check(
+        LongJumpPlanner.prefersAirplaneShortcut(
+            distanceFromRealMeters: far,
+            policy: .auto,
+            wifiAssociated: true,
+            cellularAvailable: false
+        ),
+        "wifi association past 15 km still uses the airplane shortcut"
+    )
+    check(
+        !LongJumpPlanner.prefersAirplaneShortcut(
+            distanceFromRealMeters: near,
+            policy: .auto,
+            wifiAssociated: true,
+            cellularAvailable: true
+        ),
+        "exactly 15 km does not use the airplane shortcut"
+    )
+    check(
+        !LongJumpPlanner.prefersAirplaneShortcut(
+            distanceFromRealMeters: far,
+            policy: .neverAirplane,
+            wifiAssociated: true,
+            cellularAvailable: true
+        ),
+        "off policy never uses the airplane shortcut"
+    )
+    check(
+        LongJumpPlanner.prefersAirplaneShortcut(
+            distanceFromRealMeters: far,
+            policy: .alwaysAirplane,
+            wifiAssociated: false,
+            cellularAvailable: false
+        ),
+        "on policy uses the airplane shortcut even with both radios down"
+    )
+}
+
 private func testInAppStartDoesNotWaitOnChecklist() {
     check(
         !LongJumpPlanner.inAppStartShouldRefreshAfterAuth(distanceFromRealMeters: nil),
@@ -353,6 +412,7 @@ private func testSentences() throws {
 struct LongJumpLogicTestRunner {
     static func main() {
         do {
+            testCellularAlsoSelectsAirplaneShortcut()
             testInAppStartDoesNotWaitOnChecklist()
             testDistanceAndStrategy()
             testAcquisitionCurve()

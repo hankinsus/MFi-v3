@@ -120,6 +120,37 @@ public enum LongJumpPlanner {
         return distanceFromRealMeters > screeningRadiusMeters
     }
 
+    /// How a distant start chooses between 「定位服务」 and 「飞行定位服务」.
+    /// The app never toggles Airplane Mode itself.
+    public enum DistantRadioPolicy: String, Equatable {
+        case auto
+        case alwaysAirplane
+        case neverAirplane
+    }
+
+    /// Cellular towers screen accessory NMEA the same way Wi-Fi does.
+    /// Auto uses the airplane shortcut when either radio can still see the real position.
+    /// Inside 15 km, or with both radios unavailable, only Location Services is used.
+    public static func prefersAirplaneShortcut(
+        distanceFromRealMeters: Double?,
+        policy: DistantRadioPolicy,
+        wifiAssociated: Bool,
+        cellularAvailable: Bool
+    ) -> Bool {
+        guard let distanceFromRealMeters, distanceFromRealMeters.isFinite,
+              distanceFromRealMeters > screeningRadiusMeters else {
+            return false
+        }
+        switch policy {
+        case .neverAirplane:
+            return false
+        case .alwaysAirplane:
+            return true
+        case .auto:
+            return wifiAssociated || cellularAvailable
+        }
+    }
+
     /// Auto countdown ladder. A jump of 15 km or less starts at 3s. A farther jump starts at 6s.
     /// Each pass that ends without the location change taking effect advances one step,
     /// then stays at 18s.

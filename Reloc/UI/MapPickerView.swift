@@ -1143,6 +1143,25 @@ struct MapPickerView: View {
         }
     }
 
+    /// Logs can show 外设来源 已生效 while the map is still waiting, because the flag
+    /// only means locationd attributed the sample to the accessory. 100% still requires
+    /// that sample to sit on the target. Say so instead of leaving “高速注入” up.
+    private var liveInjectionStatusText: String {
+        switch viewModel.injectionPhase {
+        case .connecting:
+            return L10n.tr("map.live.connecting")
+        case .waitingSubscription:
+            return L10n.tr("map.live.waking_sub")
+        case .injectingPendingLock:
+            if viewModel.coreLocation.latest?.isProducedByAccessory == true {
+                return L10n.tr("map.live.screening")
+            }
+            return L10n.tr("map.live.injecting")
+        case .activeConfirmed, .idle:
+            return L10n.tr("map.live.injecting")
+        }
+    }
+
     @ViewBuilder
     private var liveTriggerStatusBanner: some View {
         switch viewModel.injectionPhase {
@@ -1167,13 +1186,7 @@ struct MapPickerView: View {
         default:
             HStack(spacing: 8) {
                 ProgressView().controlSize(.small)
-                Text(
-                    viewModel.injectionPhase == .connecting
-                        ? L10n.tr("map.live.connecting")
-                        : (viewModel.injectionPhase == .waitingSubscription
-                            ? L10n.tr("map.live.waking_sub")
-                            : L10n.tr("map.live.injecting"))
-                )
+                Text(liveInjectionStatusText)
                 .font(.caption2)
                 .foregroundStyle(.secondary)
                 Spacer()

@@ -133,6 +133,7 @@
 "map.live.connecting" = "Creating local accessory channel & MFi auth…";
 "map.live.waking_sub" = "Authenticated. Waking system accessory GPS location…";
 "map.live.injecting" = "Streaming high-rate NMEA, waiting for system lock…";
+"map.live.screening" = "The accessory source is reporting, but the coordinate is not locked on the target. Cellular or Wi-Fi can still pull it back.";
 "map.live.force_refresh" = "Refresh";
 
 "map.search.error.not_found" = "No matching places found. Try another keyword.";
@@ -515,7 +516,7 @@
 
 /* Added settings, map link, and starter cities */
 "settings.wifi_mode" = "Wi-Fi Mode";
-"settings.wifi_mode.footer" = "Auto: if this phone is on a Wi-Fi network and the target is beyond 15 km, Airplane Mode turns on, then Location Services opens. No Wi-Fi connection skips Airplane Mode. On or Off overrides that.";
+"settings.wifi_mode.footer" = "Auto: beyond 15 km, if Wi-Fi or cellular can still locate this phone, Airplane Mode turns on, then Location Services opens. If neither radio is available, only Location Services opens. On or Off overrides that.";
 "settings.diagnostics_tab" = "Record protocol logs";
 "map.locate.virtual" = "Show the active virtual pin";
 "map.locate.real" = "Show your real GPS position";

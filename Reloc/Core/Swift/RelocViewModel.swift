@@ -534,12 +534,26 @@ public final class RelocViewModel: ObservableObject {
             self?.noteRealFix(telemetry)
         }
 
+        NotificationCenter.default.publisher(for: UIApplication.willResignActiveNotification)
+            .receive(on: RunLoop.main)
+            .sink { [weak self] _ in
+                self?.noteLocationShortcutResignActive()
+            }
+            .store(in: &cancellables)
+
         NotificationCenter.default.publisher(for: UIApplication.didEnterBackgroundNotification)
             .receive(on: RunLoop.main)
             .sink { [weak self] _ in
                 guard let self else { return }
                 self.isAppInForeground = false
+                self.noteLocationShortcutResignActive()
                 self.pauseMapFollowForBackground()
+                // A long lock suspends a cold stream. Push a fresh burst as the screen locks
+                // so locationd still has accessory fixes while the process is allowed to run.
+                if self.snapshot.isRunning {
+                    self.session?.triggerFastBurst(seconds: 20)
+                    self.keepAlive.nudgeLocationSubscription()
+                }
             }
             .store(in: &cancellables)
 
@@ -642,6 +656,10 @@ public final class RelocViewModel: ObservableObject {
         }
         if snapshot.isRunning {
             session?.wakeForImmediateReconnect()
+            // Unlock and return-from-Settings both need a fresh accessory burst.
+            // This does not open Location Services again.
+            session?.triggerFastBurst(seconds: 12)
+            keepAlive.nudgeLocationSubscription()
         }
         if isLocationRefreshGuideActive || isRestoreRefreshGuideActive {
             LocationRefreshPresenter.shared.restoreInlineGuideIfNeeded()
@@ -649,9 +667,9 @@ public final class RelocViewModel: ObservableObject {
         }
         if awaitingShortcutInstallReturn {
             awaitingShortcutInstallReturn = false
-            // Returning from a jump that already left the app must not open Location Services again.
-            // Screen mirroring can bounce the app active and retrigger that path.
-            if !didLeaveForLocationServicesPage {
+            // A resign after the shortcut opened means the user already reached Location Services
+            // (or the installer). Screen mirroring bounces the app active and must not open it again.
+            if !didLeaveForLocationServicesPage && !shortcutDidLeaveApp {
                 attemptLocationServicesShortcut(
                     token: settingsJumpToken,
                     allowInstallFallback: false,
@@ -3538,11 +3556,9 @@ public final class RelocViewModel: ObservableObject {
     private func scheduleSettingsJumpAfterGuide(stillNeeded: @escaping (RelocViewModel) -> Bool) {
         settingsJumpArmed = true
         locationServicesJumpNeedsManual = false
-        LocationRefreshPresenter.shared.onPictureInPictureDidStart = { [weak self] in
-            guard let self, self.settingsJumpArmed, stillNeeded(self) else { return }
-            self.settingsJumpArmed = false
-            self.openLocationServicesSettings()
-        }
+        // Picture in Picture no longer starts, so this callback must not remain armed.
+        // A late PiP event on return from Settings was a second Location Services jump.
+        LocationRefreshPresenter.shared.onPictureInPictureDidStart = nil
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { [weak self] in
             guard let self, self.settingsJumpArmed else { return }
             guard stillNeeded(self) || self.snapshot.isRunning || self.isRestoringRealLocation else {
@@ -3586,23 +3602,41 @@ public final class RelocViewModel: ObservableObject {
 
     private var awaitingShortcutInstallReturn = false
     private var didLeaveForLocationServicesPage = false
+    /// Set when this shortcut open resigns the app. The guide clears
+    /// `didLeaveForLocationServicesPage` on return, so the open callback must not use that flag.
+    private var shortcutDidLeaveApp = false
+    /// Token of a `shortcuts://run-shortcut` open that has not been judged yet.
+    /// Resigning active while this matches means Settings (or Shortcuts) actually took over.
+    private var shortcutOpenToken: Int?
     private var shortcutJumpWantsOverlay = false
     private var pendingLocationShortcut: LocationShortcutKind = .services
 
+    /// Screen mirroring can keep `applicationState == .active` after Shortcuts has already
+    /// opened Location Services. Remember the resign itself so the return path does not jump again.
+    private func noteLocationShortcutResignActive() {
+        guard let token = shortcutOpenToken, token == settingsJumpToken else { return }
+        shortcutDidLeaveApp = true
+        didLeaveForLocationServicesPage = true
+    }
+
     private var currentLocationShortcut: LocationShortcutKind {
-        guard let meters = distanceFromRealLocationMeters, meters.isFinite, meters > 15_000 else {
-            return .services
-        }
+        let path = networkPathMonitor.currentPath
+        let policy: LongJumpPlanner.DistantRadioPolicy
         switch wifiModeSetting {
         case .off:
-            return .services
+            policy = .neverAirplane
         case .on:
-            return .airplane
+            policy = .alwaysAirplane
         case .auto:
-            // Associated with a Wi-Fi network right now, not merely the radio being on.
-            let onWifi = networkPathMonitor.currentPath.usesInterfaceType(.wifi)
-            return onWifi ? .airplane : .services
+            policy = .auto
         }
+        let airplane = LongJumpPlanner.prefersAirplaneShortcut(
+            distanceFromRealMeters: distanceFromRealLocationMeters,
+            policy: policy,
+            wifiAssociated: path.usesInterfaceType(.wifi),
+            cellularAvailable: path.usesInterfaceType(.cellular)
+        )
+        return airplane ? .airplane : .services
     }
 
     /// Ask Shortcuts to run 「定位服务」 immediately. Reloc must leave the foreground.
@@ -3611,6 +3645,9 @@ public final class RelocViewModel: ObservableObject {
     private func attemptLocationServicesShortcut(token: Int, allowInstallFallback: Bool, armOverlay: Bool) {
         guard token == settingsJumpToken else { return }
         shortcutJumpWantsOverlay = armOverlay
+        shortcutOpenToken = token
+        shortcutDidLeaveApp = false
+        didLeaveForLocationServicesPage = false
         guard let url = pendingLocationShortcut.runURL else {
             if allowInstallFallback {
                 presentLocationServicesShortcutInstaller(token: token)
@@ -3626,11 +3663,19 @@ public final class RelocViewModel: ObservableObject {
             Task { @MainActor in
                 try? await Task.sleep(nanoseconds: 450_000_000)
                 guard let self, token == self.settingsJumpToken else { return }
-                if UIApplication.shared.applicationState != .active {
+                let handedOff = self.shortcutDidLeaveApp
+                    || UIApplication.shared.applicationState != .active
+                self.shortcutOpenToken = nil
+                if handedOff {
                     self.store.locationServicesShortcutReady = true
+                    self.shortcutDidLeaveApp = true
                     self.didLeaveForLocationServicesPage = true
+                    self.awaitingShortcutInstallReturn = false
                     return
                 }
+                // Still foregrounded and never resigned: the named Shortcut is not installed.
+                // A screen-share bounce that did resign is handled above and does not land here.
+                self.didLeaveForLocationServicesPage = false
                 self.store.locationServicesShortcutReady = false
                 if allowInstallFallback {
                     self.presentLocationServicesShortcutInstaller(token: token)
@@ -3677,6 +3722,11 @@ public final class RelocViewModel: ObservableObject {
     /// Opens the iCloud page that adds the Shortcut. Leaving Reloc for that page is not a Location Services success.
     private func presentLocationServicesShortcutInstaller(token: Int) {
         guard token == settingsJumpToken else { return }
+        // The install page also resigns the app. That must not count as a Location Services visit,
+        // or the return path would skip the one retry that runs the shortcut after install.
+        shortcutOpenToken = nil
+        shortcutDidLeaveApp = false
+        didLeaveForLocationServicesPage = false
         awaitingShortcutInstallReturn = true
         locationServicesJumpNeedsManual = true
         let manual = L10n.tr("pip.jump.manual")
