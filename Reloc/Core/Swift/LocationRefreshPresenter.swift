@@ -66,8 +66,9 @@ final class LocationRefreshPresenter: NSObject, ObservableObject {
             object: nil,
             queue: .main
         ) { [weak self] _ in
-            Task { @MainActor in
-                // Leaving for Settings is the moment the one floating countdown should appear.
+            // Must run inside willResignActive itself. A later Task runs after iOS has
+            // already refused Picture in Picture, so the countdown stays on the map.
+            MainActor.assumeIsolated {
                 self?.promoteInlineGuideToPictureInPicture(becauseAppIsLeaving: true)
             }
         }
@@ -122,6 +123,7 @@ final class LocationRefreshPresenter: NSObject, ObservableObject {
         }
         configureAudioSession()
         enqueueCurrentFrame()
+        pipController?.invalidatePlaybackState()
         promoteInlineGuideToPictureInPicture(becauseAppIsLeaving: false)
     }
 
@@ -242,7 +244,9 @@ final class LocationRefreshPresenter: NSObject, ObservableObject {
 
     private func configureAudioSession() {
         let session = AVAudioSession.sharedInstance()
-        try? session.setCategory(.playback, mode: .default, options: [.mixWithOthers])
+        // mixWithOthers keeps the session from being the playback session Picture in Picture requires,
+        // so isPictureInPicturePossible stays false and the countdown never leaves the map.
+        try? session.setCategory(.playback, mode: .moviePlayback)
         try? session.setActive(true)
     }
 
@@ -292,7 +296,9 @@ final class LocationRefreshPresenter: NSObject, ObservableObject {
             )
             let controller = AVPictureInPictureController(contentSource: source)
             controller.delegate = self
-            controller.canStartPictureInPictureAutomaticallyFromInline = false
+            // iOS starts this when Reloc actually leaves, which is the Settings handoff.
+            // A manual start that waits until the app is already inactive never becomes possible.
+            controller.canStartPictureInPictureAutomaticallyFromInline = true
             controller.requiresLinearPlayback = true
             possibleObserver = controller.observe(\.isPictureInPicturePossible, options: [.initial, .new]) { [weak self] ctrl, _ in
                 let possible = ctrl.isPictureInPicturePossible
@@ -323,7 +329,7 @@ final class LocationRefreshPresenter: NSObject, ObservableObject {
         )
         view.layer.cornerRadius = 18
         view.clipsToBounds = true
-        view.alpha = (pipController?.isPictureInPictureActive == true) ? 0 : 1
+        view.alpha = (pipController?.isPictureInPictureActive == true) ? 0.01 : 1
         view.isUserInteractionEnabled = true
     }
 
@@ -344,7 +350,7 @@ final class LocationRefreshPresenter: NSObject, ObservableObject {
                 guideWasPositioned = true
             }
             let pipActive = isActive && pipController?.isPictureInPictureActive == true
-            hostView.alpha = pipActive ? 0 : 1
+            hostView.alpha = pipActive ? 0.01 : 1
             closeButton?.isHidden = pipActive
             if !pipActive {
                 positionCloseButton()
@@ -405,18 +411,22 @@ final class LocationRefreshPresenter: NSObject, ObservableObject {
     }
 
     private func tryStartPiPIfDesired() {
+        // Becoming possible while Reloc is still the foreground app must not open a second window.
+        // The leave notification and the automatic-from-inline handoff start the one countdown.
         guard wantsAutoStart, UIApplication.shared.applicationState != .active else { return }
-        promoteInlineGuideToPictureInPicture(becauseAppIsLeaving: false)
+        promoteInlineGuideToPictureInPicture(becauseAppIsLeaving: true)
     }
 
     /// One countdown window. While Reloc is on screen the inline card is that window.
-    /// System Picture in Picture starts only as the app leaves, then the inline card hides
+    /// System Picture in Picture starts as the app leaves, then the inline card hides
     /// so the map never also shows 「此视频正在画中画播放」.
     private func promoteInlineGuideToPictureInPicture(becauseAppIsLeaving: Bool) {
+        guard becauseAppIsLeaving else { return }
         guard wantsAutoStart, outcome == .inProgress, let pip = pipController else { return }
-        guard !pip.isPictureInPictureActive, pip.isPictureInPicturePossible else { return }
-        if !becauseAppIsLeaving && UIApplication.shared.applicationState == .active { return }
+        guard !pip.isPictureInPictureActive else { return }
         enqueueCurrentFrame()
+        pip.invalidatePlaybackState()
+        guard pip.isPictureInPicturePossible else { return }
         pip.startPictureInPicture()
     }
 
@@ -716,7 +726,9 @@ extension LocationRefreshPresenter: AVPictureInPictureControllerDelegate {
             self.isActive = true
             // The system placeholder is drawn on the source view. Hide that view so only
             // the floating countdown remains. The view stays in the window so PiP can keep reading it.
-            self.hostView?.alpha = 0
+            // Alpha 0 drops the layer out of the PiP source. A near-zero alpha hides the
+            // system placeholder without detaching the countdown frames.
+            self.hostView?.alpha = 0.01
             self.closeButton?.isHidden = true
             let callback = self.onPictureInPictureDidStart
             self.onPictureInPictureDidStart = nil

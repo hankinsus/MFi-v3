@@ -244,16 +244,20 @@ struct ProtocolLogsView: View {
                 }
 
                 if let sample {
-                    telemetryMetric(
-                        label: L10n.tr("logs.telemetry.coords"),
-                        value: String(format: "%.5f, %.5f", sample.latitude, sample.longitude)
-                    )
-                    telemetryMetric(
-                        label: L10n.tr("logs.telemetry.acc_alt"),
-                        value: sample.horizontalAccuracy >= 0
-                            ? String(format: "±%.1fm · %.0fm", sample.horizontalAccuracy, sample.altitude)
-                            : String(format: "— · %.0fm", sample.altitude)
-                    )
+                    HStack(alignment: .center, spacing: 8) {
+                        telemetryMetric(
+                            label: L10n.tr("logs.telemetry.coords"),
+                            value: String(format: "%.5f, %.5f", sample.latitude, sample.longitude)
+                        )
+                        .layoutPriority(1)
+                        telemetryMetric(
+                            label: L10n.tr("logs.telemetry.acc_alt"),
+                            value: sample.horizontalAccuracy >= 0
+                                ? String(format: "±%.1fm · %.0fm", sample.horizontalAccuracy, sample.altitude)
+                                : String(format: "— · %.0fm", sample.altitude)
+                        )
+                        .fixedSize(horizontal: true, vertical: false)
+                    }
 
                     HStack(spacing: 8) {
                         flagBadge(
@@ -320,14 +324,14 @@ struct ProtocolLogsView: View {
     private func telemetryMetric(label: String, value: String) -> some View {
         VStack(alignment: .center, spacing: 2) {
             Text(label)
-                .font(.caption.weight(.medium))
+                .font(.caption2.weight(.medium))
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
             Text(value)
-                .font(.subheadline.monospacedDigit().weight(.semibold))
+                .font(.caption.monospacedDigit().weight(.semibold))
                 .multilineTextAlignment(.center)
-                .lineLimit(2)
-                .minimumScaleFactor(0.7)
+                .lineLimit(1)
+                .minimumScaleFactor(0.55)
                 .environment(\.layoutDirection, .leftToRight)
         }
         .frame(maxWidth: .infinity)

@@ -1776,51 +1776,14 @@ public final class RelocViewModel: ObservableObject {
         }
     }
 
+    /// Moves the live target. Unlike 开始定位, this does not open Location Services.
     public func requestApplyPendingUpdate() {
-        guard let pending = pendingLocation else { return }
-        let origin = session?.currentComparisonLocation() ?? targetLocation
-        let strategy = LongJumpPlanner.strategy(
-            fromLatitude: origin.latitude,
-            fromLongitude: origin.longitude,
-            toLatitude: pending.latitude,
-            toLongitude: pending.longitude
-        )
-        let distanceFromReal: Double?
-        if let real = lastKnownRealLocation {
-            distanceFromReal = LongJumpPlanner.distanceMeters(
-                fromLatitude: real.latitude,
-                fromLongitude: real.longitude,
-                toLatitude: pending.latitude,
-                toLongitude: pending.longitude
-            )
-        } else {
-            distanceFromReal = nil
-        }
-        let alreadyLocked = isAccessoryLocationConfirmed
-        let refresh = LongJumpPlanner.inAppUpdateShouldRefreshAfterAuth(
-            distanceFromRealMeters: distanceFromReal,
-            moveStrategy: strategy,
-            locationAlreadyConfirmed: alreadyLocked
-        )
+        guard pendingLocation != nil else { return }
         applyPendingLocationUpdate()
-        guard snapshot.isRunning else { return }
-        let guideUntilLock = refresh || !alreadyLocked
-        guard guideUntilLock else {
-            pendingDistantRefreshAfterAuth = false
-            pendingInAppLockGuide = false
-            return
-        }
-        if snapshot.authenticated {
-            pendingDistantRefreshAfterAuth = false
-            pendingInAppLockGuide = false
-            guard !isLocationRefreshGuideActive else { return }
-            launchOneTapLocationRefresh()
-        } else {
-            pendingInAppLockGuide = true
-            pendingDistantRefreshSkipsSettingsJump = false
-            pendingDistantRefreshSkipsGuide = false
-            pendingDistantRefreshAfterAuth = refresh
-        }
+        pendingDistantRefreshAfterAuth = false
+        pendingInAppLockGuide = false
+        pendingDistantRefreshSkipsSettingsJump = true
+        pendingDistantRefreshSkipsGuide = true
     }
 
     public func applyPendingLocationUpdate() {
