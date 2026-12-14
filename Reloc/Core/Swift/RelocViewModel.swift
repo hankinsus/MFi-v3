@@ -320,6 +320,10 @@ public final class RelocViewModel: ObservableObject {
     /// Real coordinate captured when the current spoof session started. Restore uses this
     /// when a fresh non-accessory fix cannot be read.
     private var realLocationBeforeSession: TargetLocation?
+    /// Coordinate just handed to the accessory on 恢复定位. A fresh sample here means
+    /// the system took that point, even if the accessory flag has not flipped yet.
+    private var restoreHandoffTarget: TargetLocation?
+    private var restoreHandoffDelivered = false
     private var lastPersistedRealLocation: TargetLocation?
     private let networkPathMonitor = NWPathMonitor()
     private var pathUsesWifi = false
@@ -2509,6 +2513,8 @@ public final class RelocViewModel: ObservableObject {
         isJoystickSessionActive = false
         joystickProgress = nil
         joystickCruiseLocked = false
+        restoreHandoffDelivered = false
+        restoreHandoffTarget = nil
         activeSession?.suspendInjection()
         keepAlive.stop()
         coreLocation.setExternalFeedActive(false)
@@ -2582,6 +2588,7 @@ public final class RelocViewModel: ObservableObject {
                 source = chosen == nil ? "none" : "saved"
             }
             if let location = chosen {
+                self.restoreHandoffTarget = location
                 self.appendEvent(ProtocolEvent(
                     name: "restore_handoff",
                     detail: String(
@@ -2593,11 +2600,14 @@ public final class RelocViewModel: ObservableObject {
                 ))
             }
             activeSession.prepareRestoreHandoff(chosen)
+            self.restoreHandoffDelivered = true
             activeSession.stop()
+            self.coreLocation.restartForRealRecovery()
             if self.pendingRestoreSession === activeSession {
                 self.pendingRestoreSession = nil
             }
             guard self.restoreHandoffGeneration == generation, !self.snapshot.isRunning else { return }
+            guard self.isRestoringRealLocation else { return }
             self.beginRealLocationRecovery()
             self.beginRestoreLocationGuide()
         }
@@ -2661,41 +2671,21 @@ public final class RelocViewModel: ObservableObject {
         )
     }
 
-    /// 恢复定位 uses the same 定位服务开关 as 开始定位.
+    /// 恢复定位 stays in the app while the handed-off coordinate lands.
+    /// Location Services is opened only if that in-app check does not succeed.
     private func beginRestoreLocationGuide() {
         switch locationServicesJump {
         case .off:
             return
-        case .on:
-            presentRestoreLocationGuideAndJump()
-        case .auto:
-            if restoreTargetIsDistant {
-                presentRestoreLocationGuideAndJump()
-                return
-            }
+        case .on, .auto:
             nearLockJumpTask?.cancel()
             nearLockJumpTask = Task { @MainActor [weak self] in
-                try? await Task.sleep(nanoseconds: 3_000_000_000)
+                try? await Task.sleep(nanoseconds: 5_000_000_000)
                 guard let self, !Task.isCancelled, !self.snapshot.isRunning else { return }
-                let latest = self.coreLocation.latest
-                let realBack = latest?.isProducedByAccessory != true
-                    && latest.map { abs($0.timestamp.timeIntervalSinceNow) < 4 } == true
-                if !realBack {
-                    self.presentRestoreLocationGuideAndJump()
-                }
+                guard self.isRestoringRealLocation else { return }
+                self.presentRestoreLocationGuideAndJump()
             }
         }
-    }
-
-    private var restoreTargetIsDistant: Bool {
-        guard let real = lastKnownRealLocation else { return false }
-        let meters = RouteGeometry.distanceMeters(
-            lat1: real.latitude,
-            lon1: real.longitude,
-            lat2: targetLocation.latitude,
-            lon2: targetLocation.longitude
-        )
-        return meters > LongJumpPlanner.screeningRadiusMeters
     }
 
     // MARK: - Post-Stop Real GPS Recovery
@@ -2727,21 +2717,19 @@ public final class RelocViewModel: ObservableObject {
         publishKnownRealPlaceOnCard()
 
         restoreTask = Task { @MainActor [weak self] in
-            // Wait briefly for the restore handoff and iAP2 RST to finish before the recovery pulses.
-            try? await Task.sleep(nanoseconds: 650_000_000)
+            // The accessory tunnel closes shortly after the handoff. Subscribe again once it is gone.
+            try? await Task.sleep(nanoseconds: 1_600_000_000)
             guard !Task.isCancelled, let self, !self.snapshot.isRunning else { return }
 
-            // Actively request fresh internal GNSS/Wi-Fi/Cell fix so `locationd` flushes the cached accessory fix.
-            self.coreLocation.requestAndStart()
-            self.coreLocation.pulseForAccessoryLock(requestSingleFix: true)
+            self.coreLocation.restartForRealRecovery()
             self.appendEvent(ProtocolEvent(
                 name: "real_location_recovery_started",
                 detail: "{\"event\":\"real_location_recovery_started\"}"
             ))
 
-            try? await Task.sleep(nanoseconds: 3_500_000_000)
+            try? await Task.sleep(nanoseconds: 2_000_000_000)
             guard !Task.isCancelled, self.isRestoringRealLocation, !self.snapshot.isRunning else { return }
-            self.coreLocation.pulseForAccessoryLock(requestSingleFix: true)
+            self.coreLocation.restartForRealRecovery()
 
             try? await Task.sleep(nanoseconds: 3_500_000_000)
             guard !Task.isCancelled, self.isRestoringRealLocation, !self.snapshot.isRunning else { return }
@@ -3177,11 +3165,27 @@ public final class RelocViewModel: ObservableObject {
                 }
             }
         }
-        // Post-stop recovery check: wait until `locationd` delivers a fresh internal (non-accessory) fix.
-        if isRestoringRealLocation && !snapshot.isRunning {
+        // The handed-off real coordinate counts even while locationd still marks it as the accessory.
+        // Leaving for Settings is not required once that sample arrives in the foreground.
+        if isRestoringRealLocation && !snapshot.isRunning && restoreHandoffDelivered {
             guard let telemetry else { return }
-            let isFresh = abs(telemetry.timestamp.timeIntervalSinceNow) < 15.0
-            if isFresh && telemetry.isProducedByAccessory == false {
+            let isFresh = abs(telemetry.timestamp.timeIntervalSinceNow) < 20.0
+            let nearHandoff: Bool = {
+                guard let target = restoreHandoffTarget else { return false }
+                let meters = RouteGeometry.distanceMeters(
+                    lat1: telemetry.latitude,
+                    lon1: telemetry.longitude,
+                    lat2: target.latitude,
+                    lon2: target.longitude
+                )
+                return meters.isFinite && meters <= 400
+            }()
+            let unmatchedInternal = restoreHandoffTarget == nil
+                && telemetry.isProducedByAccessory == false
+            if isFresh && (nearHandoff || unmatchedInternal) {
+                nearLockJumpTask?.cancel()
+                nearLockJumpTask = nil
+                dismissLocationServicesJump()
                 restoreTask?.cancel()
                 restoreTask = nil
                 isRestoringRealLocation = false

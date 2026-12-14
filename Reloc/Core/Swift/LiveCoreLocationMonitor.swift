@@ -104,9 +104,29 @@ public final class LiveCoreLocationMonitor: NSObject, ObservableObject, CLLocati
         }
         isMonitoring = true
         guard !externalFeedActive else { return }
+        manager.pausesLocationUpdatesAutomatically = false
+        manager.distanceFilter = kCLDistanceFilterNone
+        manager.activityType = .otherNavigation
         manager.desiredAccuracy = kCLLocationAccuracyBestForNavigation
         manager.startUpdatingLocation()
         ownManagerRunning = true
+    }
+
+    /// A stopped accessory can leave updates paused. Restore has to subscribe again
+    /// in the foreground; otherwise the confirming fix arrives only after the app
+    /// leaves for Settings and comes back.
+    public func restartForRealRecovery() {
+        authorizationStatus = manager.authorizationStatus
+        accuracyAuthorization = manager.accuracyAuthorization
+        guard !externalFeedActive else { return }
+        manager.pausesLocationUpdatesAutomatically = false
+        manager.distanceFilter = kCLDistanceFilterNone
+        manager.activityType = .otherNavigation
+        manager.desiredAccuracy = kCLLocationAccuracyBestForNavigation
+        manager.stopUpdatingLocation()
+        manager.startUpdatingLocation()
+        ownManagerRunning = true
+        isMonitoring = true
     }
 
     /// Gently nudges `locationd` to re-evaluate the navigation accuracy tier without dropping
