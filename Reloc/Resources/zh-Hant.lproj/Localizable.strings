@@ -520,7 +520,7 @@
 
 /* Added settings, map link, and starter cities */
 "settings.wifi_mode" = "飛航模式";
-"settings.wifi_mode.footer" = "自動時，連著 Wi-Fi 且超過 15 公里會打開飛航模式。只使用蜂窩網路不會自動打開。攔截定位網域不能清掉系統已經記下的定位。";
+"settings.wifi_mode.footer" = "自動時，只有連著 Wi-Fi、超過 15 公里、並且定位網域沒有被攔截時，才會打開飛航模式。網域已攔截或只用蜂窩網路時，不打開飛航模式。攔截不能清掉系統已經記下的定位。";
 "settings.diagnostics_tab" = "記錄協定日誌";
 "map.locate.virtual" = "飛到目前虛擬定位";
 "map.locate.real" = "飛到本機真實 GPS";

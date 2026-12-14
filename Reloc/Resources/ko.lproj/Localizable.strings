@@ -520,7 +520,7 @@
 
 /* Added settings, map link, and starter cities */
 "settings.wifi_mode" = "비행기 모드";
-"settings.wifi_mode.footer" = "자동은 Wi-Fi에 연결되어 있고 15 km를 넘으면 비행기 모드를 사용합니다. 셀룰러만으로는 사용하지 않습니다. 위치 도메인을 막아도 이미 저장된 위치는 지워지지 않습니다.";
+"settings.wifi_mode.footer" = "자동은 Wi-Fi에 연결되고 15 km를 넘으며 위치 도메인이 차단되지 않았을 때만 비행기 모드를 사용합니다. 차단되었거나 셀룰러만이면 사용하지 않습니다. 차단해도 이미 저장된 위치는 지워지지 않습니다.";
 "settings.diagnostics_tab" = "프로토콜 로그 기록";
 "map.locate.virtual" = "가상 위치로 이동";
 "map.locate.real" = "실제 GPS 위치로 이동";

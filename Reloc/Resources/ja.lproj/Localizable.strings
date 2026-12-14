@@ -520,7 +520,7 @@
 
 /* Added settings, map link, and starter cities */
 "settings.wifi_mode" = "機内モード";
-"settings.wifi_mode.footer" = "自動では、Wi-Fi 接続中で 15 km を超えると機内モードを使います。モバイル通信だけでは使いません。位置情報ドメインの遮断では、保存済みの測位は消えません。";
+"settings.wifi_mode.footer" = "自動では、Wi-Fi 接続中で 15 km を超え、位置情報ドメインが遮断されていないときだけ機内モードを使います。遮断中やモバイル通信だけでは使いません。遮断しても保存済みの測位は消えません。";
 "settings.diagnostics_tab" = "プロトコルログを記録";
 "map.locate.virtual" = "仮想位置へ移動";
 "map.locate.real" = "実際の GPS 位置へ移動";

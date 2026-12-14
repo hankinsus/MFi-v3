@@ -520,7 +520,7 @@
 
 /* Added settings, map link, and starter cities */
 "settings.wifi_mode" = "飞行模式";
-"settings.wifi_mode.footer" = "自动时，连着 Wi-Fi 且超过 15 公里会打开飞行模式。只使用蜂窝网络不会自动打开。拦截定位域名不能清掉系统已经记下的定位。";
+"settings.wifi_mode.footer" = "自动时，只有连着 Wi-Fi、超过 15 公里、并且定位域名没有被拦截时，才会打开飞行模式。域名已拦截或只用蜂窝网络时，不打开飞行模式。拦截不能清掉系统已经记下的定位。";
 "settings.diagnostics_tab" = "记录协议日志";
 "map.locate.virtual" = "飞到当前虚拟定位";
 "map.locate.real" = "飞到本机真实 GPS";

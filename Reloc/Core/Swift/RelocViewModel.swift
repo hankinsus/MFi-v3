@@ -320,6 +320,9 @@ public final class RelocViewModel: ObservableObject {
     private var lastPersistedRealLocation: TargetLocation?
     private let networkPathMonitor = NWPathMonitor()
     private var pathUsesWifi = false
+    /// nil until the probe finishes. true means gs-loc failed while www.apple.com answered.
+    private var gsLocShieldActive: Bool?
+    private var gsLocProbeTask: Task<Void, Never>?
     private var nearLockJumpTask: Task<Void, Never>?
     private let networkPathQueue = DispatchQueue(label: "com.reloc.netpath", qos: .utility)
     private var lastNetworkSatisfied: Bool?
@@ -491,6 +494,9 @@ public final class RelocViewModel: ObservableObject {
             Task { @MainActor [weak self] in
                 guard let self else { return }
                 self.pathUsesWifi = wifi
+                if wifi {
+                    self.refreshDomainShieldProbe()
+                }
                 let wasSatisfied = self.lastNetworkSatisfied
                 self.lastNetworkSatisfied = satisfied
                 if wasSatisfied == true && !satisfied,
@@ -2853,6 +2859,7 @@ public final class RelocViewModel: ObservableObject {
     /// 定位服务开关. 更新到此位置 never reaches this. 关闭 skips the jump.
     /// 自动 waits 3 seconds inside 15 km and jumps only if the accessory lock did not land.
     private func beginStartLocationGuide() {
+        refreshDomainShieldProbe(force: true)
         switch locationServicesJump {
         case .off:
             return
@@ -3603,11 +3610,77 @@ public final class RelocViewModel: ObservableObject {
     private func beginLocationServicesShortcut(armOverlay: Bool, forceServicesOnly: Bool = false) {
         // App-Prefs: and the app's own settings URL are not used.
         // Restore always stays on 「定位服务」 so real GPS and the network remain available.
-        pendingLocationShortcut = forceServicesOnly ? .services : currentLocationShortcut
         settingsJumpToken += 1
         let token = settingsJumpToken
         locationServicesJumpNeedsManual = false
-        attemptLocationServicesShortcut(token: token, allowInstallFallback: true, armOverlay: armOverlay)
+        Task { @MainActor [weak self] in
+            guard let self, token == self.settingsJumpToken else { return }
+            if !forceServicesOnly {
+                await self.waitForDomainShieldIfNeeded()
+            }
+            guard token == self.settingsJumpToken else { return }
+            self.pendingLocationShortcut = forceServicesOnly ? .services : self.currentLocationShortcut
+            self.attemptLocationServicesShortcut(token: token, allowInstallFallback: true, armOverlay: armOverlay)
+        }
+    }
+
+    /// The shortcut used to be chosen before this probe finished, so a shielded phone
+    /// was still sent to 「飞行定位服务」. Wait briefly when the phone is on Wi-Fi.
+    private func waitForDomainShieldIfNeeded() async {
+        let onWifi = pathUsesWifi || networkPathMonitor.currentPath.usesInterfaceType(.wifi)
+        guard onWifi else { return }
+        if gsLocProbeTask == nil {
+            refreshDomainShieldProbe()
+        }
+        let deadline = Date().addingTimeInterval(2.6)
+        while gsLocShieldActive == nil, Date() < deadline {
+            try? await Task.sleep(nanoseconds: 100_000_000)
+        }
+    }
+
+    /// Shadowrocket cannot be seen by a sideloaded app. A domain block is visible only
+    /// as gs-loc failing while www.apple.com still answers. That is not a cache clear:
+    /// locationd can keep an older Wi-Fi or cell fix until Location Services is toggled
+    /// or the phone restarts. This result only chooses the shortcut.
+    private func refreshDomainShieldProbe(force: Bool = false) {
+        if force {
+            gsLocShieldActive = nil
+            gsLocProbeTask?.cancel()
+            gsLocProbeTask = nil
+        }
+        guard gsLocProbeTask == nil else { return }
+        gsLocProbeTask = Task { @MainActor [weak self] in
+            let shield = await Self.probeLocationDomainShield()
+            guard let self, !Task.isCancelled else { return }
+            if let shield {
+                self.gsLocShieldActive = shield
+            }
+            self.gsLocProbeTask = nil
+        }
+    }
+
+    private static func probeLocationDomainShield() async -> Bool? {
+        async let control = hostAnswered("https://www.apple.com")
+        async let screening = hostAnswered("https://gs-loc.apple.com")
+        async let screeningCN = hostAnswered("https://gs-loc-cn.apple.com")
+        let controlOK = await control
+        let screeningOK = await screening
+        let screeningCNOK = await screeningCN
+        if screeningOK || screeningCNOK { return false }
+        if controlOK { return true }
+        return nil
+    }
+
+    private static func hostAnswered(_ urlString: String) async -> Bool {
+        guard let url = URL(string: urlString) else { return false }
+        var request = URLRequest(url: url, timeoutInterval: 2.0)
+        request.httpMethod = "HEAD"
+        do {
+            let (_, response) = try await URLSession.shared.data(for: request)
+            return response is HTTPURLResponse
+        } catch {
+            return false
+        }
     }
 
     private func scheduleSettingsJumpAfterGuide(stillNeeded: @escaping (RelocViewModel) -> Bool) {
@@ -3691,7 +3764,8 @@ public final class RelocViewModel: ObservableObject {
         let airplane = LongJumpPlanner.prefersAirplaneShortcut(
             distanceFromRealMeters: distanceFromRealLocationMeters,
             policy: policy,
-            wifiAssociated: wifi
+            wifiAssociated: wifi,
+            domainShieldActive: gsLocShieldActive != false
         )
         return airplane ? .airplane : .services
     }
