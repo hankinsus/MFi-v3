@@ -132,25 +132,32 @@ struct ConfigurationView: View {
                     }
                     .tint(.primary)
 
-                    HStack(spacing: 10) {
-                        Label {
-                            Text(L10n.tr("settings.background_mode.title"))
-                        } icon: {
-                            SettingsIconBadge(
-                                systemName: "bolt.shield.fill",
-                                color: viewModel.isAlwaysLocationAuthorized ? RelocTheme.emerald : RelocTheme.amber
-                            )
-                        }
-                        Spacer()
-                        if !viewModel.isAlwaysLocationAuthorized {
-                            Button(L10n.tr("settings.background_mode.action")) {
-                                viewModel.openAppSettings()
+                    Button {
+                        RelocTheme.hapticLight()
+                        viewModel.openAppSettings()
+                    } label: {
+                        HStack(spacing: 10) {
+                            Label {
+                                Text(L10n.tr("settings.background_mode.title"))
+                                    .foregroundStyle(.primary)
+                            } icon: {
+                                SettingsIconBadge(
+                                    systemName: "bolt.shield.fill",
+                                    color: viewModel.isAlwaysLocationAuthorized ? RelocTheme.emerald : RelocTheme.amber
+                                )
                             }
-                            .font(.caption.weight(.semibold))
-                            .buttonStyle(.borderless)
-                            .foregroundStyle(RelocTheme.accent)
+                            Spacer()
+                            if !viewModel.isAlwaysLocationAuthorized {
+                                Text(L10n.tr("settings.background_mode.action"))
+                                    .font(.caption.weight(.semibold))
+                                    .foregroundStyle(RelocTheme.accent)
+                            }
+                            Image(systemName: "chevron.forward")
+                                .font(.caption.weight(.semibold))
+                                .foregroundStyle(.tertiary)
                         }
                     }
+                    .tint(.primary)
                 } header: {
                     Text(L10n.tr("settings.section.location"))
                 } footer: {

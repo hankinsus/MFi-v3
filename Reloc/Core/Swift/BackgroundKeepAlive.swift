@@ -40,6 +40,8 @@ public final class BackgroundKeepAlive: NSObject, CLLocationManagerDelegate {
     /// Posted after the countdown guide releases the shared audio session.
     public static let audioSessionReleased = Notification.Name("RelocSilentKeepAlive.audioSessionReleased")
     private var silentPlayer: AVAudioPlayer?
+    /// True only while the spoof session is active and Reloc is in the background.
+    private var silentAudioWanted = false
 
     public var authorizationStatus: CLAuthorizationStatus {
         locationManager.authorizationStatus
@@ -84,7 +86,10 @@ public final class BackgroundKeepAlive: NSObject, CLLocationManagerDelegate {
         lastLocationCallbackAt = 0
         subscriptionActivatedAt = 0
         installObserversIfNeeded()
-        startSilentAudio()
+        if UIApplication.shared.applicationState == .background {
+            silentAudioWanted = true
+            startSilentAudio()
+        }
 
         renewBackgroundTask(name: "Reloc.SessionStartup")
         startWatchdog()
@@ -193,7 +198,8 @@ public final class BackgroundKeepAlive: NSObject, CLLocationManagerDelegate {
 
         invalidateBackgroundActivitySession()
         endBackgroundTask()
-        stopSilentAudio()
+        silentAudioWanted = false
+        stopSilentAudio(deactivateSession: true)
     }
 
     /// Call after global Location Services is toggled OFF -> ON (e.g. `0xFFFC` -> `0xFFFA`),
@@ -438,6 +444,7 @@ public final class BackgroundKeepAlive: NSObject, CLLocationManagerDelegate {
 
     @objc private func handleDidEnterBackground() {
         guard isActive else { return }
+        silentAudioWanted = true
         if !LocationRefreshPresenter.shared.isActive {
             startSilentAudio()
         }
@@ -451,6 +458,8 @@ public final class BackgroundKeepAlive: NSObject, CLLocationManagerDelegate {
 
     @objc private func handleWillEnterForeground() {
         guard isActive else { return }
+        silentAudioWanted = false
+        stopSilentAudio(deactivateSession: !LocationRefreshPresenter.shared.isActive)
         if locationSubscriptionActive {
             startBackgroundLocation(forceRestart: false)
             if !keepTransientTaskActive {
@@ -462,14 +471,14 @@ public final class BackgroundKeepAlive: NSObject, CLLocationManagerDelegate {
     }
 
     @objc private func handleAudioSessionReleased() {
-        guard isActive else { return }
+        guard isActive, silentAudioWanted else { return }
         startSilentAudio()
     }
 
     @objc private nonisolated func handleAudioInterruption(_ notification: Notification) {
         let raw = notification.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt
         Task { @MainActor in
-            guard self.isActive else { return }
+            guard self.isActive, self.silentAudioWanted else { return }
             guard let raw, let type = AVAudioSession.InterruptionType(rawValue: raw), type == .ended else { return }
             self.startSilentAudio()
         }
@@ -497,20 +506,23 @@ public final class BackgroundKeepAlive: NSObject, CLLocationManagerDelegate {
         }
     }
 
-    private func stopSilentAudio() {
+    private func stopSilentAudio(deactivateSession: Bool) {
         silentPlayer?.stop()
         silentPlayer = nil
+        guard deactivateSession else { return }
         try? AVAudioSession.sharedInstance().setActive(false, options: [.notifyOthersOnDeactivation])
     }
 
-    /// One second of 16-bit mono PCM at 8 kHz. Samples are a 200 Hz sine at amplitude 32
-    /// (about 0.1% of full scale), not digital silence. The player volume stays at 0.
+    /// Four seconds of 16-bit mono PCM at 8 kHz. Frequency drifts 80–160 Hz and back,
+    /// and amplitude rises from 0 to 48 and back to 0, so the loop join is a zero sample.
+    /// The player volume stays at 0.
     private static func silenceWAV() -> Data {
         let sampleRate = 8_000
-        let frameCount = sampleRate
+        let duration = 4.0
+        let frameCount = Int(duration * Double(sampleRate))
         let dataSize = frameCount * 2
-        let amplitude = 32.0
-        let frequency = 200.0
+        let centerFrequency = 120.0
+        let frequencySwing = 40.0
         var data = Data()
         func append32(_ value: UInt32) {
             var little = value.littleEndian
@@ -535,7 +547,13 @@ public final class BackgroundKeepAlive: NSObject, CLLocationManagerDelegate {
         append32(UInt32(dataSize))
         for index in 0..<frameCount {
             let time = Double(index) / Double(sampleRate)
-            let sample = Int16((sin(2 * Double.pi * frequency * time) * amplitude).rounded())
+            let envelope = sin(Double.pi * time / duration)
+            let phase = 2 * Double.pi * (
+                centerFrequency * time
+                    - frequencySwing * duration / (2 * Double.pi) * cos(2 * Double.pi * time / duration)
+                    + frequencySwing * duration / (2 * Double.pi)
+            )
+            let sample = Int16((sin(phase) * 48.0 * envelope).rounded())
             append16(UInt16(bitPattern: sample))
         }
         return data
