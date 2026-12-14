@@ -244,9 +244,9 @@ final class LocationRefreshPresenter: NSObject, ObservableObject {
 
     private func configureAudioSession() {
         let session = AVAudioSession.sharedInstance()
-        // mixWithOthers keeps the session from being the playback session Picture in Picture requires,
-        // so isPictureInPicturePossible stays false and the countdown never leaves the map.
-        try? session.setCategory(.playback, mode: .moviePlayback)
+        // Mix so the countdown does not interrupt other apps. Picture in Picture still starts
+        // from willResignActive with canStartPictureInPictureAutomaticallyFromInline.
+        try? session.setCategory(.playback, mode: .moviePlayback, options: [.mixWithOthers])
         try? session.setActive(true)
     }
 

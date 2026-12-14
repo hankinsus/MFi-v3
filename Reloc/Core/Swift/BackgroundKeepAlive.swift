@@ -503,11 +503,14 @@ public final class BackgroundKeepAlive: NSObject, CLLocationManagerDelegate {
         try? AVAudioSession.sharedInstance().setActive(false, options: [.notifyOthersOnDeactivation])
     }
 
-    /// One second of 16-bit mono PCM at 8 kHz. The player volume stays at 0.
+    /// One second of 16-bit mono PCM at 8 kHz. Samples are a 200 Hz sine at amplitude 32
+    /// (about 0.1% of full scale), not digital silence. The player volume stays at 0.
     private static func silenceWAV() -> Data {
         let sampleRate = 8_000
         let frameCount = sampleRate
         let dataSize = frameCount * 2
+        let amplitude = 32.0
+        let frequency = 200.0
         var data = Data()
         func append32(_ value: UInt32) {
             var little = value.littleEndian
@@ -530,7 +533,11 @@ public final class BackgroundKeepAlive: NSObject, CLLocationManagerDelegate {
         append16(16)
         data.append(contentsOf: "data".utf8)
         append32(UInt32(dataSize))
-        data.append(Data(count: dataSize))
+        for index in 0..<frameCount {
+            let time = Double(index) / Double(sampleRate)
+            let sample = Int16((sin(2 * Double.pi * frequency * time) * amplitude).rounded())
+            append16(UInt16(bitPattern: sample))
+        }
         return data
     }
 
