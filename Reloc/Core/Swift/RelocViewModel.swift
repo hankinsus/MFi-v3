@@ -56,6 +56,9 @@ public final class RelocViewModel: ObservableObject {
     @Published public var wifiModeSetting: WifiModeSetting {
         didSet { store.wifiModeSetting = wifiModeSetting }
     }
+    @Published public var locationServicesJump: LocationServicesJumpSetting {
+        didSet { store.locationServicesJump = locationServicesJump }
+    }
     @Published public var showDiagnosticsTab: Bool {
         didSet {
             store.showDiagnosticsTab = showDiagnosticsTab
@@ -317,8 +320,10 @@ public final class RelocViewModel: ObservableObject {
     private var lastPersistedRealLocation: TargetLocation?
     private let networkPathMonitor = NWPathMonitor()
     private var pathUsesWifi = false
-    private var pathUsesCellular = false
-    private var didReceivePathUpdate = false
+    /// nil until a probe finishes. true means gs-loc failed while a normal Apple host answered.
+    private var gsLocShieldActive: Bool?
+    private var gsLocProbeTask: Task<Void, Never>?
+    private var nearLockJumpTask: Task<Void, Never>?
     private let networkPathQueue = DispatchQueue(label: "com.reloc.netpath", qos: .utility)
     private var lastNetworkSatisfied: Bool?
     private var isAppInForeground = true
@@ -422,10 +427,9 @@ public final class RelocViewModel: ObservableObject {
                 isDistant: distant,
                 attempt: locationRefreshRetryCount
             )
-        case .sec7, .sec15, .sec30:
-            if locationRefreshRetryCount > 0 {
-                return distant ? max(refreshCountdownPreset.rawValue, 25) : max(refreshCountdownPreset.rawValue, 6)
-            }
+        case .off:
+            return 0
+        case .sec3, .sec6, .sec10, .sec15:
             return refreshCountdownPreset.rawValue
         }
     }
@@ -445,6 +449,7 @@ public final class RelocViewModel: ObservableObject {
         self.microJitterEnabled = store.microJitterEnabled
         self.backgroundLocationIndicatorEnabled = store.backgroundLocationIndicatorEnabled
         self.wifiModeSetting = store.wifiModeSetting
+        self.locationServicesJump = store.locationServicesJump
         self.showDiagnosticsTab = store.showDiagnosticsTab
         self.appearanceMode = store.appearanceMode
         self.appLanguage = store.appLanguage
@@ -486,18 +491,12 @@ public final class RelocViewModel: ObservableObject {
         networkPathMonitor.pathUpdateHandler = { [weak self] path in
             let satisfied = (path.status == .satisfied)
             let wifi = path.usesInterfaceType(.wifi)
-            let cellular = LongJumpPlanner.cellularRadioCanAnchor(
-                usesCellularInterface: path.usesInterfaceType(.cellular),
-                cellularInterfaceAvailable: path.availableInterfaces.contains { $0.type == .cellular },
-                pathSatisfied: satisfied,
-                pathExpensive: path.isExpensive,
-                usesWifiInterface: wifi
-            )
             Task { @MainActor [weak self] in
                 guard let self else { return }
-                self.didReceivePathUpdate = true
                 self.pathUsesWifi = wifi
-                self.pathUsesCellular = cellular
+                if wifi {
+                    self.refreshDomainShieldProbe()
+                }
                 let wasSatisfied = self.lastNetworkSatisfied
                 self.lastNetworkSatisfied = satisfied
                 if wasSatisfied == true && !satisfied,
@@ -2532,7 +2531,44 @@ public final class RelocViewModel: ObservableObject {
         settingsJumpArmed = false
         settingsJumpToken += 1
         beginRealLocationRecovery()
-        presentRestoreLocationGuideAndJump()
+        beginRestoreLocationGuide()
+    }
+
+    /// 恢复定位 uses the same 定位服务开关 as 开始定位.
+    private func beginRestoreLocationGuide() {
+        switch locationServicesJump {
+        case .off:
+            return
+        case .on:
+            presentRestoreLocationGuideAndJump()
+        case .auto:
+            if restoreTargetIsDistant {
+                presentRestoreLocationGuideAndJump()
+                return
+            }
+            nearLockJumpTask?.cancel()
+            nearLockJumpTask = Task { @MainActor [weak self] in
+                try? await Task.sleep(nanoseconds: 3_000_000_000)
+                guard let self, !Task.isCancelled, !self.snapshot.isRunning else { return }
+                let latest = self.coreLocation.latest
+                let realBack = latest?.isProducedByAccessory != true
+                    && latest.map { abs($0.timestamp.timeIntervalSinceNow) < 4 } == true
+                if !realBack {
+                    self.presentRestoreLocationGuideAndJump()
+                }
+            }
+        }
+    }
+
+    private var restoreTargetIsDistant: Bool {
+        guard let real = lastKnownRealLocation else { return false }
+        let meters = RouteGeometry.distanceMeters(
+            lat1: real.latitude,
+            lon1: real.longitude,
+            lat2: targetLocation.latitude,
+            lon2: targetLocation.longitude
+        )
+        return meters > LongJumpPlanner.screeningRadiusMeters
     }
 
     // MARK: - Post-Stop Real GPS Recovery
@@ -2644,6 +2680,11 @@ public final class RelocViewModel: ObservableObject {
 
     /// Stop/restore guide. Always pairs with Shortcut 「定位服务」, never airplane mode.
     private func presentRestoreLocationGuideAndJump() {
+        if !refreshCountdownPreset.showsCountdownWindow {
+            isRestoringRealLocation = true
+            beginLocationServicesShortcut(armOverlay: false, forceServicesOnly: true)
+            return
+        }
         refreshCountdownTask?.cancel()
         refreshCountdownTask = nil
         isRestoreRefreshGuideActive = true
@@ -2662,6 +2703,13 @@ public final class RelocViewModel: ObservableObject {
     }
 
     public func launchOneTapRestoreRefresh(skipAutoSettingsJump: Bool = false) {
+        if !refreshCountdownPreset.showsCountdownWindow {
+            isRestoringRealLocation = true
+            if !skipAutoSettingsJump {
+                beginLocationServicesShortcut(armOverlay: false, forceServicesOnly: true)
+            }
+            return
+        }
         refreshCountdownTask?.cancel()
         refreshCountdownTask = nil
         isRestoreRefreshGuideActive = true
@@ -2800,14 +2848,79 @@ public final class RelocViewModel: ObservableObject {
         let skipGuide = pendingDistantRefreshSkipsGuide
         pendingDistantRefreshSkipsSettingsJump = false
         pendingDistantRefreshSkipsGuide = false
-        guard !isLocationRefreshGuideActive else { return }
+        if skipJump { return }
         if skipGuide {
-            if !skipJump {
-                openLocationServicesSettings()
-            }
+            beginLocationServicesShortcut(armOverlay: false)
             return
         }
-        launchOneTapLocationRefresh(skipAutoSettingsJump: skipJump)
+        beginStartLocationGuide()
+    }
+
+    /// 定位服务开关. 更新到此位置 never reaches this. 关闭 skips the jump.
+    /// 自动 waits 3 seconds inside 15 km and jumps only if the accessory lock did not land.
+    private func beginStartLocationGuide() {
+        switch locationServicesJump {
+        case .off:
+            return
+        case .on:
+            presentStartLocationGuide()
+        case .auto:
+            if (distanceFromRealLocationMeters ?? 0) > LongJumpPlanner.screeningRadiusMeters {
+                presentStartLocationGuide()
+                return
+            }
+            nearLockJumpTask?.cancel()
+            nearLockJumpTask = Task { @MainActor [weak self] in
+                try? await Task.sleep(nanoseconds: 3_000_000_000)
+                guard let self, !Task.isCancelled, self.snapshot.isRunning, !self.isAccessoryLocationConfirmed else { return }
+                self.presentStartLocationGuide()
+            }
+        }
+    }
+
+    private func presentStartLocationGuide() {
+        guard !isLocationRefreshGuideActive else { return }
+        if refreshCountdownPreset.showsCountdownWindow {
+            launchOneTapLocationRefresh()
+        } else {
+            beginLocationServicesShortcut(armOverlay: false)
+        }
+    }
+
+    /// gs-loc.apple.com is the screening host the Shadowrocket rule blocks.
+    /// A sideloaded app cannot see that app's process. This only records whether
+    /// that host fails while www.apple.com still answers.
+    private func refreshDomainShieldProbe() {
+        gsLocProbeTask?.cancel()
+        gsLocProbeTask = Task { @MainActor [weak self] in
+            let shield = await Self.probeLocationDomainShield()
+            guard let self, !Task.isCancelled else { return }
+            if let shield {
+                self.gsLocShieldActive = shield
+            }
+        }
+    }
+
+    private static func probeLocationDomainShield() async -> Bool? {
+        async let control = hostAnswered("https://www.apple.com")
+        async let screening = hostAnswered("https://gs-loc.apple.com")
+        let controlOK = await control
+        let screeningOK = await screening
+        if screeningOK { return false }
+        if controlOK { return true }
+        return nil
+    }
+
+    private static func hostAnswered(_ urlString: String) async -> Bool {
+        guard let url = URL(string: urlString) else { return false }
+        var request = URLRequest(url: url, timeoutInterval: 2.5)
+        request.httpMethod = "HEAD"
+        do {
+            let (_, response) = try await URLSession.shared.data(for: request)
+            return response is HTTPURLResponse
+        } catch {
+            return false
+        }
     }
 
     private func handleLocationSubscribed() {
@@ -3182,6 +3295,8 @@ public final class RelocViewModel: ObservableObject {
             isAccessoryLocationConfirmed = confirmed
             session?.markCoreLocationConfirmed(confirmed)
             if confirmed {
+                nearLockJumpTask?.cancel()
+                nearLockJumpTask = nil
                 needsLocationServiceRefresh = false
                 dismissLocationServicesJump()
                 pendingCameraFocus = displayedUserMapCoordinate ?? activeMapCoordinate
@@ -3294,6 +3409,12 @@ public final class RelocViewModel: ObservableObject {
     /// for a guaranteed 100% cache flush when `locationd` clings to a stale internal GNSS/Wi-Fi fix.
     public func launchOneTapLocationRefresh(skipAutoSettingsJump: Bool = false) {
         guard snapshot.isRunning else { return }
+        guard refreshCountdownPreset.showsCountdownWindow else {
+            if !skipAutoSettingsJump {
+                beginLocationServicesShortcut(armOverlay: false)
+            }
+            return
+        }
         // Cancel background pulse/watchdog tasks immediately so they never stop CLLocationManager
         // and falsely trigger a 0xFFFC countdown before the user touches Location Services.
         cancelTriggerTasks()
@@ -3609,23 +3730,11 @@ public final class RelocViewModel: ObservableObject {
             policy = .auto
         }
         let wifi = path.usesInterfaceType(.wifi) || pathUsesWifi
-        var cellular = LongJumpPlanner.cellularRadioCanAnchor(
-            usesCellularInterface: path.usesInterfaceType(.cellular) || pathUsesCellular,
-            cellularInterfaceAvailable: path.availableInterfaces.contains { $0.type == .cellular },
-            pathSatisfied: path.status == .satisfied,
-            pathExpensive: path.isExpensive,
-            usesWifiInterface: path.usesInterfaceType(.wifi)
-        )
-        // The first path event can lag the Location Services jump. 5G is still a cell
-        // anchor, so a far target uses 「飞行定位服务」 until a path says both radios are down.
-        if !didReceivePathUpdate && !wifi {
-            cellular = true
-        }
         let airplane = LongJumpPlanner.prefersAirplaneShortcut(
             distanceFromRealMeters: distanceFromRealLocationMeters,
             policy: policy,
             wifiAssociated: wifi,
-            cellularAvailable: cellular
+            domainShieldActive: gsLocShieldActive == true
         )
         return airplane ? .airplane : .services
     }

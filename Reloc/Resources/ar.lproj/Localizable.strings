@@ -22,10 +22,10 @@
 "appearance.light" = "فاتح";
 "appearance.dark" = "داكن";
 
-"map.source.apple" = "خرائط Apple (الافتراضي)";
-"map.source.esri_street" = "الشوارع العالمية (Esri · WGS-84)";
-"map.source.osm" = "OpenStreetMap (مفتوحة · WGS-84)";
-"map.source.esri_satellite" = "الأقمار الصناعية العالمية (Esri · WGS-84)";
+"map.source.apple" = "خرائط Apple";
+"map.source.esri_street" = "الشوارع العالمية";
+"map.source.osm" = "OpenStreetMap";
+"map.source.esri_satellite" = "الأقمار الصناعية العالمية";
 
 "map.source.apple.short" = "خرائط Apple";
 "map.source.esri_street.short" = "شوارع عالمية";
@@ -407,6 +407,7 @@
 "map.distant.rules_button" = "قواعد الوكيل";
 "settings.refresh_countdown.title" = "عداد تحديث PiP";
 "settings.refresh_countdown.auto" = "تلقائي";
+"settings.refresh_countdown.off" = "إيقاف";
 "settings.refresh_countdown.seconds" = "%d ثانية";
 "route.action.reverse" = "عكس المسار";
 "settings.proxy_rules.title" = "قواعد وكيل منع الارتداد";
@@ -518,8 +519,8 @@
 "longjump.banner.button" = "قائمة التحقق";
 
 /* Added settings, map link, and starter cities */
-"settings.wifi_mode" = "وضع Wi-Fi";
-"settings.wifi_mode.footer" = "تلقائي: إذا تجاوزت المسافة 15 كم وما زال Wi-Fi أو الشبكة الخلوية يستطيع تحديد الهاتف، يُفعَّل نمط الطيران ثم تُفتح خدمات الموقع. إذا لم يتوفر أي منهما تُفتح خدمات الموقع فقط. التشغيل أو الإيقاف يفرض الاختيار.";
+"settings.wifi_mode" = "نمط الطيران";
+"settings.wifi_mode.footer" = "التلقائي يفتح نمط الطيران فقط عند الاتصال بـ Wi-Fi وتجاوز 15 كم وعدم حجب نطاق الموقع. الشبكة الخلوية وحدها لا تفتحه. التشغيل أو الإيقاف يفرض الاختيار.";
 "settings.diagnostics_tab" = "تسجيل سجل البروتوكول";
 "map.locate.virtual" = "الانتقال إلى الموقع الافتراضي";
 "map.locate.real" = "الانتقال إلى موقع GPS الحقيقي";
@@ -569,3 +570,10 @@
 "settings.wifi_mode.on" = "تشغيل";
 
 "settings.wifi_mode.off" = "إيقاف";
+"settings.location_jump" = "مفتاح خدمات الموقع";
+"settings.location_jump.auto" = "تلقائي";
+"settings.location_jump.on" = "تشغيل";
+"settings.location_jump.off" = "إيقاف";
+"settings.location_jump.footer" = "التلقائي لا يقفز داخل 15 كم إذا نجح القفل خلال 3 ثوانٍ، ويفتح خدمات الموقع بعد 15 كم. تحديث الموقع لا يقفز.";
+"settings.section.other" = "أخرى";
+"settings.about" = "حول Reloc";

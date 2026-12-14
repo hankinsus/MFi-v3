@@ -94,7 +94,8 @@ struct ProtocolLogsView: View {
                         .font(.caption2.monospacedDigit())
                         .foregroundStyle(.secondary)
                 }
-                .padding(.horizontal, 14)
+                .padding(.leading, 28)
+                .padding(.trailing, 14)
                 .padding(.bottom, 8)
 
                 Divider()
@@ -249,14 +250,12 @@ struct ProtocolLogsView: View {
                             label: L10n.tr("logs.telemetry.coords"),
                             value: String(format: "%.5f, %.5f", sample.latitude, sample.longitude)
                         )
-                        .layoutPriority(1)
                         telemetryMetric(
                             label: L10n.tr("logs.telemetry.acc_alt"),
                             value: sample.horizontalAccuracy >= 0
                                 ? String(format: "±%.1fm · %.0fm", sample.horizontalAccuracy, sample.altitude)
                                 : String(format: "— · %.0fm", sample.altitude)
                         )
-                        .fixedSize(horizontal: true, vertical: false)
                     }
 
                     HStack(spacing: 8) {

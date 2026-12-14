@@ -66,7 +66,20 @@ struct ConfigurationView: View {
                         Label {
                             Text(L10n.tr("settings.wifi_mode"))
                         } icon: {
-                            SettingsIconBadge(systemName: "wifi", color: RelocTheme.accent)
+                            SettingsIconBadge(systemName: "airplane", color: RelocTheme.amber)
+                        }
+                    }
+                    .pickerStyle(.menu)
+
+                    Picker(selection: $viewModel.locationServicesJump) {
+                        ForEach(LocationServicesJumpSetting.allCases) { mode in
+                            Text(mode.title).tag(mode)
+                        }
+                    } label: {
+                        Label {
+                            Text(L10n.tr("settings.location_jump"))
+                        } icon: {
+                            SettingsIconBadge(systemName: "location.fill", color: RelocTheme.accent)
                         }
                     }
                     .pickerStyle(.menu)
@@ -140,6 +153,12 @@ struct ConfigurationView: View {
                     }
                 } header: {
                     Text(L10n.tr("settings.section.location"))
+                } footer: {
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text(L10n.tr("settings.wifi_mode.footer"))
+                        Text(L10n.tr("settings.location_jump.footer"))
+                    }
+                    .font(.footnote)
                 }
 
                 Section {
@@ -346,8 +365,26 @@ struct ConfigurationView: View {
                 }
 
                 Section {
+                    HStack(alignment: .center, spacing: 10) {
+                        Label {
+                            Text(L10n.tr("settings.about"))
+                        } icon: {
+                            SettingsIconBadge(systemName: "info.circle.fill", color: RelocTheme.accent)
+                        }
+                        Spacer(minLength: 8)
+                        Text(Self.appVersionText)
+                            .font(.subheadline.monospacedDigit())
+                            .foregroundStyle(.secondary)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.8)
+                    }
+                } header: {
+                    Text(L10n.tr("settings.section.other"))
+                }
+
+                Section {
                     Color.clear
-                        .frame(height: 28)
+                        .frame(height: 96)
                         .listRowBackground(Color.clear)
                         .accessibilityHidden(true)
                 }
@@ -366,6 +403,15 @@ struct ConfigurationView: View {
                 AntiSnapbackRulesSheet()
             }
         }
+    }
+}
+
+private extension ConfigurationView {
+    static var appVersionText: String {
+        let info = Bundle.main.infoDictionary
+        let short = info?["CFBundleShortVersionString"] as? String ?? "1.0.8"
+        let build = info?["CFBundleVersion"] as? String ?? ""
+        return build.isEmpty ? short : "\(short) (\(build))"
     }
 }
 

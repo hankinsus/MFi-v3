@@ -22,10 +22,10 @@
 "appearance.light" = "라이트";
 "appearance.dark" = "다크";
 
-"map.source.apple" = "Apple 지도 (시스템 기본)";
-"map.source.esri_street" = "글로벌 스트리트 (Esri · WGS-84)";
-"map.source.osm" = "OpenStreetMap (오픈 · WGS-84)";
-"map.source.esri_satellite" = "글로벌 위성 (Esri · WGS-84)";
+"map.source.apple" = "Apple 지도";
+"map.source.esri_street" = "글로벌 스트리트";
+"map.source.osm" = "OpenStreetMap";
+"map.source.esri_satellite" = "글로벌 위성";
 
 "map.source.apple.short" = "Apple 지도";
 "map.source.esri_street.short" = "글로벌 스트리트";
@@ -407,6 +407,7 @@
 "map.distant.rules_button" = "프록시 규칙";
 "settings.refresh_countdown.title" = "PiP 새로고침 카운트다운";
 "settings.refresh_countdown.auto" = "자동";
+"settings.refresh_countdown.off" = "끄기";
 "settings.refresh_countdown.seconds" = "%d초";
 "route.action.reverse" = "경로 반전";
 "settings.proxy_rules.title" = "장거리 복귀 방지 프록시 규칙";
@@ -518,8 +519,8 @@
 "longjump.banner.button" = "점검 목록";
 
 /* Added settings, map link, and starter cities */
-"settings.wifi_mode" = "Wi-Fi 모드";
-"settings.wifi_mode.footer" = "자동: 15 km를 넘고 Wi-Fi 또는 셀룰러로 아직 위치를 알 수 있으면 비행기 모드를 켠 뒤 위치 서비스를 엽니다. 둘 다 없으면 위치 서비스만 엽니다. 켜기/끄기로 고정할 수 있습니다.";
+"settings.wifi_mode" = "비행기 모드";
+"settings.wifi_mode.footer" = "자동은 Wi-Fi에 연결되어 있고 15 km를 넘으며 위치 도메인이 차단되지 않았을 때만 비행기 모드를 사용합니다. 셀룰러만으로는 사용하지 않습니다. 켜기/끄기로 고정할 수 있습니다.";
 "settings.diagnostics_tab" = "프로토콜 로그 기록";
 "map.locate.virtual" = "가상 위치로 이동";
 "map.locate.real" = "실제 GPS 위치로 이동";
@@ -569,3 +570,10 @@
 "settings.wifi_mode.on" = "켜기";
 
 "settings.wifi_mode.off" = "끄기";
+"settings.location_jump" = "위치 서비스 전환";
+"settings.location_jump.auto" = "자동";
+"settings.location_jump.on" = "켜기";
+"settings.location_jump.off" = "끄기";
+"settings.location_jump.footer" = "자동은 15 km 안에서 3초 안에 잠기면 이동하지 않고, 15 km를 넘으면 위치 서비스를 엽니다. 위치 업데이트는 이동하지 않습니다.";
+"settings.section.other" = "기타";
+"settings.about" = "Reloc 정보";

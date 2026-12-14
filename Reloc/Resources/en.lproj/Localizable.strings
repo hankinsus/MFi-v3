@@ -22,10 +22,10 @@
 "appearance.light" = "Light";
 "appearance.dark" = "Dark";
 
-"map.source.apple" = "Apple Maps (System Default)";
-"map.source.esri_street" = "Global Street (Esri · WGS-84)";
-"map.source.osm" = "OpenStreetMap (Open · WGS-84)";
-"map.source.esri_satellite" = "Global Satellite (Esri · WGS-84)";
+"map.source.apple" = "Apple Maps";
+"map.source.esri_street" = "Global Street";
+"map.source.osm" = "OpenStreetMap";
+"map.source.esri_satellite" = "Global Satellite";
 
 "map.source.apple.short" = "Apple Maps";
 "map.source.esri_street.short" = "Global Street";
@@ -407,6 +407,7 @@
 "map.distant.rules_button" = "Proxy Rules";
 "settings.refresh_countdown.title" = "PiP Refresh Countdown";
 "settings.refresh_countdown.auto" = "Auto";
+"settings.refresh_countdown.off" = "Off";
 "settings.refresh_countdown.seconds" = "%d sec";
 "route.action.reverse" = "Reverse Route";
 "settings.proxy_rules.title" = "Anti-Snapback Proxy Rules";
@@ -518,8 +519,8 @@
 "longjump.banner.button" = "Checklist";
 
 /* Added settings, map link, and starter cities */
-"settings.wifi_mode" = "Wi-Fi Mode";
-"settings.wifi_mode.footer" = "Auto: beyond 15 km, if Wi-Fi or cellular can still locate this phone, Airplane Mode turns on, then Location Services opens. If neither radio is available, only Location Services opens. On or Off overrides that.";
+"settings.wifi_mode" = "Airplane Mode";
+"settings.wifi_mode.footer" = "Auto turns Airplane Mode on only when this phone is on Wi-Fi, the target is beyond 15 km, and the location domain is not blocked. Cellular alone does not turn it on. On or Off overrides that.";
 "settings.diagnostics_tab" = "Record protocol logs";
 "map.locate.virtual" = "Show the active virtual pin";
 "map.locate.real" = "Show your real GPS position";
@@ -569,3 +570,10 @@
 "settings.wifi_mode.on" = "On";
 
 "settings.wifi_mode.off" = "Off";
+"settings.location_jump" = "Location Services";
+"settings.location_jump.auto" = "Auto";
+"settings.location_jump.on" = "On";
+"settings.location_jump.off" = "Off";
+"settings.location_jump.footer" = "Auto skips the jump inside 15 km when the lock is effective within 3 seconds, and opens Location Services beyond 15 km. Updating the pin never jumps.";
+"settings.section.other" = "Other";
+"settings.about" = "About Reloc";

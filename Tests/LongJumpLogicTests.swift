@@ -84,38 +84,38 @@ private func testCellularAlsoSelectsAirplaneShortcut() {
     let far = LongJumpPlanner.screeningRadiusMeters + 1
     let near = LongJumpPlanner.screeningRadiusMeters
     check(
-        LongJumpPlanner.prefersAirplaneShortcut(
-            distanceFromRealMeters: far,
-            policy: .auto,
-            wifiAssociated: false,
-            cellularAvailable: true
-        ),
-        "cellular alone past 15 km uses the airplane shortcut"
-    )
-    check(
         !LongJumpPlanner.prefersAirplaneShortcut(
             distanceFromRealMeters: far,
             policy: .auto,
             wifiAssociated: false,
-            cellularAvailable: false
+            domainShieldActive: false
         ),
-        "no wifi and no cellular stays on Location Services"
+        "cellular alone past 15 km does not use the airplane shortcut"
     )
     check(
         LongJumpPlanner.prefersAirplaneShortcut(
             distanceFromRealMeters: far,
             policy: .auto,
             wifiAssociated: true,
-            cellularAvailable: false
+            domainShieldActive: false
         ),
-        "wifi association past 15 km still uses the airplane shortcut"
+        "wifi past 15 km uses the airplane shortcut when the domain is not blocked"
+    )
+    check(
+        !LongJumpPlanner.prefersAirplaneShortcut(
+            distanceFromRealMeters: far,
+            policy: .auto,
+            wifiAssociated: true,
+            domainShieldActive: true
+        ),
+        "a blocked location domain skips the airplane shortcut on wifi"
     )
     check(
         !LongJumpPlanner.prefersAirplaneShortcut(
             distanceFromRealMeters: near,
             policy: .auto,
             wifiAssociated: true,
-            cellularAvailable: true
+            domainShieldActive: false
         ),
         "exactly 15 km does not use the airplane shortcut"
     )
@@ -124,7 +124,7 @@ private func testCellularAlsoSelectsAirplaneShortcut() {
             distanceFromRealMeters: far,
             policy: .neverAirplane,
             wifiAssociated: true,
-            cellularAvailable: true
+            domainShieldActive: false
         ),
         "off policy never uses the airplane shortcut"
     )
@@ -133,9 +133,9 @@ private func testCellularAlsoSelectsAirplaneShortcut() {
             distanceFromRealMeters: far,
             policy: .alwaysAirplane,
             wifiAssociated: false,
-            cellularAvailable: false
+            domainShieldActive: true
         ),
-        "on policy uses the airplane shortcut even with both radios down"
+        "on policy uses the airplane shortcut even when cellular and the domain is blocked"
     )
 }
 

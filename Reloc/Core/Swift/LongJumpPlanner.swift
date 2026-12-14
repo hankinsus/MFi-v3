@@ -128,14 +128,15 @@ public enum LongJumpPlanner {
         case neverAirplane
     }
 
-    /// Cellular towers screen accessory NMEA the same way Wi-Fi does.
-    /// Auto uses the airplane shortcut when either radio can still see the real position.
-    /// Inside 15 km, or with both radios unavailable, only Location Services is used.
+    /// Airplane Mode is only for a Wi-Fi association past 15 km.
+    /// Cellular alone does not select it. A confirmed block of the location-screening
+    /// domain (the Shadowrocket rule) also skips it, because that block is the shield.
+    /// Inside 15 km, only Location Services is used.
     public static func prefersAirplaneShortcut(
         distanceFromRealMeters: Double?,
         policy: DistantRadioPolicy,
         wifiAssociated: Bool,
-        cellularAvailable: Bool
+        domainShieldActive: Bool
     ) -> Bool {
         guard let distanceFromRealMeters, distanceFromRealMeters.isFinite,
               distanceFromRealMeters > screeningRadiusMeters else {
@@ -147,7 +148,7 @@ public enum LongJumpPlanner {
         case .alwaysAirplane:
             return true
         case .auto:
-            return wifiAssociated || cellularAvailable
+            return wifiAssociated && !domainShieldActive
         }
     }
 

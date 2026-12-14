@@ -91,18 +91,24 @@ public enum WifiModeSetting: Int, CaseIterable, Codable, Identifiable, Sendable 
 
 public enum RefreshCountdownPreset: Int, CaseIterable, Codable, Identifiable, Sendable {
     case auto = 0
-    case sec7 = 7
+    case off = 1
+    case sec3 = 3
+    case sec6 = 6
+    case sec10 = 10
     case sec15 = 15
-    case sec30 = 30
 
     public var id: Int { rawValue }
+
+    public var showsCountdownWindow: Bool { self != .off }
 
     public var title: String {
         switch self {
         case .auto: return L10n.tr("settings.refresh_countdown.auto")
-        case .sec7: return L10n.format("settings.refresh_countdown.seconds", 7)
+        case .off: return L10n.tr("settings.refresh_countdown.off")
+        case .sec3: return L10n.format("settings.refresh_countdown.seconds", 3)
+        case .sec6: return L10n.format("settings.refresh_countdown.seconds", 6)
+        case .sec10: return L10n.format("settings.refresh_countdown.seconds", 10)
         case .sec15: return L10n.format("settings.refresh_countdown.seconds", 15)
-        case .sec30: return L10n.format("settings.refresh_countdown.seconds", 30)
         }
     }
 
@@ -110,8 +116,26 @@ public enum RefreshCountdownPreset: Int, CaseIterable, Codable, Identifiable, Se
         switch self {
         case .auto:
             return LongJumpPlanner.locationServicesCountdownSeconds(isDistant: isDistant, attempt: 0)
-        case .sec7, .sec15, .sec30:
+        case .off:
+            return 0
+        case .sec3, .sec6, .sec10, .sec15:
             return rawValue
+        }
+    }
+}
+
+public enum LocationServicesJumpSetting: Int, CaseIterable, Codable, Identifiable, Sendable {
+    case auto = 0
+    case on = 1
+    case off = 2
+
+    public var id: Int { rawValue }
+
+    public var title: String {
+        switch self {
+        case .auto: return L10n.tr("settings.location_jump.auto")
+        case .on: return L10n.tr("settings.location_jump.on")
+        case .off: return L10n.tr("settings.location_jump.off")
         }
     }
 }
@@ -314,6 +338,7 @@ public final class CredentialStore {
         static let backgroundLocationIndicator = "reloc.backgroundLocationIndicator"
         static let showDiagnosticsTab = "reloc.showDiagnosticsTab"
         static let wifiModeSetting = "reloc.wifiModeSetting"
+        static let locationServicesJump = "reloc.locationServicesJump"
         static let appearance = "reloc.appearance"
         static let language = L10n.languageDefaultsKey
         static let mapStyle = "reloc.mapStyle"
@@ -514,6 +539,14 @@ public final class CredentialStore {
             return v >= 0.3 ? min(35.0, v) : RouteTransportPreset.walking.defaultSpeedMps
         }
         set { defaults.set(min(35.0, max(0.3, newValue)), forKey: Keys.joystickSpeed) }
+    }
+
+    public var locationServicesJump: LocationServicesJumpSetting {
+        get {
+            guard defaults.object(forKey: Keys.locationServicesJump) != nil else { return .auto }
+            return LocationServicesJumpSetting(rawValue: defaults.integer(forKey: Keys.locationServicesJump)) ?? .auto
+        }
+        set { defaults.set(newValue.rawValue, forKey: Keys.locationServicesJump) }
     }
 
     public var refreshCountdownPreset: RefreshCountdownPreset {

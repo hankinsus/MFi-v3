@@ -22,10 +22,10 @@
 "appearance.light" = "浅色";
 "appearance.dark" = "深色";
 
-"map.source.apple" = "Apple 地图（系统默认）";
-"map.source.esri_street" = "全球街道图（Esri · WGS-84）";
-"map.source.osm" = "OpenStreetMap（开源 · WGS-84）";
-"map.source.esri_satellite" = "全球卫星图（Esri · WGS-84）";
+"map.source.apple" = "Apple 地图";
+"map.source.esri_street" = "全球街道图";
+"map.source.osm" = "OpenStreetMap";
+"map.source.esri_satellite" = "全球卫星图";
 
 "map.source.apple.short" = "Apple 地图";
 "map.source.esri_street.short" = "全球街道";
@@ -407,6 +407,7 @@
 "map.distant.rules_button" = "防回弹规则";
 "settings.refresh_countdown.title" = "刷新浮窗倒计时";
 "settings.refresh_countdown.auto" = "自动";
+"settings.refresh_countdown.off" = "关闭";
 "settings.refresh_countdown.seconds" = "%d 秒";
 "route.action.reverse" = "反向路线";
 "settings.proxy_rules.title" = "远距离防回弹代理规则";
@@ -518,8 +519,8 @@
 "longjump.banner.button" = "操作清单";
 
 /* Added settings, map link, and starter cities */
-"settings.wifi_mode" = "Wi-Fi 模式";
-"settings.wifi_mode.footer" = "自动时，超过 15 公里且手机还能靠 Wi-Fi 或蜂窝定位，会先打开飞行模式再进入定位服务；两者都不可用则只打开定位服务。开或关可手动强制。";
+"settings.wifi_mode" = "飞行模式";
+"settings.wifi_mode.footer" = "自动时，只有连着 Wi-Fi、目标超过 15 公里、并且没有拦截定位域名时，才会打开飞行模式。只使用蜂窝网络不会打开飞行模式。开启或关闭可手动强制。";
 "settings.diagnostics_tab" = "记录协议日志";
 "map.locate.virtual" = "飞到当前虚拟定位";
 "map.locate.real" = "飞到本机真实 GPS";
@@ -566,6 +567,12 @@
 
 "settings.wifi_mode.auto" = "自动";
 
-"settings.wifi_mode.on" = "开";
-
-"settings.wifi_mode.off" = "关";
+"settings.wifi_mode.on" = "开启";
+"settings.wifi_mode.off" = "关闭";
+"settings.location_jump" = "定位服务开关";
+"settings.location_jump.auto" = "自动";
+"settings.location_jump.on" = "开启";
+"settings.location_jump.off" = "关闭";
+"settings.location_jump.footer" = "自动时，15 公里以内若 3 秒内已经 100% 生效就不再跳转；超过 15 公里会打开定位服务。更新到此位置始终不跳转。";
+"settings.section.other" = "其它";
+"settings.about" = "关于Reloc";
