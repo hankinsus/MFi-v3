@@ -100,7 +100,11 @@ public final class AccessoryLocationSession {
     private var acquisitionSampleIndex = 0
     /// Next link reset must not publish a quality-0 void sentence first.
     private var skipVoidOnReconnect = false
-    private var fallbackRealLocation: TargetLocation?
+    /// Set only by 恢复定位. The cancel path does not send a void fix.
+    private var restoreHandoffArmed = false
+    private var restoreHandoffLocation: TargetLocation?
+    /// While set, the live loop keeps the iAP2 link and does not publish the spoof coordinate.
+    private var injectionSuspended = false
     private var telemetrySynthesizer = NMEATelemetrySynthesizer()
 
     public let locationBox: LiveLocationBox
@@ -255,11 +259,30 @@ public final class AccessoryLocationSession {
         sock?.nudge()
     }
 
-    /// Stores the most recent known internal real location so stop-time accuracy degradation
-    /// can gently hand control back to `locationd` indoors without user intervention.
-    public func setFallbackRealLocation(_ location: TargetLocation?) {
+    /// Keeps the iAP2 link up and stops publishing the spoof, so a real GPS sample can be read.
+    public func suspendInjection() {
         stateLock.lock()
-        fallbackRealLocation = location
+        injectionSuspended = true
+        let sock = activeSocket
+        stateLock.unlock()
+        sock?.nudge()
+    }
+
+    private func isInjectionSuspended() -> Bool {
+        stateLock.lock()
+        defer { stateLock.unlock() }
+        return injectionSuspended
+    }
+
+    /// 恢复定位. The next stop sends this coordinate as a valid fix, then drops the link.
+    /// No quality-0 sentence is sent.
+    public func prepareRestoreHandoff(_ location: TargetLocation?) {
+        stateLock.lock()
+        restoreHandoffArmed = true
+        restoreHandoffLocation = location
+        if let location {
+            locationBox.set(location)
+        }
         stateLock.unlock()
     }
 
@@ -570,9 +593,9 @@ public final class AccessoryLocationSession {
             return
         }
 
-        // Give `runOnSocket` up to 0.9s to flush degraded/void NMEA and an iAP2 RST control packet
-        // so iOS immediately detaches the external GPS accessory, then force-close as a failsafe.
-        DispatchQueue.global(qos: .userInitiated).asyncAfter(deadline: .now() + 0.9) { [weak self] in
+        // Give `runOnSocket` time to flush the restore fix or a void sentence, then an iAP2 RST,
+        // before the failsafe closes the tunnel.
+        DispatchQueue.global(qos: .userInitiated).asyncAfter(deadline: .now() + 1.2) { [weak self] in
             guard let self else { return }
             self.stateLock.lock()
             let sameRunAndCancelled = (self.runGeneration == stopGeneration && self.cancelled)
@@ -601,6 +624,9 @@ public final class AccessoryLocationSession {
         skipVoidOnReconnect = false
         acquisitionSamplesRemaining = 0
         acquisitionSampleIndex = 0
+        injectionSuspended = false
+        restoreHandoffArmed = false
+        restoreHandoffLocation = nil
         runGeneration &+= 1
         stateLock.unlock()
 
@@ -897,6 +923,10 @@ public final class AccessoryLocationSession {
                         let required = burstActive ? max(0.25, minReq) : max(effectiveInterval, minReq)
                         return tickNow - last >= required
                     }
+                    if isInjectionSuspended() {
+                        Thread.sleep(forTimeInterval: 0.2)
+                        continue
+                    }
                     if !due.isEmpty {
                         let (confirmed, jitter) = isConfirmedAndJitter()
                         // Only apply stationary micro-jitter after CoreLocation confirms lock:
@@ -1000,67 +1030,57 @@ public final class AccessoryLocationSession {
             }
 
             if isCancelled() && snapshot.authenticated {
-                // A valid sentence at the spoof, or at a real city more than 15 km away,
-                // is screened or becomes the new cache. Only a nearby real point is worth
-                // one weak fix. Void and the link reset are what drop the accessory.
-                if !activeSentences.isEmpty {
-                    stateLock.lock()
-                    let live = locationBox.get()
-                    let candidate = fallbackRealLocation
-                    stateLock.unlock()
-                    let nearbyReal: TargetLocation? = {
-                        guard let candidate else { return nil }
-                        let meters = LongJumpPlanner.distanceMeters(
-                            fromLatitude: live.latitude,
-                            fromLongitude: live.longitude,
-                            toLatitude: candidate.latitude,
-                            toLongitude: candidate.longitude
+                stateLock.lock()
+                let handoffArmed = restoreHandoffArmed
+                let handoff = restoreHandoffLocation
+                stateLock.unlock()
+                if handoffArmed {
+                    // 恢复定位. Same idea as 更新位置: a valid fix at the real coordinate
+                    // while the accessory is still connected, then disconnect. No void sentence.
+                    if let handoff, !activeSentences.isEmpty {
+                        let geoid = NMEAGenerator.estimatedGeoidSeparation(
+                            latitude: handoff.latitude,
+                            longitude: handoff.longitude
                         )
-                        guard meters.isFinite, meters <= LongJumpPlanner.screeningRadiusMeters else { return nil }
-                        return candidate
-                    }()
-                    guard let degradeLoc = nearbyReal else {
-                        let voidMap = NMEAGenerator.voidLocationSentences()
-                        let voidOutgoing = activeSentences.sorted().compactMap { voidMap[$0] }
-                        if !voidOutgoing.isEmpty, let voidMsg = try? NMEAGenerator.locationMessage(sentences: voidOutgoing) {
-                            link.sendBestEffort(voidMsg, timeout: 0.2)
-                            emitEvent("location_void_sent", details: ["sentences": activeSentences.sorted().map(Int.init)])
-                            Thread.sleep(forTimeInterval: 0.04)
-                        }
-                        link.sendReset()
-                        emitEvent("iap2_link_reset_sent")
-                        Thread.sleep(forTimeInterval: 0.04)
-                        emitEvent("finished", details: [
-                            "identified": snapshot.identified,
-                            "authenticated": snapshot.authenticated,
-                            "location_packets_acknowledged": snapshot.packetsAcknowledged,
-                        ])
-                        if !keepRunningOnExit {
-                            snapshot.isRunning = false
-                            onSnapshot(snapshot)
-                        }
-                        return .completed(packetCount: snapshot.packetsAcknowledged)
-                    }
-                    let degradeGeoid = NMEAGenerator.estimatedGeoidSeparation(
-                        latitude: degradeLoc.latitude,
-                        longitude: degradeLoc.longitude
-                    )
-                    if let degradedMap = try? NMEAGenerator.locationSentences(
-                        for: degradeLoc,
-                        hdop: 35.0,
-                        fixQuality: 1,
-                        satellites: 4,
-                        geoidSeparation: degradeGeoid
-                    ) {
-                        let degradedOutgoing = activeSentences.sorted().compactMap { degradedMap[$0] }
-                        if !degradedOutgoing.isEmpty,
-                           let degradedMsg = try? NMEAGenerator.locationMessage(sentences: degradedOutgoing) {
-                            link.sendBestEffort(degradedMsg, timeout: 0.2)
-                            Thread.sleep(forTimeInterval: 0.04)
+                        var parked = handoff
+                        parked.speedKnots = 0
+                        if let sentenceMap = try? NMEAGenerator.locationSentences(
+                            for: parked,
+                            hdop: 1.2,
+                            fixQuality: 1,
+                            satellites: 9,
+                            geoidSeparation: geoid
+                        ) {
+                            let outgoing = activeSentences.sorted().compactMap { sentenceMap[$0] }
+                            if !outgoing.isEmpty, let message = try? NMEAGenerator.locationMessage(sentences: outgoing) {
+                                for _ in 0..<4 {
+                                    link.sendBestEffort(message, timeout: 0.2)
+                                    Thread.sleep(forTimeInterval: 0.05)
+                                }
+                                emitEvent("restore_handoff_sent", details: [
+                                    "lat": String(format: "%.5f", handoff.latitude),
+                                    "lon": String(format: "%.5f", handoff.longitude),
+                                    "void": 0,
+                                ])
+                            }
                         }
                     }
-
-                    // Step 2: Emit invalid/void NMEA fix (GGA quality=0 / RMC status=V).
+                    link.sendReset()
+                    emitEvent("iap2_link_reset_sent", details: ["reason": "restore_handoff"])
+                    Thread.sleep(forTimeInterval: 0.04)
+                    emitEvent("finished", details: [
+                        "identified": snapshot.identified,
+                        "authenticated": snapshot.authenticated,
+                        "location_packets_acknowledged": snapshot.packetsAcknowledged,
+                    ])
+                    if !keepRunningOnExit {
+                        snapshot.isRunning = false
+                        onSnapshot(snapshot)
+                    }
+                    return .completed(packetCount: snapshot.packetsAcknowledged)
+                }
+                // Other stops still drop the accessory with a void sentence.
+                if !activeSentences.isEmpty {
                     let voidMap = NMEAGenerator.voidLocationSentences()
                     let voidOutgoing = activeSentences.sorted().compactMap { voidMap[$0] }
                     if !voidOutgoing.isEmpty, let voidMsg = try? NMEAGenerator.locationMessage(sentences: voidOutgoing) {

@@ -317,6 +317,9 @@ public final class RelocViewModel: ObservableObject {
     private var pendingMFiPrivateKey: Data?
     private var session: AccessoryLocationSession?
     private var lastKnownRealLocation: TargetLocation?
+    /// Real coordinate captured when the current spoof session started. Restore uses this
+    /// when a fresh non-accessory fix cannot be read.
+    private var realLocationBeforeSession: TargetLocation?
     private var lastPersistedRealLocation: TargetLocation?
     private let networkPathMonitor = NWPathMonitor()
     private var pathUsesWifi = false
@@ -360,6 +363,9 @@ public final class RelocViewModel: ObservableObject {
     private let autoReconnectCooldownSeconds: TimeInterval = 90.0
     private var loggedReducedAccuracyForSession = false
     private var restoreTask: Task<Void, Never>?
+    private var restoreHandoffTask: Task<Void, Never>?
+    private var restoreHandoffGeneration = 0
+    private var pendingRestoreSession: AccessoryLocationSession?
     private var restoreNoticeTask: Task<Void, Never>?
     private var isRestoreRefreshGuideActive = false
     private var lastRestoreAuthStatus: CLAuthorizationStatus = .notDetermined
@@ -2295,6 +2301,7 @@ public final class RelocViewModel: ObservableObject {
         durationOverrideSeconds: TimeInterval? = nil
     ) {
         guard !snapshot.isRunning else { return }
+        abortRestoreHandoffForNewSession()
         refreshMFiCredentials()
         guard let mfiSigner else {
             alertMessage = L10n.tr("error.mfi_unavailable")
@@ -2481,7 +2488,7 @@ public final class RelocViewModel: ObservableObject {
             }
         )
         newSession.setRecordsEvents(showDiagnosticsTab)
-        newSession.setFallbackRealLocation(lastKnownRealLocation)
+        realLocationBeforeSession = lastKnownRealLocation
         if isInspectedLocationDistant {
             newSession.armLongJumpAcquisition()
         }
@@ -2502,9 +2509,10 @@ public final class RelocViewModel: ObservableObject {
         isJoystickSessionActive = false
         joystickProgress = nil
         joystickCruiseLocked = false
-        activeSession?.stop()
+        activeSession?.suspendInjection()
         keepAlive.stop()
         coreLocation.setExternalFeedActive(false)
+        coreLocation.requestAndStart()
         snapshot.isRunning = false
         snapshot.activeSentences = []
         isAccessoryLocationConfirmed = false
@@ -2526,12 +2534,131 @@ public final class RelocViewModel: ObservableObject {
         }
         store.saveInterruptedSession(nil)
         interruptedSession = nil
-        isFollowingRealLocation = false
+        isFollowingRealLocation = true
+        isRestoringRealLocation = true
         userChosePlaceAfterRestore = false
         settingsJumpArmed = false
         settingsJumpToken += 1
-        beginRealLocationRecovery()
-        beginRestoreLocationGuide()
+        publishKnownRealPlaceOnCard()
+        scheduleRestoreHandoff(activeSession)
+    }
+
+    /// Reads a non-accessory fix for up to two seconds, then sends that coordinate,
+    /// or the coordinate saved when positioning started, and drops the link with no void sentence.
+    private func scheduleRestoreHandoff(_ activeSession: AccessoryLocationSession?) {
+        guard let activeSession else {
+            if pendingRestoreSession == nil {
+                beginRealLocationRecovery()
+                beginRestoreLocationGuide()
+            }
+            return
+        }
+        if let previous = pendingRestoreSession {
+            previous.prepareRestoreHandoff(realLocationBeforeSession)
+            previous.stop()
+            pendingRestoreSession = nil
+        }
+        restoreHandoffGeneration += 1
+        let generation = restoreHandoffGeneration
+        restoreHandoffTask?.cancel()
+        pendingRestoreSession = activeSession
+        let attemptStart = Date()
+        restoreHandoffTask = Task { @MainActor [weak self] in
+            var chosen: TargetLocation?
+            var source = "none"
+            let deadline = Date().addingTimeInterval(2.0)
+            while !Task.isCancelled, Date() < deadline {
+                if let fresh = self?.freshRealSampleSince(attemptStart) {
+                    chosen = fresh
+                    source = "live"
+                    break
+                }
+                try? await Task.sleep(nanoseconds: 200_000_000)
+            }
+            guard let self else { return }
+            guard !Task.isCancelled, self.restoreHandoffGeneration == generation else { return }
+            if chosen == nil {
+                chosen = self.realLocationBeforeSession
+                source = chosen == nil ? "none" : "saved"
+            }
+            if let location = chosen {
+                self.appendEvent(ProtocolEvent(
+                    name: "restore_handoff",
+                    detail: String(
+                        format: "{\"event\":\"restore_handoff\",\"source\":\"%@\",\"lat\":%.5f,\"lon\":%.5f}",
+                        source,
+                        location.latitude,
+                        location.longitude
+                    )
+                ))
+            }
+            activeSession.prepareRestoreHandoff(chosen)
+            activeSession.stop()
+            if self.pendingRestoreSession === activeSession {
+                self.pendingRestoreSession = nil
+            }
+            guard self.restoreHandoffGeneration == generation, !self.snapshot.isRunning else { return }
+            self.beginRealLocationRecovery()
+            self.beginRestoreLocationGuide()
+        }
+    }
+
+    private func abortRestoreHandoffForNewSession() {
+        restoreHandoffGeneration += 1
+        restoreHandoffTask?.cancel()
+        restoreHandoffTask = nil
+        if let pending = pendingRestoreSession {
+            pending.prepareRestoreHandoff(realLocationBeforeSession)
+            pending.stop()
+            pendingRestoreSession = nil
+        }
+    }
+
+    /// A non-accessory sample produced after injection was paused. A reading that
+    /// still sits on a far spoof is rejected, and no coordinate is invented.
+    private func freshRealSampleSince(_ start: Date) -> TargetLocation? {
+        guard let latest = coreLocation.latestRaw ?? coreLocation.latest,
+              latest.isProducedByAccessory == false,
+              latest.latitude.isFinite,
+              latest.longitude.isFinite,
+              latest.horizontalAccuracy >= 0,
+              latest.horizontalAccuracy <= 500,
+              latest.timestamp >= start.addingTimeInterval(-0.3) else { return nil }
+        let saved = realLocationBeforeSession ?? lastKnownRealLocation
+        let adopt = LongJumpPlanner.shouldAdoptAsRealLocation(
+            candidateLatitude: latest.latitude,
+            candidateLongitude: latest.longitude,
+            previousRealLatitude: saved?.latitude,
+            previousRealLongitude: saved?.longitude,
+            targetLatitude: targetLocation.latitude,
+            targetLongitude: targetLocation.longitude,
+            sessionRunning: true
+        )
+        guard adopt else { return nil }
+        if let saved {
+            let toSpoof = LongJumpPlanner.distanceMeters(
+                fromLatitude: latest.latitude,
+                fromLongitude: latest.longitude,
+                toLatitude: targetLocation.latitude,
+                toLongitude: targetLocation.longitude
+            )
+            let toSaved = LongJumpPlanner.distanceMeters(
+                fromLatitude: latest.latitude,
+                fromLongitude: latest.longitude,
+                toLatitude: saved.latitude,
+                toLongitude: saved.longitude
+            )
+            // A sample sitting on the spoof, far from the saved real point, is the cached
+            // accessory fix with a late flag, not a new GPS reading.
+            if toSpoof.isFinite, toSaved.isFinite, toSpoof < 200, toSaved > 500 {
+                return nil
+            }
+        }
+        return TargetLocation(
+            latitude: latest.latitude,
+            longitude: latest.longitude,
+            altitude: latest.altitude
+        )
     }
 
     /// 恢复定位 uses the same 定位服务开关 as 开始定位.
@@ -2600,7 +2727,7 @@ public final class RelocViewModel: ObservableObject {
         publishKnownRealPlaceOnCard()
 
         restoreTask = Task { @MainActor [weak self] in
-            // Wait briefly for Void NMEA (GGA quality=0 / RMC status=V) + iAP2 RST + tunnel close to flush.
+            // Wait briefly for the restore handoff and iAP2 RST to finish before the recovery pulses.
             try? await Task.sleep(nanoseconds: 650_000_000)
             guard !Task.isCancelled, let self, !self.snapshot.isRunning else { return }
 
@@ -3033,7 +3160,6 @@ public final class RelocViewModel: ObservableObject {
                 let real = TargetLocation(latitude: telemetry.latitude, longitude: telemetry.longitude, altitude: telemetry.altitude)
                 lastKnownRealLocation = real
                 realStatusFix = real
-                session?.setFallbackRealLocation(real)
                 let shouldPersist: Bool
                 if let prev = lastPersistedRealLocation {
                     shouldPersist = RouteGeometry.distanceMeters(
