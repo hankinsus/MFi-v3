@@ -520,7 +520,7 @@
 
 /* Added settings, map link, and starter cities */
 "settings.wifi_mode" = "نمط الطيران";
-"settings.wifi_mode.footer" = "التلقائي يفتح نمط الطيران فقط مع Wi-Fi وبعد 15 كم إذا لم يُحجب نطاق الموقع. الحجب أو الشبكة الخلوية وحدها لا يفتحانه. الحجب لا يمسح موقعًا حفظه النظام.";
+"settings.wifi_mode.footer" = "نمط الطيران، تلقائي: يفتح نمط الطيران فقط مع Wi-Fi وبعد 15 كم إذا لم يُحجب نطاق الموقع. الحجب أو الشبكة الخلوية وحدها لا يفتحانه. الحجب لا يمسح موقعًا حفظه النظام.";
 "settings.diagnostics_tab" = "تسجيل سجل البروتوكول";
 "map.locate.virtual" = "الانتقال إلى الموقع الافتراضي";
 "map.locate.real" = "الانتقال إلى موقع GPS الحقيقي";
@@ -574,6 +574,6 @@
 "settings.location_jump.auto" = "تلقائي";
 "settings.location_jump.on" = "تشغيل";
 "settings.location_jump.off" = "إيقاف";
-"settings.location_jump.footer" = "التلقائي لا يقفز داخل 15 كم إذا نجح القفل خلال 3 ثوانٍ، ويفتح خدمات الموقع بعد 15 كم. تحديث الموقع لا يقفز.";
+"settings.location_jump.footer" = "خدمات الموقع، تلقائي: لا يقفز داخل 15 كم إذا نجح القفل خلال 3 ثوانٍ، ويفتح خدمات الموقع بعد 15 كم. تحديث الموقع لا يقفز.";
 "settings.section.other" = "أخرى";
 "settings.about" = "حول Reloc";

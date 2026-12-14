@@ -520,7 +520,7 @@
 
 /* Added settings, map link, and starter cities */
 "settings.wifi_mode" = "Airplane Mode";
-"settings.wifi_mode.footer" = "Auto turns Airplane Mode on only for Wi-Fi beyond 15 km when the location domain is not blocked. A blocked domain, or cellular alone, does not turn it on. Blocking the domain does not erase a fix the system already cached.";
+"settings.wifi_mode.footer" = "Airplane Mode, Auto: turns Airplane Mode on only for Wi-Fi beyond 15 km when the location domain is not blocked. A blocked domain, or cellular alone, does not turn it on. Blocking the domain does not erase a fix the system already cached.";
 "settings.diagnostics_tab" = "Record protocol logs";
 "map.locate.virtual" = "Show the active virtual pin";
 "map.locate.real" = "Show your real GPS position";
@@ -574,6 +574,6 @@
 "settings.location_jump.auto" = "Auto";
 "settings.location_jump.on" = "On";
 "settings.location_jump.off" = "Off";
-"settings.location_jump.footer" = "Auto skips the jump inside 15 km when the lock is effective within 3 seconds, and opens Location Services beyond 15 km. Updating the pin never jumps.";
+"settings.location_jump.footer" = "Location Services, Auto: skips the jump inside 15 km when the lock is effective within 3 seconds, and opens Location Services beyond 15 km. Updating the pin never jumps.";
 "settings.section.other" = "Other";
 "settings.about" = "About Reloc";

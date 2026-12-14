@@ -520,7 +520,7 @@
 
 /* Added settings, map link, and starter cities */
 "settings.wifi_mode" = "機内モード";
-"settings.wifi_mode.footer" = "自動では、Wi-Fi 接続中で 15 km を超え、位置情報ドメインが遮断されていないときだけ機内モードを使います。遮断中やモバイル通信だけでは使いません。遮断しても保存済みの測位は消えません。";
+"settings.wifi_mode.footer" = "機内モード自動時：Wi-Fi 接続中で 15 km を超え、位置情報ドメインが遮断されていないときだけ機内モードを使います。遮断中やモバイル通信だけでは使いません。遮断しても保存済みの測位は消えません。";
 "settings.diagnostics_tab" = "プロトコルログを記録";
 "map.locate.virtual" = "仮想位置へ移動";
 "map.locate.real" = "実際の GPS 位置へ移動";
@@ -574,6 +574,6 @@
 "settings.location_jump.auto" = "自動";
 "settings.location_jump.on" = "オン";
 "settings.location_jump.off" = "オフ";
-"settings.location_jump.footer" = "自動では、15 km 以内で 3 秒以内に確定したら移動しません。15 km を超えると位置情報サービスを開きます。位置の更新では移動しません。";
+"settings.location_jump.footer" = "位置情報サービス自動時：15 km 以内で 3 秒以内に確定したら移動しません。15 km を超えると位置情報サービスを開きます。位置の更新では移動しません。";
 "settings.section.other" = "その他";
 "settings.about" = "Reloc について";

@@ -520,7 +520,7 @@
 
 /* Added settings, map link, and starter cities */
 "settings.wifi_mode" = "飛航模式";
-"settings.wifi_mode.footer" = "自動時，只有連著 Wi-Fi、超過 15 公里、並且定位網域沒有被攔截時，才會打開飛航模式。網域已攔截或只用蜂窩網路時，不打開飛航模式。攔截不能清掉系統已經記下的定位。";
+"settings.wifi_mode.footer" = "飛航模式自動時：只有連著 Wi-Fi、超過 15 公里、並且定位網域沒有被攔截時，才會打開飛航模式。網域已攔截或只用蜂窩網路時，不打開飛航模式。攔截不能清掉系統已經記下的定位。";
 "settings.diagnostics_tab" = "記錄協定日誌";
 "map.locate.virtual" = "飛到目前虛擬定位";
 "map.locate.real" = "飛到本機真實 GPS";
@@ -574,6 +574,6 @@
 "settings.location_jump.auto" = "自動";
 "settings.location_jump.on" = "開啟";
 "settings.location_jump.off" = "關閉";
-"settings.location_jump.footer" = "自動時，15 公里以內若 3 秒內已經 100% 生效就不再跳轉；超過 15 公里會打開定位服務。更新到此位置始終不跳轉。";
+"settings.location_jump.footer" = "定位服務自動時：15 公里以內若 3 秒內已經 100% 生效就不再跳轉；超過 15 公里會打開定位服務。更新到此位置始終不跳轉。";
 "settings.section.other" = "其它";
 "settings.about" = "關於Reloc";

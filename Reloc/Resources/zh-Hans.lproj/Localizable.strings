@@ -520,7 +520,7 @@
 
 /* Added settings, map link, and starter cities */
 "settings.wifi_mode" = "飞行模式";
-"settings.wifi_mode.footer" = "自动时，只有连着 Wi-Fi、超过 15 公里、并且定位域名没有被拦截时，才会打开飞行模式。域名已拦截或只用蜂窝网络时，不打开飞行模式。拦截不能清掉系统已经记下的定位。";
+"settings.wifi_mode.footer" = "飞行模式自动时：只有连着 Wi-Fi、超过 15 公里、并且定位域名没有被拦截时，才会打开飞行模式。域名已拦截或只用蜂窝网络时，不打开飞行模式。拦截不能清掉系统已经记下的定位。";
 "settings.diagnostics_tab" = "记录协议日志";
 "map.locate.virtual" = "飞到当前虚拟定位";
 "map.locate.real" = "飞到本机真实 GPS";
@@ -573,6 +573,6 @@
 "settings.location_jump.auto" = "自动";
 "settings.location_jump.on" = "开启";
 "settings.location_jump.off" = "关闭";
-"settings.location_jump.footer" = "自动时，15 公里以内若 3 秒内已经 100% 生效就不再跳转；超过 15 公里会打开定位服务。更新到此位置始终不跳转。";
+"settings.location_jump.footer" = "定位服务自动时：15 公里以内若 3 秒内已经 100% 生效就不再跳转；超过 15 公里会打开定位服务。更新到此位置始终不跳转。";
 "settings.section.other" = "其它";
 "settings.about" = "关于Reloc";
