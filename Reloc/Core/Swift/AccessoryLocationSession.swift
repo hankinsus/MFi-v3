@@ -593,9 +593,9 @@ public final class AccessoryLocationSession {
             return
         }
 
-        // Give `runOnSocket` time to publish the restore fix, then an iAP2 RST,
+        // Give `runOnSocket` time to flush the restore fix or a void sentence, then an iAP2 RST,
         // before the failsafe closes the tunnel.
-        DispatchQueue.global(qos: .userInitiated).asyncAfter(deadline: .now() + 2.4) { [weak self] in
+        DispatchQueue.global(qos: .userInitiated).asyncAfter(deadline: .now() + 1.2) { [weak self] in
             guard let self else { return }
             self.stateLock.lock()
             let sameRunAndCancelled = (self.runGeneration == stopGeneration && self.cancelled)
@@ -1053,11 +1053,9 @@ public final class AccessoryLocationSession {
                         ) {
                             let outgoing = activeSentences.sorted().compactMap { sentenceMap[$0] }
                             if !outgoing.isEmpty, let message = try? NMEAGenerator.locationMessage(sentences: outgoing) {
-                                // Long enough for locationd to adopt the coordinate while the
-                                // accessory is still the source, the same way 更新位置 moves it.
-                                for _ in 0..<8 {
+                                for _ in 0..<4 {
                                     link.sendBestEffort(message, timeout: 0.2)
-                                    Thread.sleep(forTimeInterval: 0.08)
+                                    Thread.sleep(forTimeInterval: 0.05)
                                 }
                                 emitEvent("restore_handoff_sent", details: [
                                     "lat": String(format: "%.5f", handoff.latitude),
