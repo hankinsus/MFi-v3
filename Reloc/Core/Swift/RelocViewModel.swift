@@ -2598,7 +2598,6 @@ public final class RelocViewModel: ObservableObject {
                 self.pendingRestoreSession = nil
             }
             guard self.restoreHandoffGeneration == generation, !self.snapshot.isRunning else { return }
-            guard self.isRestoringRealLocation else { return }
             self.beginRealLocationRecovery()
             self.beginRestoreLocationGuide()
         }
@@ -2662,26 +2661,41 @@ public final class RelocViewModel: ObservableObject {
         )
     }
 
-    /// Give the in-app leave-and-return cycle time to deliver a non-accessory fix.
-    /// Location Services opens only if that fix has not arrived. 关闭 never jumps.
+    /// 恢复定位 uses the same 定位服务开关 as 开始定位.
     private func beginRestoreLocationGuide() {
         switch locationServicesJump {
         case .off:
             return
-        case .on, .auto:
+        case .on:
+            presentRestoreLocationGuideAndJump()
+        case .auto:
+            if restoreTargetIsDistant {
+                presentRestoreLocationGuideAndJump()
+                return
+            }
             nearLockJumpTask?.cancel()
             nearLockJumpTask = Task { @MainActor [weak self] in
-                try? await Task.sleep(nanoseconds: 3_500_000_000)
+                try? await Task.sleep(nanoseconds: 3_000_000_000)
                 guard let self, !Task.isCancelled, !self.snapshot.isRunning else { return }
-                guard self.isRestoringRealLocation else { return }
                 let latest = self.coreLocation.latest
-                let realBack = latest?.isProducedByAccessory == false
-                    && latest.map { abs($0.timestamp.timeIntervalSinceNow) < 15 } == true
+                let realBack = latest?.isProducedByAccessory != true
+                    && latest.map { abs($0.timestamp.timeIntervalSinceNow) < 4 } == true
                 if !realBack {
                     self.presentRestoreLocationGuideAndJump()
                 }
             }
         }
+    }
+
+    private var restoreTargetIsDistant: Bool {
+        guard let real = lastKnownRealLocation else { return false }
+        let meters = RouteGeometry.distanceMeters(
+            lat1: real.latitude,
+            lon1: real.longitude,
+            lat2: targetLocation.latitude,
+            lon2: targetLocation.longitude
+        )
+        return meters > LongJumpPlanner.screeningRadiusMeters
     }
 
     // MARK: - Post-Stop Real GPS Recovery
@@ -2713,10 +2727,11 @@ public final class RelocViewModel: ObservableObject {
         publishKnownRealPlaceOnCard()
 
         restoreTask = Task { @MainActor [weak self] in
-            // The short handoff has already been sent. Do not stop Core Location before that.
+            // Wait briefly for the restore handoff and iAP2 RST to finish before the recovery pulses.
             try? await Task.sleep(nanoseconds: 650_000_000)
             guard !Task.isCancelled, let self, !self.snapshot.isRunning else { return }
 
+            // Actively request fresh internal GNSS/Wi-Fi/Cell fix so `locationd` flushes the cached accessory fix.
             self.coreLocation.requestAndStart()
             self.coreLocation.pulseForAccessoryLock(requestSingleFix: true)
             self.appendEvent(ProtocolEvent(
@@ -2724,14 +2739,7 @@ public final class RelocViewModel: ObservableObject {
                 detail: "{\"event\":\"real_location_recovery_started\"}"
             ))
 
-            // After the accessory tunnel is closed, do what leaving for Location Services
-            // and coming back does: drop the subscription, then start it again.
-            try? await Task.sleep(nanoseconds: 950_000_000)
-            guard !Task.isCancelled, self.isRestoringRealLocation, !self.snapshot.isRunning else { return }
-            self.coreLocation.stopMapFollow()
-            self.coreLocation.startMapFollow()
-
-            try? await Task.sleep(nanoseconds: 2_500_000_000)
+            try? await Task.sleep(nanoseconds: 3_500_000_000)
             guard !Task.isCancelled, self.isRestoringRealLocation, !self.snapshot.isRunning else { return }
             self.coreLocation.pulseForAccessoryLock(requestSingleFix: true)
 
@@ -3169,14 +3177,11 @@ public final class RelocViewModel: ObservableObject {
                 }
             }
         }
-        // Success is a fresh sample from the phone, not the accessory echoing the handoff.
+        // Post-stop recovery check: wait until `locationd` delivers a fresh internal (non-accessory) fix.
         if isRestoringRealLocation && !snapshot.isRunning {
             guard let telemetry else { return }
             let isFresh = abs(telemetry.timestamp.timeIntervalSinceNow) < 15.0
             if isFresh && telemetry.isProducedByAccessory == false {
-                nearLockJumpTask?.cancel()
-                nearLockJumpTask = nil
-                dismissLocationServicesJump()
                 restoreTask?.cancel()
                 restoreTask = nil
                 isRestoringRealLocation = false
