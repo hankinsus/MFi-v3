@@ -87,8 +87,7 @@ private func testCellularAlsoSelectsAirplaneShortcut() {
         !LongJumpPlanner.prefersAirplaneShortcut(
             distanceFromRealMeters: far,
             policy: .auto,
-            wifiAssociated: false,
-            domainShieldActive: false
+            wifiAssociated: false
         ),
         "cellular alone past 15 km does not use the airplane shortcut"
     )
@@ -96,26 +95,15 @@ private func testCellularAlsoSelectsAirplaneShortcut() {
         LongJumpPlanner.prefersAirplaneShortcut(
             distanceFromRealMeters: far,
             policy: .auto,
-            wifiAssociated: true,
-            domainShieldActive: false
+            wifiAssociated: true
         ),
-        "wifi past 15 km uses the airplane shortcut when the domain is not blocked"
-    )
-    check(
-        !LongJumpPlanner.prefersAirplaneShortcut(
-            distanceFromRealMeters: far,
-            policy: .auto,
-            wifiAssociated: true,
-            domainShieldActive: true
-        ),
-        "a blocked location domain skips the airplane shortcut on wifi"
+        "wifi past 15 km uses the airplane shortcut"
     )
     check(
         !LongJumpPlanner.prefersAirplaneShortcut(
             distanceFromRealMeters: near,
             policy: .auto,
-            wifiAssociated: true,
-            domainShieldActive: false
+            wifiAssociated: true
         ),
         "exactly 15 km does not use the airplane shortcut"
     )
@@ -123,8 +111,7 @@ private func testCellularAlsoSelectsAirplaneShortcut() {
         !LongJumpPlanner.prefersAirplaneShortcut(
             distanceFromRealMeters: far,
             policy: .neverAirplane,
-            wifiAssociated: true,
-            domainShieldActive: false
+            wifiAssociated: true
         ),
         "off policy never uses the airplane shortcut"
     )
@@ -132,10 +119,9 @@ private func testCellularAlsoSelectsAirplaneShortcut() {
         LongJumpPlanner.prefersAirplaneShortcut(
             distanceFromRealMeters: far,
             policy: .alwaysAirplane,
-            wifiAssociated: false,
-            domainShieldActive: true
+            wifiAssociated: false
         ),
-        "on policy uses the airplane shortcut even when cellular and the domain is blocked"
+        "on policy uses the airplane shortcut even on cellular"
     )
 }
 

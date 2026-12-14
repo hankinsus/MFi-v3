@@ -1000,12 +1000,47 @@ public final class AccessoryLocationSession {
             }
 
             if isCancelled() && snapshot.authenticated {
-                // Step 1: Degrade cached accessory accuracy (HDOP 35.0) toward fallback real coordinate
-                // so indoor Wi-Fi/Cell positioning immediately outranks the accessory cache.
+                // A valid sentence at the spoof, or at a real city more than 15 km away,
+                // is screened or becomes the new cache. Only a nearby real point is worth
+                // one weak fix. Void and the link reset are what drop the accessory.
                 if !activeSentences.isEmpty {
                     stateLock.lock()
-                    let degradeLoc = fallbackRealLocation ?? locationBox.get()
+                    let live = locationBox.get()
+                    let candidate = fallbackRealLocation
                     stateLock.unlock()
+                    let nearbyReal: TargetLocation? = {
+                        guard let candidate else { return nil }
+                        let meters = LongJumpPlanner.distanceMeters(
+                            fromLatitude: live.latitude,
+                            fromLongitude: live.longitude,
+                            toLatitude: candidate.latitude,
+                            toLongitude: candidate.longitude
+                        )
+                        guard meters.isFinite, meters <= LongJumpPlanner.screeningRadiusMeters else { return nil }
+                        return candidate
+                    }()
+                    guard let degradeLoc = nearbyReal else {
+                        let voidMap = NMEAGenerator.voidLocationSentences()
+                        let voidOutgoing = activeSentences.sorted().compactMap { voidMap[$0] }
+                        if !voidOutgoing.isEmpty, let voidMsg = try? NMEAGenerator.locationMessage(sentences: voidOutgoing) {
+                            link.sendBestEffort(voidMsg, timeout: 0.2)
+                            emitEvent("location_void_sent", details: ["sentences": activeSentences.sorted().map(Int.init)])
+                            Thread.sleep(forTimeInterval: 0.04)
+                        }
+                        link.sendReset()
+                        emitEvent("iap2_link_reset_sent")
+                        Thread.sleep(forTimeInterval: 0.04)
+                        emitEvent("finished", details: [
+                            "identified": snapshot.identified,
+                            "authenticated": snapshot.authenticated,
+                            "location_packets_acknowledged": snapshot.packetsAcknowledged,
+                        ])
+                        if !keepRunningOnExit {
+                            snapshot.isRunning = false
+                            onSnapshot(snapshot)
+                        }
+                        return .completed(packetCount: snapshot.packetsAcknowledged)
+                    }
                     let degradeGeoid = NMEAGenerator.estimatedGeoidSeparation(
                         latitude: degradeLoc.latitude,
                         longitude: degradeLoc.longitude

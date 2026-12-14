@@ -320,9 +320,6 @@ public final class RelocViewModel: ObservableObject {
     private var lastPersistedRealLocation: TargetLocation?
     private let networkPathMonitor = NWPathMonitor()
     private var pathUsesWifi = false
-    /// nil until a probe finishes. true means gs-loc failed while a normal Apple host answered.
-    private var gsLocShieldActive: Bool?
-    private var gsLocProbeTask: Task<Void, Never>?
     private var nearLockJumpTask: Task<Void, Never>?
     private let networkPathQueue = DispatchQueue(label: "com.reloc.netpath", qos: .utility)
     private var lastNetworkSatisfied: Bool?
@@ -494,9 +491,6 @@ public final class RelocViewModel: ObservableObject {
             Task { @MainActor [weak self] in
                 guard let self else { return }
                 self.pathUsesWifi = wifi
-                if wifi {
-                    self.refreshDomainShieldProbe()
-                }
                 let wasSatisfied = self.lastNetworkSatisfied
                 self.lastNetworkSatisfied = satisfied
                 if wasSatisfied == true && !satisfied,
@@ -2887,42 +2881,6 @@ public final class RelocViewModel: ObservableObject {
         }
     }
 
-    /// gs-loc.apple.com is the screening host the Shadowrocket rule blocks.
-    /// A sideloaded app cannot see that app's process. This only records whether
-    /// that host fails while www.apple.com still answers.
-    private func refreshDomainShieldProbe() {
-        gsLocProbeTask?.cancel()
-        gsLocProbeTask = Task { @MainActor [weak self] in
-            let shield = await Self.probeLocationDomainShield()
-            guard let self, !Task.isCancelled else { return }
-            if let shield {
-                self.gsLocShieldActive = shield
-            }
-        }
-    }
-
-    private static func probeLocationDomainShield() async -> Bool? {
-        async let control = hostAnswered("https://www.apple.com")
-        async let screening = hostAnswered("https://gs-loc.apple.com")
-        let controlOK = await control
-        let screeningOK = await screening
-        if screeningOK { return false }
-        if controlOK { return true }
-        return nil
-    }
-
-    private static func hostAnswered(_ urlString: String) async -> Bool {
-        guard let url = URL(string: urlString) else { return false }
-        var request = URLRequest(url: url, timeoutInterval: 2.5)
-        request.httpMethod = "HEAD"
-        do {
-            let (_, response) = try await URLSession.shared.data(for: request)
-            return response is HTTPURLResponse
-        } catch {
-            return false
-        }
-    }
-
     private func handleLocationSubscribed() {
         subscriptionPulseTask?.cancel()
         subscriptionPulseTask = nil
@@ -3733,8 +3691,7 @@ public final class RelocViewModel: ObservableObject {
         let airplane = LongJumpPlanner.prefersAirplaneShortcut(
             distanceFromRealMeters: distanceFromRealLocationMeters,
             policy: policy,
-            wifiAssociated: wifi,
-            domainShieldActive: gsLocShieldActive == true
+            wifiAssociated: wifi
         )
         return airplane ? .airplane : .services
     }

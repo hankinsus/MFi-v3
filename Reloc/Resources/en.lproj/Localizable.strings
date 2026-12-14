@@ -520,7 +520,7 @@
 
 /* Added settings, map link, and starter cities */
 "settings.wifi_mode" = "Airplane Mode";
-"settings.wifi_mode.footer" = "Auto turns Airplane Mode on only when this phone is on Wi-Fi, the target is beyond 15 km, and the location domain is not blocked. Cellular alone does not turn it on. On or Off overrides that.";
+"settings.wifi_mode.footer" = "Auto turns Airplane Mode on when this phone is on Wi-Fi and the target is beyond 15 km. Cellular alone does not turn it on. Blocking the location domain does not erase a fix the system already cached.";
 "settings.diagnostics_tab" = "Record protocol logs";
 "map.locate.virtual" = "Show the active virtual pin";
 "map.locate.real" = "Show your real GPS position";

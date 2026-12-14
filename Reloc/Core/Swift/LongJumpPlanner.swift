@@ -128,15 +128,14 @@ public enum LongJumpPlanner {
         case neverAirplane
     }
 
-    /// Airplane Mode is only for a Wi-Fi association past 15 km.
-    /// Cellular alone does not select it. A confirmed block of the location-screening
-    /// domain (the Shadowrocket rule) also skips it, because that block is the shield.
+    /// Airplane Mode is for a Wi-Fi association past 15 km.
+    /// Blocking gs-loc does not drop a cell fix or a fix locationd already cached,
+    /// so that block does not replace Airplane Mode. Cellular alone does not select it.
     /// Inside 15 km, only Location Services is used.
     public static func prefersAirplaneShortcut(
         distanceFromRealMeters: Double?,
         policy: DistantRadioPolicy,
-        wifiAssociated: Bool,
-        domainShieldActive: Bool
+        wifiAssociated: Bool
     ) -> Bool {
         guard let distanceFromRealMeters, distanceFromRealMeters.isFinite,
               distanceFromRealMeters > screeningRadiusMeters else {
@@ -148,7 +147,7 @@ public enum LongJumpPlanner {
         case .alwaysAirplane:
             return true
         case .auto:
-            return wifiAssociated && !domainShieldActive
+            return wifiAssociated
         }
     }
 

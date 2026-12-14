@@ -384,7 +384,7 @@ struct ConfigurationView: View {
 
                 Section {
                     Color.clear
-                        .frame(height: 96)
+                        .frame(height: 12)
                         .listRowBackground(Color.clear)
                         .accessibilityHidden(true)
                 }
@@ -394,7 +394,7 @@ struct ConfigurationView: View {
             .environment(\.defaultMinListRowHeight, 52)
             .toolbarBackground(.visible, for: .navigationBar)
             .safeAreaInset(edge: .bottom, spacing: 0) {
-                Color.clear.frame(height: 20)
+                Color.clear.frame(height: 8)
             }
             .sheet(item: $sharedFileItem) { item in
                 ActivityShareSheet(url: item.url)
@@ -409,7 +409,7 @@ struct ConfigurationView: View {
 private extension ConfigurationView {
     static var appVersionText: String {
         let info = Bundle.main.infoDictionary
-        let short = info?["CFBundleShortVersionString"] as? String ?? "1.0.8"
+        let short = info?["CFBundleShortVersionString"] as? String ?? "1.0.9"
         let build = info?["CFBundleVersion"] as? String ?? ""
         return build.isEmpty ? short : "\(short) (\(build))"
     }
