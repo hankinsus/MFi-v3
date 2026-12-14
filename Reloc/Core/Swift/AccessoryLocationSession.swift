@@ -100,9 +100,16 @@ public final class AccessoryLocationSession {
     private var acquisitionSampleIndex = 0
     /// Next link reset must not publish a quality-0 void sentence first.
     private var skipVoidOnReconnect = false
-    /// Set only by 恢复定位. The cancel path does not send a void fix.
+    /// Set only by 恢复定位. The cancel path resets the link and does not add another sentence.
     private var restoreHandoffArmed = false
     private var restoreHandoffLocation: TargetLocation?
+    private enum PendingRestoreSend {
+        case real(TargetLocation)
+        case voidFix
+    }
+    private var pendingRestoreSend: PendingRestoreSend?
+    private var restoreSendTicket = 0
+    private var restoreSendApplied = 0
     /// While set, the live loop keeps the iAP2 link and does not publish the spoof coordinate.
     private var injectionSuspended = false
     private var telemetrySynthesizer = NMEATelemetrySynthesizer()
@@ -274,8 +281,85 @@ public final class AccessoryLocationSession {
         return injectionSuspended
     }
 
-    /// 恢复定位. The next stop sends this coordinate as a valid fix, then drops the link.
-    /// No quality-0 sentence is sent.
+    /// Sends at most one queued restore sentence. Returns false when nothing is queued.
+    private func sendPendingRestoreSentence(on link: IAP2Link, sentenceIDs: Set<UInt16>) -> Bool {
+        stateLock.lock()
+        let pending = pendingRestoreSend
+        if pending != nil {
+            pendingRestoreSend = nil
+            restoreSendApplied = restoreSendTicket
+        }
+        stateLock.unlock()
+        guard let pending else { return false }
+        switch pending {
+        case .real(let location):
+            var parked = location
+            parked.speedKnots = 0
+            let geoid = NMEAGenerator.estimatedGeoidSeparation(
+                latitude: parked.latitude,
+                longitude: parked.longitude
+            )
+            if let sentenceMap = try? NMEAGenerator.locationSentences(
+                for: parked,
+                hdop: 1.2,
+                fixQuality: 1,
+                satellites: 9,
+                geoidSeparation: geoid
+            ) {
+                let outgoing = sentenceIDs.sorted().compactMap { sentenceMap[$0] }
+                if !outgoing.isEmpty, let message = try? NMEAGenerator.locationMessage(sentences: outgoing) {
+                    link.sendBestEffort(message, timeout: 0.2)
+                    emitEvent("restore_real_sent", details: [
+                        "lat": String(format: "%.5f", parked.latitude),
+                        "lon": String(format: "%.5f", parked.longitude),
+                    ])
+                }
+            }
+        case .voidFix:
+            let voidMap = NMEAGenerator.voidLocationSentences()
+            let outgoing = sentenceIDs.sorted().compactMap { voidMap[$0] }
+            if !outgoing.isEmpty, let message = try? NMEAGenerator.locationMessage(sentences: outgoing) {
+                link.sendBestEffort(message, timeout: 0.2)
+                emitEvent("location_void_sent", details: ["sentences": sentenceIDs.sorted().map(Int.init)])
+            }
+        }
+        return true
+    }
+
+    /// One real-coordinate sentence. Returns a ticket the caller waits on.
+    public func enqueueRestoreReal(_ location: TargetLocation) -> Int {
+        stateLock.lock()
+        injectionSuspended = true
+        restoreSendTicket += 1
+        let ticket = restoreSendTicket
+        pendingRestoreSend = .real(location)
+        restoreHandoffLocation = location
+        let sock = activeSocket
+        stateLock.unlock()
+        sock?.nudge()
+        return ticket
+    }
+
+    /// One invalid sentence (GGA quality 0, RMC status V).
+    public func enqueueRestoreVoid() -> Int {
+        stateLock.lock()
+        injectionSuspended = true
+        restoreSendTicket += 1
+        let ticket = restoreSendTicket
+        pendingRestoreSend = .voidFix
+        let sock = activeSocket
+        stateLock.unlock()
+        sock?.nudge()
+        return ticket
+    }
+
+    public func restoreSendAppliedTicket() -> Int {
+        stateLock.lock()
+        defer { stateLock.unlock() }
+        return restoreSendApplied
+    }
+
+    /// 恢复定位. Sentences were already sent. The next stop only resets the link.
     public func prepareRestoreHandoff(_ location: TargetLocation?) {
         stateLock.lock()
         restoreHandoffArmed = true
@@ -627,6 +711,9 @@ public final class AccessoryLocationSession {
         injectionSuspended = false
         restoreHandoffArmed = false
         restoreHandoffLocation = nil
+        pendingRestoreSend = nil
+        restoreSendTicket = 0
+        restoreSendApplied = 0
         runGeneration &+= 1
         stateLock.unlock()
 
@@ -742,6 +829,9 @@ public final class AccessoryLocationSession {
             var sawLocationStopped = false
 
             while !isCancelled() {
+                if sendPendingRestoreSentence(on: link, sentenceIDs: activeSentences) {
+                    continue
+                }
                 if let request = consumeReconnectRequest() {
                     if snapshot.authenticated {
                         if !activeSentences.isEmpty {
@@ -924,7 +1014,9 @@ public final class AccessoryLocationSession {
                         return tickNow - last >= required
                     }
                     if isInjectionSuspended() {
-                        Thread.sleep(forTimeInterval: 0.2)
+                        if !sendPendingRestoreSentence(on: link, sentenceIDs: activeSentences) {
+                            Thread.sleep(forTimeInterval: 0.05)
+                        }
                         continue
                     }
                     if !due.isEmpty {
@@ -1032,39 +1124,9 @@ public final class AccessoryLocationSession {
             if isCancelled() && snapshot.authenticated {
                 stateLock.lock()
                 let handoffArmed = restoreHandoffArmed
-                let handoff = restoreHandoffLocation
                 stateLock.unlock()
                 if handoffArmed {
-                    // 恢复定位. Same idea as 更新位置: a valid fix at the real coordinate
-                    // while the accessory is still connected, then disconnect. No void sentence.
-                    if let handoff, !activeSentences.isEmpty {
-                        let geoid = NMEAGenerator.estimatedGeoidSeparation(
-                            latitude: handoff.latitude,
-                            longitude: handoff.longitude
-                        )
-                        var parked = handoff
-                        parked.speedKnots = 0
-                        if let sentenceMap = try? NMEAGenerator.locationSentences(
-                            for: parked,
-                            hdop: 1.2,
-                            fixQuality: 1,
-                            satellites: 9,
-                            geoidSeparation: geoid
-                        ) {
-                            let outgoing = activeSentences.sorted().compactMap { sentenceMap[$0] }
-                            if !outgoing.isEmpty, let message = try? NMEAGenerator.locationMessage(sentences: outgoing) {
-                                for _ in 0..<4 {
-                                    link.sendBestEffort(message, timeout: 0.2)
-                                    Thread.sleep(forTimeInterval: 0.05)
-                                }
-                                emitEvent("restore_handoff_sent", details: [
-                                    "lat": String(format: "%.5f", handoff.latitude),
-                                    "lon": String(format: "%.5f", handoff.longitude),
-                                    "void": 0,
-                                ])
-                            }
-                        }
-                    }
+                    // Real and void sentences were sent one at a time before stop.
                     link.sendReset()
                     emitEvent("iap2_link_reset_sent", details: ["reason": "restore_handoff"])
                     Thread.sleep(forTimeInterval: 0.04)
