@@ -1,11 +1,12 @@
+import AVFoundation
 import CoreLocation
 import Foundation
 import UIKit
 
-/// Keeps Reloc alive in the background purely via native CoreLocation background execution
-/// (`UIBackgroundModes: location` + `CLBackgroundActivitySession` on iOS 17+) without using any
-/// silent audio playback or holding `AVAudioSession`, while keeping `locationd` subscribed (`0xFFFA`)
-/// to the virtual external accessory GPS.
+/// Keeps Reloc alive in the background via CoreLocation (`UIBackgroundModes: location` plus
+/// `CLBackgroundActivitySession` on iOS 17+) and a volume-0 playback loop (`UIBackgroundModes: audio`).
+/// The loop mixes with other apps and is not a Picture in Picture source. It keeps `locationd`
+/// subscribed (`0xFFFA`) to the virtual external accessory GPS while the screen is locked.
 @MainActor
 public final class BackgroundKeepAlive: NSObject, CLLocationManagerDelegate {
     private final class TaskIDBox: @unchecked Sendable {
@@ -35,6 +36,10 @@ public final class BackgroundKeepAlive: NSObject, CLLocationManagerDelegate {
     public var onLocationUpdate: ((CLLocation) -> Void)?
     public var onAuthorizationChange: ((CLAuthorizationStatus, CLAccuracyAuthorization) -> Void)?
     public var onForegroundResume: (() -> Void)?
+
+    /// Posted after the countdown guide releases the shared audio session.
+    public static let audioSessionReleased = Notification.Name("RelocSilentKeepAlive.audioSessionReleased")
+    private var silentPlayer: AVAudioPlayer?
 
     public var authorizationStatus: CLAuthorizationStatus {
         locationManager.authorizationStatus
@@ -79,6 +84,7 @@ public final class BackgroundKeepAlive: NSObject, CLLocationManagerDelegate {
         lastLocationCallbackAt = 0
         subscriptionActivatedAt = 0
         installObserversIfNeeded()
+        startSilentAudio()
 
         renewBackgroundTask(name: "Reloc.SessionStartup")
         startWatchdog()
@@ -187,6 +193,7 @@ public final class BackgroundKeepAlive: NSObject, CLLocationManagerDelegate {
 
         invalidateBackgroundActivitySession()
         endBackgroundTask()
+        stopSilentAudio()
     }
 
     /// Call after global Location Services is toggled OFF -> ON (e.g. `0xFFFC` -> `0xFFFA`),
@@ -415,10 +422,25 @@ public final class BackgroundKeepAlive: NSObject, CLLocationManagerDelegate {
             name: UIApplication.willEnterForegroundNotification,
             object: nil
         )
+        NotificationCenter.default.addObserver(
+            self,
+            selector: #selector(handleAudioSessionReleased),
+            name: Self.audioSessionReleased,
+            object: nil
+        )
+        NotificationCenter.default.addObserver(
+            self,
+            selector: #selector(handleAudioInterruption),
+            name: AVAudioSession.interruptionNotification,
+            object: AVAudioSession.sharedInstance()
+        )
     }
 
     @objc private func handleDidEnterBackground() {
         guard isActive else { return }
+        if !LocationRefreshPresenter.shared.isActive {
+            startSilentAudio()
+        }
         if locationSubscriptionActive {
             startBackgroundLocation(forceRestart: false)
         } else {
@@ -437,6 +459,79 @@ public final class BackgroundKeepAlive: NSObject, CLLocationManagerDelegate {
         }
         emitStatus("app_foreground", appStateOverride: "foreground")
         onForegroundResume?()
+    }
+
+    @objc private func handleAudioSessionReleased() {
+        guard isActive else { return }
+        startSilentAudio()
+    }
+
+    @objc private nonisolated func handleAudioInterruption(_ notification: Notification) {
+        let raw = notification.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt
+        Task { @MainActor in
+            guard self.isActive else { return }
+            guard let raw, let type = AVAudioSession.InterruptionType(rawValue: raw), type == .ended else { return }
+            self.startSilentAudio()
+        }
+    }
+
+    /// Volume 0, mixed with other apps, and not registered as Now Playing.
+    private func startSilentAudio() {
+        let session = AVAudioSession.sharedInstance()
+        do {
+            try session.setCategory(.playback, mode: .default, options: [.mixWithOthers])
+            try session.setActive(true)
+        } catch {
+            emitStatus("keepalive_silent_audio_failed")
+            return
+        }
+        if silentPlayer == nil {
+            silentPlayer = try? AVAudioPlayer(data: Self.silenceWAV())
+            silentPlayer?.numberOfLoops = -1
+            silentPlayer?.volume = 0
+            silentPlayer?.prepareToPlay()
+        }
+        silentPlayer?.volume = 0
+        if silentPlayer?.isPlaying != true {
+            silentPlayer?.play()
+        }
+    }
+
+    private func stopSilentAudio() {
+        silentPlayer?.stop()
+        silentPlayer = nil
+        try? AVAudioSession.sharedInstance().setActive(false, options: [.notifyOthersOnDeactivation])
+    }
+
+    /// One second of 16-bit mono PCM at 8 kHz. The player volume stays at 0.
+    private static func silenceWAV() -> Data {
+        let sampleRate = 8_000
+        let frameCount = sampleRate
+        let dataSize = frameCount * 2
+        var data = Data()
+        func append32(_ value: UInt32) {
+            var little = value.littleEndian
+            withUnsafeBytes(of: &little) { data.append(contentsOf: $0) }
+        }
+        func append16(_ value: UInt16) {
+            var little = value.littleEndian
+            withUnsafeBytes(of: &little) { data.append(contentsOf: $0) }
+        }
+        data.append(contentsOf: "RIFF".utf8)
+        append32(UInt32(36 + dataSize))
+        data.append(contentsOf: "WAVE".utf8)
+        data.append(contentsOf: "fmt ".utf8)
+        append32(16)
+        append16(1)
+        append16(1)
+        append32(UInt32(sampleRate))
+        append32(UInt32(sampleRate * 2))
+        append16(2)
+        append16(16)
+        data.append(contentsOf: "data".utf8)
+        append32(UInt32(dataSize))
+        data.append(Data(count: dataSize))
+        return data
     }
 
     // MARK: - CLLocationManagerDelegate

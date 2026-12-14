@@ -252,6 +252,7 @@ final class LocationRefreshPresenter: NSObject, ObservableObject {
 
     private func deactivateAudioSession() {
         try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+        NotificationCenter.default.post(name: BackgroundKeepAlive.audioSessionReleased, object: nil)
     }
 
     @discardableResult

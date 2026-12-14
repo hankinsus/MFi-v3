@@ -2367,8 +2367,8 @@ public final class RelocViewModel: ObservableObject {
         injectionPhase = .connecting
         cancelTriggerTasks()
 
-        // Arm a temporary OS background task until iAP2 auth completes and activates pure CoreLocation
-        // background keep-alive (no silent audio playback, no internal GPS wake before auth).
+        // Arm CoreLocation keep-alive and a volume-0 mixed audio loop so a locked screen
+        // does not suspend the spoof session. The loop is not a Picture in Picture source.
         keepAlive.prepareForSession()
 
         let sessionID = UUID()
