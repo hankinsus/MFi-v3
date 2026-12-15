@@ -66,6 +66,7 @@ public final class RelocViewModel: ObservableObject {
             session?.setRecordsEvents(showDiagnosticsTab)
             if !showDiagnosticsTab {
                 events.removeAll()
+                Self.deletePersistedDiagnostics()
             }
         }
     }
@@ -633,10 +634,135 @@ public final class RelocViewModel: ObservableObject {
             }
             coreLocation.startMapFollow()
         }
+        if showDiagnosticsTab {
+            events = Self.loadPersistedDiagnostics()
+        }
     }
 
     deinit {
         networkPathMonitor.cancel()
+    }
+
+    private var accessorySessionOpen = false
+    private var lastAccessoryEffect: Bool?
+    private var lastNMEAPacketCount = -1
+    private var nmeaAckQuiet = false
+    private var nmeaQuietTask: Task<Void, Never>?
+
+    private func noteAccessorySessionStarted() {
+        guard !accessorySessionOpen else { return }
+        accessorySessionOpen = true
+        lastAccessoryEffect = nil
+        appendEvent(ProtocolEvent(
+            name: "accessory_session_started",
+            detail: "{\"event\":\"accessory_session_started\"}"
+        ))
+    }
+
+    private func noteAccessorySessionStopped(reason: String) {
+        guard accessorySessionOpen else { return }
+        accessorySessionOpen = false
+        lastAccessoryEffect = nil
+        nmeaQuietTask?.cancel()
+        nmeaQuietTask = nil
+        appendEvent(ProtocolEvent(
+            name: "accessory_session_stopped",
+            detail: "{\"event\":\"accessory_session_stopped\",\"reason\":\"\(reason)\"}"
+        ))
+    }
+
+    private func noteAccessoryEffect(_ telemetry: LiveLocationTelemetry) {
+        guard snapshot.isRunning else { return }
+        let produced = telemetry.isProducedByAccessory == true
+        if lastAccessoryEffect == produced { return }
+        let wasProduced = lastAccessoryEffect
+        lastAccessoryEffect = produced
+        if produced {
+            appendEvent(ProtocolEvent(
+                name: "accessory_effect_started",
+                detail: String(
+                    format: "{\"event\":\"accessory_effect_started\",\"lat\":%.5f,\"lon\":%.5f}",
+                    telemetry.latitude,
+                    telemetry.longitude
+                )
+            ))
+        } else if wasProduced == true {
+            appendEvent(ProtocolEvent(
+                name: "accessory_effect_lost",
+                detail: String(
+                    format: "{\"event\":\"accessory_effect_lost\",\"lat\":%.5f,\"lon\":%.5f,\"accuracy_m\":%.1f}",
+                    telemetry.latitude,
+                    telemetry.longitude,
+                    telemetry.horizontalAccuracy
+                ),
+                isError: true
+            ))
+        }
+    }
+
+    private func noteNMEAProgress(packets: Int, running: Bool, subscribed: Bool) {
+        if packets != lastNMEAPacketCount {
+            lastNMEAPacketCount = packets
+            if nmeaAckQuiet {
+                nmeaAckQuiet = false
+                appendEvent(ProtocolEvent(
+                    name: "nmea_ack_resumed",
+                    detail: "{\"event\":\"nmea_ack_resumed\",\"packets\":\(packets)}"
+                ))
+            }
+        }
+        nmeaQuietTask?.cancel()
+        guard running, subscribed, showDiagnosticsTab else { return }
+        let wait = max(50.0, intervalSeconds * 20.0)
+        nmeaQuietTask = Task { @MainActor [weak self] in
+            try? await Task.sleep(nanoseconds: UInt64(wait * 1_000_000_000))
+            guard let self, !Task.isCancelled else { return }
+            guard self.snapshot.isRunning, !self.snapshot.activeSentences.isEmpty else { return }
+            guard !self.nmeaAckQuiet else { return }
+            self.nmeaAckQuiet = true
+            self.appendEvent(ProtocolEvent(
+                name: "nmea_ack_quiet",
+                detail: "{\"event\":\"nmea_ack_quiet\",\"packets\":\(self.lastNMEAPacketCount)}",
+                isError: true
+            ))
+        }
+    }
+
+    private struct StoredDiagnosticEvent: Codable {
+        var timestamp: Date
+        var name: String
+        var detail: String
+        var isError: Bool
+    }
+
+    private static var diagnosticLogURL: URL {
+        let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
+            ?? FileManager.default.temporaryDirectory
+        return base.appendingPathComponent("reloc-diagnostics.json")
+    }
+
+    private static func loadPersistedDiagnostics() -> [ProtocolEvent] {
+        guard let data = try? Data(contentsOf: diagnosticLogURL),
+              let stored = try? JSONDecoder().decode([StoredDiagnosticEvent].self, from: data) else {
+            return []
+        }
+        return stored.map {
+            ProtocolEvent(timestamp: $0.timestamp, name: $0.name, detail: $0.detail, isError: $0.isError)
+        }
+    }
+
+    private static func savePersistedDiagnostics(_ events: [ProtocolEvent]) {
+        let stored = events.map {
+            StoredDiagnosticEvent(timestamp: $0.timestamp, name: $0.name, detail: $0.detail, isError: $0.isError)
+        }
+        let url = diagnosticLogURL
+        try? FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+        guard let data = try? JSONEncoder().encode(stored) else { return }
+        try? data.write(to: url, options: .atomic)
+    }
+
+    private static func deletePersistedDiagnostics() {
+        try? FileManager.default.removeItem(at: diagnosticLogURL)
     }
 
     private func appendEvent(_ event: ProtocolEvent) {
@@ -645,6 +771,7 @@ public final class RelocViewModel: ObservableObject {
         if events.count > 500 {
             events.removeFirst(events.count - 500)
         }
+        Self.savePersistedDiagnostics(events)
     }
 
     private func scheduleSpeedPersistence() {
@@ -2370,6 +2497,7 @@ public final class RelocViewModel: ObservableObject {
         // Arm CoreLocation keep-alive and a volume-0 mixed audio loop so a locked screen
         // does not suspend the spoof session. The loop is not a Picture in Picture source.
         keepAlive.prepareForSession()
+        noteAccessorySessionStarted()
 
         let sessionID = UUID()
         let newSession = AccessoryLocationSession(
@@ -2394,6 +2522,11 @@ public final class RelocViewModel: ObservableObject {
                         || self.snapshot.activeSentences != snap.activeSentences
                         || self.snapshot.lastError != snap.lastError
 
+                    self.noteNMEAProgress(
+                        packets: snap.packetsAcknowledged,
+                        running: snap.isRunning,
+                        subscribed: !snap.activeSentences.isEmpty
+                    )
                     if self.isAppInForeground || stateChanged || !self.isAccessoryLocationConfirmed {
                         self.pendingBackgroundSnapshot = nil
                         self.snapshot = snap
@@ -2403,6 +2536,7 @@ public final class RelocViewModel: ObservableObject {
                     }
 
                     if !snap.isRunning {
+                        self.noteAccessorySessionStopped(reason: "session_ended")
                         self.session = nil
                         self.pendingBackgroundSnapshot = nil
                         self.pendingBackgroundTrajectoryProgress = nil
@@ -2521,6 +2655,7 @@ public final class RelocViewModel: ObservableObject {
         joystickCruiseLocked = false
         restoreSentCoordinate = nil
         restoreConfirmedByPhoneFix = false
+        noteAccessorySessionStopped(reason: "restore")
         activeSession?.suspendInjection()
         keepAlive.stop()
         coreLocation.setExternalFeedActive(false)
@@ -3258,6 +3393,9 @@ public final class RelocViewModel: ObservableObject {
     }
 
     private func evaluateCoreLocationConfirmation(_ telemetry: LiveLocationTelemetry?) {
+        if let telemetry {
+            noteAccessoryEffect(telemetry)
+        }
         if let telemetry, telemetry.isProducedByAccessory == false,
            telemetry.latitude.isFinite, telemetry.longitude.isFinite {
             // Device GPS keeps arriving beside the accessory fix. While a virtual session
@@ -4392,6 +4530,7 @@ public final class RelocViewModel: ObservableObject {
 
     public func clearLogs() {
         events.removeAll()
+        Self.deletePersistedDiagnostics()
     }
 
     public func exportedLogsText() -> String {

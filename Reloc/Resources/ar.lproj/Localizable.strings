@@ -285,6 +285,7 @@
 "logs.title" = "البيانات والسجلات";
 "logs.category.all" = "الكل";
 "logs.category.nmea" = "NMEA";
+"logs.category.keepalive" = "الإبقاء";
 "logs.category.errors" = "الأخطاء";
 "logs.events_count" = "%d حدث";
 "logs.empty.title" = "لا توجد أحداث بروتوكول";

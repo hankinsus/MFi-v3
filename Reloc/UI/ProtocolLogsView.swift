@@ -12,12 +12,14 @@ struct ProtocolLogsView: View {
     enum LogCategory: String, CaseIterable, Identifiable {
         case all
         case nmea
+        case keepAlive
         case errors
         var id: String { rawValue }
         var title: String {
             switch self {
             case .all: return L10n.tr("logs.category.all")
             case .nmea: return L10n.tr("logs.category.nmea")
+            case .keepAlive: return L10n.tr("logs.category.keepalive")
             case .errors: return L10n.tr("logs.category.errors")
             }
         }
@@ -48,6 +50,8 @@ struct ProtocolLogsView: View {
                     || $0.detail.localizedCaseInsensitiveContains("FFFA")
                     || $0.detail.localizedCaseInsensitiveContains("FFFB")
             }
+        case .keepAlive:
+            base = viewModel.events.filter { Self.keepAliveEventNames.contains($0.name) }
         case .errors:
             base = viewModel.events.filter(\.isError)
         }
@@ -58,6 +62,22 @@ struct ProtocolLogsView: View {
             $0.name.lowercased().contains(q) || $0.detail.lowercased().contains(q)
         }
     }
+
+    private static let keepAliveEventNames: Set<String> = [
+        "accessory_session_started",
+        "accessory_session_stopped",
+        "accessory_effect_started",
+        "accessory_effect_lost",
+        "keepalive_audio_started",
+        "keepalive_audio_stopped",
+        "keepalive_audio_failed",
+        "keepalive_audio_interrupted",
+        "keepalive_audio_looped",
+        "nmea_ack_quiet",
+        "nmea_ack_resumed",
+        "location_stopped",
+        "location_requested",
+    ]
 
     private static let bottomAnchorID = "reloc-logs-bottom-anchor"
 
@@ -162,7 +182,7 @@ struct ProtocolLogsView: View {
                                 }
 
                                 Color.clear
-                                    .frame(height: 1)
+                                    .frame(height: 108)
                                     .id(Self.bottomAnchorID)
                             }
                             .padding(.vertical, 10)

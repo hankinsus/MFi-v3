@@ -42,6 +42,9 @@ public final class BackgroundKeepAlive: NSObject, CLLocationManagerDelegate {
     private var silentPlayer: AVAudioPlayer?
     /// True only while the spoof session is active and Reloc is in the background.
     private var silentAudioWanted = false
+    private var audioLoopWatch: Timer?
+    private var lastAudioSampleTime: TimeInterval = 0
+    private static let loopWAV = silenceWAV()
 
     public var authorizationStatus: CLAuthorizationStatus {
         locationManager.authorizationStatus
@@ -478,8 +481,16 @@ public final class BackgroundKeepAlive: NSObject, CLLocationManagerDelegate {
     @objc private nonisolated func handleAudioInterruption(_ notification: Notification) {
         let raw = notification.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt
         Task { @MainActor in
-            guard self.isActive, self.silentAudioWanted else { return }
-            guard let raw, let type = AVAudioSession.InterruptionType(rawValue: raw), type == .ended else { return }
+            guard self.isActive else { return }
+            guard let raw, let type = AVAudioSession.InterruptionType(rawValue: raw) else { return }
+            let playing = self.silentPlayer?.isPlaying == true
+            if type == .began {
+                self.emitAudio("keepalive_audio_interrupted", reason: "began", playing: playing)
+                return
+            }
+            guard type == .ended else { return }
+            self.emitAudio("keepalive_audio_interrupted", reason: "ended", playing: playing)
+            guard self.silentAudioWanted else { return }
             self.startSilentAudio()
         }
     }
@@ -491,11 +502,12 @@ public final class BackgroundKeepAlive: NSObject, CLLocationManagerDelegate {
             try session.setCategory(.playback, mode: .default, options: [.mixWithOthers])
             try session.setActive(true)
         } catch {
-            emitStatus("keepalive_silent_audio_failed")
+            emitAudio("keepalive_audio_failed", reason: "session", playing: false)
             return
         }
+        let wasPlaying = silentPlayer?.isPlaying == true
         if silentPlayer == nil {
-            silentPlayer = try? AVAudioPlayer(data: Self.silenceWAV())
+            silentPlayer = try? AVAudioPlayer(data: Self.loopWAV)
             silentPlayer?.numberOfLoops = -1
             silentPlayer?.volume = 0
             silentPlayer?.prepareToPlay()
@@ -503,22 +515,69 @@ public final class BackgroundKeepAlive: NSObject, CLLocationManagerDelegate {
         silentPlayer?.volume = 0
         if silentPlayer?.isPlaying != true {
             silentPlayer?.play()
+            lastAudioSampleTime = silentPlayer?.currentTime ?? 0
+            startAudioLoopWatch()
         }
+        emitAudio(
+            "keepalive_audio_started",
+            reason: wasPlaying ? "already_playing" : "play",
+            playing: silentPlayer?.isPlaying == true
+        )
     }
 
     private func stopSilentAudio(deactivateSession: Bool) {
+        let wasPlaying = silentPlayer?.isPlaying == true
+        audioLoopWatch?.invalidate()
+        audioLoopWatch = nil
         silentPlayer?.stop()
         silentPlayer = nil
+        lastAudioSampleTime = 0
+        emitAudio("keepalive_audio_stopped", reason: deactivateSession ? "session_end" : "foreground", playing: wasPlaying)
         guard deactivateSession else { return }
         try? AVAudioSession.sharedInstance().setActive(false, options: [.notifyOthersOnDeactivation])
     }
 
-    /// Four seconds of 16-bit mono PCM at 8 kHz. Frequency drifts 80–160 Hz and back,
+    private func startAudioLoopWatch() {
+        audioLoopWatch?.invalidate()
+        let timer = Timer(timeInterval: 1.0, repeats: true) { [weak self] _ in
+            Task { @MainActor in
+                self?.noteAudioLoopBoundary()
+            }
+        }
+        RunLoop.main.add(timer, forMode: .common)
+        audioLoopWatch = timer
+    }
+
+    /// AVAudioPlayer does not post a per-loop callback. A backward jump in `currentTime`
+    /// is the wrap from the end of the 120 second clip back to the start.
+    private func noteAudioLoopBoundary() {
+        guard silentAudioWanted, let player = silentPlayer, player.isPlaying else { return }
+        let now = player.currentTime
+        if lastAudioSampleTime > 90, now < 20 {
+            emitAudio("keepalive_audio_looped", reason: "wrapped", playing: true)
+        }
+        lastAudioSampleTime = now
+    }
+
+    private func emitAudio(_ event: String, reason: String, playing: Bool) {
+        guard recordsDiagnostics else { return }
+        let appState = UIApplication.shared.applicationState == .background ? "background" : "foreground"
+        onDiagnostic?(event, [
+            "reason": reason,
+            "playing": playing,
+            "wanted": silentAudioWanted,
+            "app_state": appState,
+            "volume": 0,
+            "mix_with_others": true,
+        ])
+    }
+
+    /// Two minutes of 16-bit mono PCM at 8 kHz. Frequency drifts 80–160 Hz and back,
     /// and amplitude rises from 0 to 48 and back to 0, so the loop join is a zero sample.
     /// The player volume stays at 0.
     private static func silenceWAV() -> Data {
         let sampleRate = 8_000
-        let duration = 4.0
+        let duration = 120.0
         let frameCount = Int(duration * Double(sampleRate))
         let dataSize = frameCount * 2
         let centerFrequency = 120.0

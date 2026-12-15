@@ -285,6 +285,7 @@
 "logs.title" = "Telemetry & Logs";
 "logs.category.all" = "All";
 "logs.category.nmea" = "NMEA";
+"logs.category.keepalive" = "Keep-alive";
 "logs.category.errors" = "Errors";
 "logs.events_count" = "%d events";
 "logs.empty.title" = "No Protocol Events";

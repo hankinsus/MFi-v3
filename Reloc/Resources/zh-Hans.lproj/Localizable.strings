@@ -285,6 +285,7 @@
 "logs.title" = "定位实测与日志";
 "logs.category.all" = "全部";
 "logs.category.nmea" = "NMEA";
+"logs.category.keepalive" = "保活外设";
 "logs.category.errors" = "错误";
 "logs.events_count" = "%d 条事件";
 "logs.empty.title" = "暂无协议事件";

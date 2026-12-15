@@ -285,6 +285,7 @@
 "logs.title" = "진단 및 프로토콜 로그";
 "logs.category.all" = "전체";
 "logs.category.nmea" = "NMEA";
+"logs.category.keepalive" = "연결 유지";
 "logs.category.errors" = "오류";
 "logs.events_count" = "이벤트 %d건";
 "logs.empty.title" = "프로토콜 이벤트 없음";

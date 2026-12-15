@@ -285,6 +285,7 @@
 "logs.title" = "テレメトリとログ";
 "logs.category.all" = "すべて";
 "logs.category.nmea" = "NMEA";
+"logs.category.keepalive" = "キープアライブ";
 "logs.category.errors" = "エラー";
 "logs.events_count" = "%d件のイベント";
 "logs.empty.title" = "プロトコルイベントはありません";
