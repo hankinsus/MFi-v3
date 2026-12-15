@@ -5,8 +5,8 @@ import UIKit
 
 /// Keeps Reloc alive in the background via CoreLocation (`UIBackgroundModes: location` plus
 /// `CLBackgroundActivitySession` on iOS 17+) and a volume-0 playback loop (`UIBackgroundModes: audio`).
-/// The loop mixes with other apps and is not a Picture in Picture source. It keeps `locationd`
-/// subscribed (`0xFFFA`) to the virtual external accessory GPS while the screen is locked.
+/// The loop starts with the spoof session, mixes with other apps, and is not a Picture in Picture source.
+/// It keeps playing across foreground and background until the session ends or location is restored.
 @MainActor
 public final class BackgroundKeepAlive: NSObject, CLLocationManagerDelegate {
     private final class TaskIDBox: @unchecked Sendable {
@@ -40,11 +40,15 @@ public final class BackgroundKeepAlive: NSObject, CLLocationManagerDelegate {
     /// Posted after the countdown guide releases the shared audio session.
     public static let audioSessionReleased = Notification.Name("RelocSilentKeepAlive.audioSessionReleased")
     private var silentPlayer: AVAudioPlayer?
-    /// True only while the spoof session is active and Reloc is in the background.
+    /// True for the whole spoof session. Foreground and background do not clear it.
     private var silentAudioWanted = false
     private var audioLoopWatch: Timer?
     private var lastAudioSampleTime: TimeInterval = 0
-    private static let loopWAV = silenceWAV()
+    private var preparingSilentAudio = false
+    private var silentAudioToken = 0
+    nonisolated private static let loopDuration: TimeInterval = 1_800
+    nonisolated private static let loopSampleRate = 8_000
+    nonisolated private static let loopFileLock = NSLock()
 
     public var authorizationStatus: CLAuthorizationStatus {
         locationManager.authorizationStatus
@@ -89,8 +93,8 @@ public final class BackgroundKeepAlive: NSObject, CLLocationManagerDelegate {
         lastLocationCallbackAt = 0
         subscriptionActivatedAt = 0
         installObserversIfNeeded()
-        if UIApplication.shared.applicationState == .background {
-            silentAudioWanted = true
+        silentAudioWanted = true
+        if !LocationRefreshPresenter.shared.isActive {
             startSilentAudio()
         }
 
@@ -447,10 +451,6 @@ public final class BackgroundKeepAlive: NSObject, CLLocationManagerDelegate {
 
     @objc private func handleDidEnterBackground() {
         guard isActive else { return }
-        silentAudioWanted = true
-        if !LocationRefreshPresenter.shared.isActive {
-            startSilentAudio()
-        }
         if locationSubscriptionActive {
             startBackgroundLocation(forceRestart: false)
         } else {
@@ -461,8 +461,6 @@ public final class BackgroundKeepAlive: NSObject, CLLocationManagerDelegate {
 
     @objc private func handleWillEnterForeground() {
         guard isActive else { return }
-        silentAudioWanted = false
-        stopSilentAudio(deactivateSession: !LocationRefreshPresenter.shared.isActive)
         if locationSubscriptionActive {
             startBackgroundLocation(forceRestart: false)
             if !keepTransientTaskActive {
@@ -496,6 +494,7 @@ public final class BackgroundKeepAlive: NSObject, CLLocationManagerDelegate {
     }
 
     /// Volume 0, mixed with other apps, and not registered as Now Playing.
+    /// The 30-minute file is written once, off the main thread, so 开始定位 does not build it inline.
     private func startSilentAudio() {
         let session = AVAudioSession.sharedInstance()
         do {
@@ -506,13 +505,46 @@ public final class BackgroundKeepAlive: NSObject, CLLocationManagerDelegate {
             return
         }
         let wasPlaying = silentPlayer?.isPlaying == true
+        if let silentPlayer {
+            silentPlayer.volume = 0
+            if !silentPlayer.isPlaying {
+                silentPlayer.play()
+                lastAudioSampleTime = silentPlayer.currentTime
+                startAudioLoopWatch()
+            }
+            emitAudio(
+                "keepalive_audio_started",
+                reason: wasPlaying ? "already_playing" : "play",
+                playing: silentPlayer.isPlaying
+            )
+            return
+        }
+        guard !preparingSilentAudio else { return }
+        preparingSilentAudio = true
+        let token = silentAudioToken
+        Task.detached { [weak self] in
+            let url = try? Self.ensureLoopFile()
+            await MainActor.run {
+                guard let self else { return }
+                self.preparingSilentAudio = false
+                guard self.silentAudioWanted, self.silentAudioToken == token else { return }
+                guard let url else {
+                    self.emitAudio("keepalive_audio_failed", reason: "file", playing: false)
+                    return
+                }
+                self.playPreparedLoop(url)
+            }
+        }
+    }
+
+    private func playPreparedLoop(_ url: URL) {
         if silentPlayer == nil {
-            silentPlayer = try? AVAudioPlayer(data: Self.loopWAV)
+            silentPlayer = try? AVAudioPlayer(contentsOf: url)
             silentPlayer?.numberOfLoops = -1
-            silentPlayer?.volume = 0
             silentPlayer?.prepareToPlay()
         }
         silentPlayer?.volume = 0
+        let wasPlaying = silentPlayer?.isPlaying == true
         if silentPlayer?.isPlaying != true {
             silentPlayer?.play()
             lastAudioSampleTime = silentPlayer?.currentTime ?? 0
@@ -527,12 +559,14 @@ public final class BackgroundKeepAlive: NSObject, CLLocationManagerDelegate {
 
     private func stopSilentAudio(deactivateSession: Bool) {
         let wasPlaying = silentPlayer?.isPlaying == true
+        silentAudioToken += 1
+        preparingSilentAudio = false
         audioLoopWatch?.invalidate()
         audioLoopWatch = nil
         silentPlayer?.stop()
         silentPlayer = nil
         lastAudioSampleTime = 0
-        emitAudio("keepalive_audio_stopped", reason: deactivateSession ? "session_end" : "foreground", playing: wasPlaying)
+        emitAudio("keepalive_audio_stopped", reason: "session_end", playing: wasPlaying)
         guard deactivateSession else { return }
         try? AVAudioSession.sharedInstance().setActive(false, options: [.notifyOthersOnDeactivation])
     }
@@ -549,11 +583,12 @@ public final class BackgroundKeepAlive: NSObject, CLLocationManagerDelegate {
     }
 
     /// AVAudioPlayer does not post a per-loop callback. A backward jump in `currentTime`
-    /// is the wrap from the end of the 120 second clip back to the start.
+    /// from the last minute of the 30-minute clip into the first 20 seconds is the wrap.
+    /// A restart near the beginning does not match, so it is not logged as a loop.
     private func noteAudioLoopBoundary() {
         guard silentAudioWanted, let player = silentPlayer, player.isPlaying else { return }
         let now = player.currentTime
-        if lastAudioSampleTime > 90, now < 20 {
+        if lastAudioSampleTime > Self.loopDuration - 60, now < 20 {
             emitAudio("keepalive_audio_looped", reason: "wrapped", playing: true)
         }
         lastAudioSampleTime = now
@@ -572,16 +607,58 @@ public final class BackgroundKeepAlive: NSObject, CLLocationManagerDelegate {
         ])
     }
 
-    /// Two minutes of 16-bit mono PCM at 8 kHz. Frequency drifts 80–160 Hz and back,
-    /// and amplitude rises from 0 to 48 and back to 0, so the loop join is a zero sample.
+    /// Thirty minutes of 16-bit mono PCM at 8 kHz, written once into Caches.
+    /// Frequency drifts 80–160 Hz and back, and amplitude rises from 0 to 48 and back to 0,
+    /// so the loop join is a zero sample. Samples are written one second at a time.
     /// The player volume stays at 0.
-    private static func silenceWAV() -> Data {
-        let sampleRate = 8_000
-        let duration = 120.0
-        let frameCount = Int(duration * Double(sampleRate))
+    nonisolated private static func ensureLoopFile() throws -> URL {
+        loopFileLock.lock()
+        defer { loopFileLock.unlock() }
+        let base = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first
+            ?? FileManager.default.temporaryDirectory
+        let url = base.appendingPathComponent("reloc-keepalive-1800s.wav")
+        let frameCount = Int(loopDuration) * loopSampleRate
         let dataSize = frameCount * 2
+        let expected = 44 + dataSize
+        if Self.byteCount(at: url) == expected {
+            return url
+        }
+        try? FileManager.default.removeItem(at: url)
+        FileManager.default.createFile(atPath: url.path, contents: wavHeader(dataSize: dataSize))
+        let handle = try FileHandle(forWritingTo: url)
+        defer { try? handle.close() }
+        try handle.seekToEnd()
         let centerFrequency = 120.0
         let frequencySwing = 40.0
+        var bytes = [UInt8](repeating: 0, count: loopSampleRate * 2)
+        for second in 0..<Int(loopDuration) {
+            for index in 0..<loopSampleRate {
+                let time = Double(second * loopSampleRate + index) / Double(loopSampleRate)
+                let envelope = sin(Double.pi * time / loopDuration)
+                let phase = 2 * Double.pi * (
+                    centerFrequency * time
+                        - frequencySwing * loopDuration / (2 * Double.pi) * cos(2 * Double.pi * time / loopDuration)
+                        + frequencySwing * loopDuration / (2 * Double.pi)
+                )
+                let sample = UInt16(bitPattern: Int16((sin(phase) * 48.0 * envelope).rounded())).littleEndian
+                bytes[index * 2] = UInt8(sample & 0xff)
+                bytes[index * 2 + 1] = UInt8(sample >> 8)
+            }
+            try handle.write(contentsOf: Data(bytes))
+        }
+        guard Self.byteCount(at: url) == expected else {
+            try? FileManager.default.removeItem(at: url)
+            throw CocoaError(.fileWriteUnknown)
+        }
+        return url
+    }
+
+    nonisolated private static func byteCount(at url: URL) -> Int? {
+        guard let raw = try? FileManager.default.attributesOfItem(atPath: url.path)[.size] else { return nil }
+        return (raw as? NSNumber).map { Int(truncating: $0) }
+    }
+
+    nonisolated private static func wavHeader(dataSize: Int) -> Data {
         var data = Data()
         func append32(_ value: UInt32) {
             var little = value.littleEndian
@@ -598,23 +675,12 @@ public final class BackgroundKeepAlive: NSObject, CLLocationManagerDelegate {
         append32(16)
         append16(1)
         append16(1)
-        append32(UInt32(sampleRate))
-        append32(UInt32(sampleRate * 2))
+        append32(UInt32(loopSampleRate))
+        append32(UInt32(loopSampleRate * 2))
         append16(2)
         append16(16)
         data.append(contentsOf: "data".utf8)
         append32(UInt32(dataSize))
-        for index in 0..<frameCount {
-            let time = Double(index) / Double(sampleRate)
-            let envelope = sin(Double.pi * time / duration)
-            let phase = 2 * Double.pi * (
-                centerFrequency * time
-                    - frequencySwing * duration / (2 * Double.pi) * cos(2 * Double.pi * time / duration)
-                    + frequencySwing * duration / (2 * Double.pi)
-            )
-            let sample = Int16((sin(phase) * 48.0 * envelope).rounded())
-            append16(UInt16(bitPattern: sample))
-        }
         return data
     }
 
