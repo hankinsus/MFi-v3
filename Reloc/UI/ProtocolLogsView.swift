@@ -75,6 +75,7 @@ struct ProtocolLogsView: View {
         "keepalive_audio_looped",
         "nmea_ack_quiet",
         "nmea_ack_resumed",
+        "background_refresh_woke",
         "location_stopped",
         "location_requested",
     ]

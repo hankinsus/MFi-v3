@@ -1,9 +1,47 @@
 import AppIntents
+import BackgroundTasks
 import SwiftUI
 import UIKit
 
+final class RelocAppDelegate: NSObject, UIApplicationDelegate {
+    func application(
+        _ application: UIApplication,
+        didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil
+    ) -> Bool {
+        let model = RelocViewModel.shared
+        model.registerBackgroundRefresh()
+        application.setMinimumBackgroundFetchInterval(UIApplication.backgroundFetchIntervalMinimum)
+        model.syncBackgroundRefreshSchedule()
+        return true
+    }
+
+    func application(
+        _ application: UIApplication,
+        performFetchWithCompletionHandler completionHandler: @escaping (UIBackgroundFetchResult) -> Void
+    ) {
+        Task { @MainActor in
+            RelocViewModel.shared.handleBackgroundFetch(completion: completionHandler)
+        }
+    }
+}
+
+/// Ensures `setTaskCompleted` runs once when both the handler and the expiration fire.
+final class BackgroundRefreshCompletion: @unchecked Sendable {
+    private let lock = NSLock()
+    private var finished = false
+
+    func finish(_ task: BGTask, success: Bool) {
+        lock.lock()
+        defer { lock.unlock() }
+        guard !finished else { return }
+        finished = true
+        task.setTaskCompleted(success: success)
+    }
+}
+
 @main
 struct RelocApp: App {
+    @UIApplicationDelegateAdaptor(RelocAppDelegate.self) private var appDelegate
     @ObservedObject private var viewModel = RelocViewModel.shared
 
     init() {

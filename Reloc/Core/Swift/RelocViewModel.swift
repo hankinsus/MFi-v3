@@ -1,3 +1,4 @@
+import BackgroundTasks
 import Combine
 import CoreLocation
 import Foundation
@@ -2316,6 +2317,108 @@ public final class RelocViewModel: ObservableObject {
     public func dismissInterruptedSession() {
         interruptedSession = nil
         store.saveInterruptedSession(nil)
+        syncBackgroundRefreshSchedule()
+    }
+
+    public static let backgroundRefreshTaskIdentifier = "dev.reloc.ios.refresh"
+
+    /// Registers the refresh handler. Call this before `application(_:didFinishLaunchingWithOptions:)` returns.
+    public func registerBackgroundRefresh() {
+        BGTaskScheduler.shared.register(
+            forTaskWithIdentifier: Self.backgroundRefreshTaskIdentifier,
+            using: nil
+        ) { task in
+            guard let refresh = task as? BGAppRefreshTask else {
+                task.setTaskCompleted(success: false)
+                return
+            }
+            let gate = BackgroundRefreshCompletion()
+            refresh.expirationHandler = {
+                gate.finish(refresh, success: false)
+            }
+            Task { @MainActor in
+                RelocViewModel.shared.handleBackgroundAppRefresh()
+                gate.finish(refresh, success: true)
+            }
+        }
+    }
+
+    /// Legacy background-fetch entry. Same check as `BGAppRefreshTask`.
+    public func handleBackgroundFetch(completion: @escaping (UIBackgroundFetchResult) -> Void) {
+        let result = handleBackgroundAppRefresh()
+        completion(result)
+    }
+
+    @discardableResult
+    public func handleBackgroundAppRefresh() -> UIBackgroundFetchResult {
+        let running = snapshot.isRunning
+        let sentenceCount = snapshot.activeSentences.count
+        let restoring = isRestoringRealLocation
+        let saved = spoofRecoveryRecordExists
+        var action = "checked"
+        var resumed = false
+        if restoring || (!running && !saved) {
+            action = restoring ? "skipped_restored" : "idle"
+        } else if running && sentenceCount > 0 {
+            action = "still_sending"
+        } else if running {
+            action = "resume_subscription"
+            handleSessionAuthenticated(forceRestartLocation: false)
+            resumed = true
+        } else if resumeSpoofQuietlyFromRefresh() {
+            action = "resume_session"
+            resumed = true
+        } else {
+            action = "resume_unavailable"
+        }
+        let appState = UIApplication.shared.applicationState == .background ? "background" : "foreground"
+        appendEvent(ProtocolEvent(
+            name: "background_refresh_woke",
+            detail: "{\"event\":\"background_refresh_woke\",\"action\":\"\(action)\",\"running\":\(running),\"sentences\":\(sentenceCount),\"packets\":\(snapshot.packetsAcknowledged),\"restoring\":\(restoring),\"app_state\":\"\(appState)\"}"
+        ))
+        syncBackgroundRefreshSchedule()
+        return resumed ? .newData : .noData
+    }
+
+    /// A spoof the user has not restored. A restore clears the saved record and is not started again.
+    private var spoofRecoveryRecordExists: Bool {
+        if interruptedSession != nil { return true }
+        return store.loadInterruptedSession() != nil
+    }
+
+    private func resumeSpoofQuietlyFromRefresh() -> Bool {
+        guard !snapshot.isRunning, !isRestoringRealLocation else { return false }
+        guard let record = interruptedSession ?? store.loadInterruptedSession() else { return false }
+        targetLocation = TargetLocation(
+            latitude: record.latitude,
+            longitude: record.longitude,
+            altitude: record.altitude
+        )
+        selectedPlaceName = record.placeName
+        pendingLocation = nil
+        pendingInAppLockGuide = false
+        pendingDistantRefreshAfterAuth = false
+        pendingDistantRefreshSkipsSettingsJump = true
+        pendingDistantRefreshSkipsGuide = true
+        start(mode: .send)
+        return snapshot.isRunning
+    }
+
+    private var spoofShouldStayActive: Bool {
+        if isRestoringRealLocation { return false }
+        if snapshot.isRunning { return true }
+        return spoofRecoveryRecordExists
+    }
+
+    func syncBackgroundRefreshSchedule() {
+        let scheduler = BGTaskScheduler.shared
+        guard spoofShouldStayActive else {
+            scheduler.cancel(taskRequestWithIdentifier: Self.backgroundRefreshTaskIdentifier)
+            return
+        }
+        let request = BGAppRefreshTaskRequest(identifier: Self.backgroundRefreshTaskIdentifier)
+        request.earliestBeginDate = Date(timeIntervalSinceNow: 15 * 60)
+        try? scheduler.submit(request)
     }
 
     private func persistRecoveryRecord() {
@@ -2555,6 +2658,7 @@ public final class RelocViewModel: ObservableObject {
                         } else {
                             self.interruptedSession = self.store.loadInterruptedSession()
                         }
+                        self.syncBackgroundRefreshSchedule()
                         if !self.isRestoringRealLocation {
                             self.coreLocation.stop()
                         }
@@ -2639,6 +2743,7 @@ public final class RelocViewModel: ObservableObject {
         self.session = newSession
         snapshot.isRunning = true
         newSession.start(configuration: config, mfiSigner: mfiSigner)
+        syncBackgroundRefreshSchedule()
     }
 
     public func stopAndRestore() {
@@ -2681,6 +2786,7 @@ public final class RelocViewModel: ObservableObject {
         }
         store.saveInterruptedSession(nil)
         interruptedSession = nil
+        syncBackgroundRefreshSchedule()
         isFollowingRealLocation = true
         isRestoringRealLocation = true
         userChosePlaceAfterRestore = false

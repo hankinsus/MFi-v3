@@ -42,7 +42,7 @@ targets:
       properties:
         CFBundleDisplayName: Reloc
         CFBundleShortVersionString: "1.0.9"
-        CFBundleVersion: "46"
+        CFBundleVersion: "47"
         LSRequiresIPhoneOS: true
         LSSupportsOpeningDocumentsInPlace: false
         UIFileSharingEnabled: false
@@ -60,9 +60,12 @@ targets:
           - UIInterfaceOrientationLandscapeRight
         NSLocationWhenInUseUsageDescription: Used during location injection to keep Reloc running in the background and trigger system Location Services subscription.
         NSLocationAlwaysAndWhenInUseUsageDescription: Used during location injection to keep Reloc active in the background and prevent system suspension from dropping the simulated location.
+        BGTaskSchedulerPermittedIdentifiers:
+          - dev.reloc.ios.refresh
         UIBackgroundModes:
           - location
           - audio
+          - fetch
         CFBundleURLTypes:
           - CFBundleURLName: dev.reloc.ios
             CFBundleURLSchemes:
