@@ -364,6 +364,8 @@ public final class RelocViewModel: ObservableObject {
     private var refreshCountdownTask: Task<Void, Never>?
     private var locationStopDebounceTask: Task<Void, Never>?
     private var locationRefreshSawDisabled = false
+    private var locationServicesPollTask: Task<Void, Never>?
+    private var locationRefreshSawServicesOff = false
     private var locationRefreshRetryCount = 0
     /// Id of the countdown pass currently open. 0 means no pass has started for this guide.
     private var openLocationRefreshPassID = 0
@@ -3475,18 +3477,25 @@ public final class RelocViewModel: ObservableObject {
         // Debounce 0xFFFC by 0.9s during PiP refresh so transient app-switch hiccups never falsely
         // start the countdown before the user actually toggles Location Services off.
         if isLocationRefreshGuideActive && !locationRefreshSawDisabled {
-            // Record the OFF transition immediately. A re-enable inside 0.9s must still
-            // count as disabled, otherwise the fast burst and recovery watchdog never run.
-            locationRefreshSawDisabled = true
+            // A global Location Services off does not change the app's authorization.
+            // Start the countdown when the system service is actually off, even if the
+            // accessory still lists sentences for a moment. A bare 0xFFFC with services
+            // still on is retried instead of being dropped.
             locationStopDebounceTask?.cancel()
             locationStopDebounceTask = Task { @MainActor [weak self] in
-                try? await Task.sleep(nanoseconds: 900_000_000)
-                guard !Task.isCancelled,
-                      let self,
-                      self.isLocationRefreshGuideActive,
-                      self.snapshot.isRunning,
-                      self.snapshot.activeSentences.isEmpty else { return }
-                self.startLocationRefreshCountdown()
+                for _ in 0..<6 {
+                    try? await Task.sleep(nanoseconds: 400_000_000)
+                    guard !Task.isCancelled,
+                          let self,
+                          self.isLocationRefreshGuideActive,
+                          self.snapshot.isRunning,
+                          !self.locationRefreshSawDisabled else { return }
+                    let servicesOff = !CLLocationManager.locationServicesEnabled()
+                    if servicesOff || self.snapshot.activeSentences.isEmpty {
+                        self.noteLocationServicesDisabledDuringGuide()
+                        return
+                    }
+                }
             }
             return
         }
@@ -3942,6 +3951,8 @@ public final class RelocViewModel: ObservableObject {
         keepAlive.beginTransientBackgroundBridge(reason: "Reloc.LocationRefresh")
         isLocationRefreshGuideActive = true
         locationRefreshSawDisabled = false
+        locationRefreshSawServicesOff = false
+        startLocationServicesPoll()
         lastRestoreAuthStatus = coreLocation.authorizationStatus
         LocationRefreshPresenter.shared.startLocationRefreshGuide(countdownSeconds: countdown, isDistant: distant)
         session?.triggerFastBurst(seconds: max(60.0, Double(countdown) + 40.0))
@@ -3957,6 +3968,9 @@ public final class RelocViewModel: ObservableObject {
         isLocationRefreshGuideActive = false
         isRestoreRefreshGuideActive = false
         locationRefreshSawDisabled = false
+        locationRefreshSawServicesOff = false
+        locationServicesPollTask?.cancel()
+        locationServicesPollTask = nil
         refreshCountdownTask?.cancel()
         refreshCountdownTask = nil
         postRefreshRecoveryTask?.cancel()
@@ -4062,6 +4076,54 @@ public final class RelocViewModel: ObservableObject {
         guard openLocationRefreshPassID > 0, scoredLocationRefreshPassID != openLocationRefreshPassID else { return }
         scoredLocationRefreshPassID = openLocationRefreshPassID
         locationRefreshRetryCount += 1
+    }
+
+    private func noteLocationServicesDisabledDuringGuide() {
+        guard isLocationRefreshGuideActive, snapshot.isRunning, !locationRefreshSawDisabled else { return }
+        locationRefreshSawDisabled = true
+        locationRefreshSawServicesOff = true
+        startLocationRefreshCountdown()
+    }
+
+    private func noteLocationServicesReenabledDuringGuide() {
+        guard isLocationRefreshGuideActive, snapshot.isRunning, locationRefreshSawDisabled else { return }
+        guard locationRefreshSawServicesOff else { return }
+        locationRefreshSawServicesOff = false
+        refreshCountdownTask?.cancel()
+        refreshCountdownTask = nil
+        LocationRefreshPresenter.shared.updateLocationRefresh(
+            step: 3,
+            headline: L10n.tr("pip.step3.reopened.headline"),
+            subtitle: L10n.tr("pip.step3.reopened.subtitle")
+        )
+        keepAlive.refreshAfterLocationToggle()
+        if isDistantFromRealLocation || isInspectedLocationDistant {
+            session?.armLongJumpAcquisition()
+        }
+        session?.triggerFastBurst(seconds: 25.0)
+        schedulePostRefreshRecoveryWatchdog()
+    }
+
+    /// Turning the system Location Services switch off does not change this app's authorization,
+    /// and 0xFFFC can be missed while Reloc is in the background. Poll the system switch while
+    /// the refresh guide is showing.
+    private func startLocationServicesPoll() {
+        locationServicesPollTask?.cancel()
+        locationServicesPollTask = Task { @MainActor [weak self] in
+            while !Task.isCancelled {
+                guard let self, self.isLocationRefreshGuideActive, self.snapshot.isRunning else { return }
+                let enabled = await Task.detached {
+                    CLLocationManager.locationServicesEnabled()
+                }.value
+                guard !Task.isCancelled, self.isLocationRefreshGuideActive else { return }
+                if !enabled {
+                    self.noteLocationServicesDisabledDuringGuide()
+                } else if self.locationRefreshSawServicesOff {
+                    self.noteLocationServicesReenabledDuringGuide()
+                }
+                try? await Task.sleep(nanoseconds: 400_000_000)
+            }
+        }
     }
 
     private func startLocationRefreshCountdown() {
@@ -4370,11 +4432,12 @@ public final class RelocViewModel: ObservableObject {
     private func reconcileLocationGuideAfterReturn() {
         guard isLocationRefreshGuideActive, snapshot.isRunning, !isAccessoryLocationConfirmed else { return }
         let status = coreLocation.authorizationStatus
-        if status == .denied || status == .restricted {
-            if !locationRefreshSawDisabled {
-                locationRefreshSawDisabled = true
-                startLocationRefreshCountdown()
-            }
+        if status == .denied || status == .restricted || !CLLocationManager.locationServicesEnabled() {
+            noteLocationServicesDisabledDuringGuide()
+            return
+        }
+        if locationRefreshSawServicesOff, CLLocationManager.locationServicesEnabled() {
+            noteLocationServicesReenabledDuringGuide()
             return
         }
         if locationRefreshSawDisabled {
@@ -4444,6 +4507,16 @@ public final class RelocViewModel: ObservableObject {
             headline: L10n.tr("pip.step1.headline"),
             subtitle: manual
         )
+    }
+
+    /// Fresh location sample for the map. Does not start a spoof session or open Location Services.
+    public func refreshMapLocation() {
+        if snapshot.isRunning {
+            keepAlive.nudgeLocationSubscription()
+        } else {
+            coreLocation.startMapFollow()
+        }
+        coreLocation.requestOneShot()
     }
 
     public func beginFollowingRealLocation() {

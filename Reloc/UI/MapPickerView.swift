@@ -247,11 +247,20 @@ struct MapPickerView: View {
             if let coord = viewModel.pendingCameraFocus {
                 cameraTarget = coord
                 viewModel.pendingCameraFocus = nil
+            } else if cameraTarget == nil {
+                cameraTarget = viewModel.activeMapCoordinate
+            }
+            viewModel.refreshMapLocation()
+            // The map view can still have a zero size on the first layout pass.
+            // Refresh again after MapKit has a real frame so overseas tiles load.
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
+                tileRefreshID += 1
             }
         }
         .relocOnChange(of: scenePhase) { phase in
             if phase == .active {
                 tileRefreshID += 1
+                viewModel.refreshMapLocation()
             }
         }
         .relocOnChange(of: pendingCameraFocusKey) { _ in
@@ -566,10 +575,13 @@ struct MapPickerView: View {
 
             MapHUDIconButton(systemName: viewModel.isFollowingRealLocation ? "safari.fill" : "safari") {
                 pendingFlyToRealLocation = false
+                tileRefreshID += 1
+                viewModel.refreshMapLocation()
                 if viewModel.snapshot.isRunning {
                     cameraTarget = viewModel.activeMapCoordinate
                 } else {
                     viewModel.beginFollowingRealLocation()
+                    cameraTarget = viewModel.activeMapCoordinate
                 }
             }
             .accessibilityLabel(viewModel.snapshot.isRunning ? L10n.tr("map.locate.virtual") : L10n.tr("map.locate.follow"))
