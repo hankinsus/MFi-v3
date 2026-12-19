@@ -30,23 +30,23 @@ public struct NMEAAcquisitionProfile: Equatable, Sendable {
 
     public static let sampleCount = 6
 
-    public static let settled = NMEAAcquisitionProfile(fixQuality: 1, satellites: 11, hdop: 0.7)
+    public static let settled = NMEAAcquisitionProfile(fixQuality: 1, satellites: 12, hdop: 0.4)
 
     public static func frame(sampleIndex: Int) -> NMEAAcquisitionProfile {
         switch sampleIndex {
-        case ..<1:
-            return NMEAAcquisitionProfile(fixQuality: 1, satellites: 6, hdop: 2.2)
-        case 1:
-            return NMEAAcquisitionProfile(fixQuality: 1, satellites: 7, hdop: 1.6)
-        case 2:
-            return NMEAAcquisitionProfile(fixQuality: 1, satellites: 8, hdop: 1.2)
-        case 3:
-            return NMEAAcquisitionProfile(fixQuality: 1, satellites: 9, hdop: 1.0)
-        case 4:
-            return NMEAAcquisitionProfile(fixQuality: 1, satellites: 10, hdop: 0.8)
+        case ..<2:
+            return NMEAAcquisitionProfile(fixQuality: 1, satellites: 11, hdop: 0.5)
         default:
             return settled
         }
+    }
+}
+
+/// A Core Location sample may confirm a moved target only when it arrived after the update.
+public enum TargetUpdateConfirmation {
+    public static func sampleIsAfterUpdate(sampleTimestamp: Date, updatedAt: Date?) -> Bool {
+        guard let updatedAt else { return true }
+        return sampleTimestamp > updatedAt
     }
 }
 

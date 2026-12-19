@@ -31,7 +31,16 @@ public final class RelocViewModel: ObservableObject {
     @Published public private(set) var mfiImportPendingPrivateKey = false
 
     @Published public var intervalSeconds: Double {
-        didSet { store.intervalSeconds = intervalSeconds }
+        didSet {
+            store.intervalSeconds = intervalSeconds
+            applySendCadence()
+        }
+    }
+    @Published public var intervalAuto: Bool {
+        didSet {
+            store.intervalAuto = intervalAuto
+            applySendCadence()
+        }
     }
     @Published public var durationSeconds: Double {
         didSet { store.durationSeconds = durationSeconds }
@@ -288,6 +297,8 @@ public final class RelocViewModel: ObservableObject {
     private var pendingDistantRefreshSkipsGuide = false
     private var accessoryMatchSince: Date?
     private var stableConfirmTask: Task<Void, Never>?
+    private var lastTargetUpdatedAt: Date?
+    private var targetBeforeLastUpdate: TargetLocation?
     private var userChosePlaceAfterRestore = false
     private var isApplyingRealPlace = false
     private var lastGeocodedRealLatitude: Double?
@@ -458,6 +469,7 @@ public final class RelocViewModel: ObservableObject {
 
     public init() {
         self.intervalSeconds = store.intervalSeconds
+        self.intervalAuto = store.intervalAuto
         self.durationSeconds = store.durationSeconds
         self.gcj02CorrectionEnabled = store.gcj02CorrectionEnabled
         self.microJitterEnabled = store.microJitterEnabled
@@ -1957,9 +1969,16 @@ public final class RelocViewModel: ObservableObject {
         if snapshot.isRunning {
             sessionSpoofTargets.append(pending)
         }
+        targetBeforeLastUpdate = origin
+        lastTargetUpdatedAt = Date()
         targetLocation = pending
         pendingLocation = nil
         isAccessoryLocationConfirmed = false
+        accessoryMatchSince = nil
+        stableConfirmTask?.cancel()
+        stableConfirmTask = nil
+        lastSessionAccessoryTelemetry = nil
+        session?.markCoreLocationConfirmed(false)
         consecutiveLockLossCount = 0
         didReassertUnconfirmedScreening = false
         distantSnapbackCount = 0
@@ -1970,8 +1989,10 @@ public final class RelocViewModel: ObservableObject {
             session?.armLongJumpAcquisition()
         }
         session?.notifyLocationUpdated(burstSeconds: reestablish ? 20 : 10, reestablishLink: reestablish)
+        applySendCadence()
         recordRecent(name: selectedPlaceName, subtitle: selectedPlaceAddress, location: targetLocation)
         persistRecoveryRecord()
+        store.lastTargetLocation = targetLocation
         if snapshot.isRunning {
             updateInjectionPhase()
             scheduleLockWatchdog()
@@ -2134,7 +2155,11 @@ public final class RelocViewModel: ObservableObject {
         timeoutSeconds: TimeInterval,
         generation: Int
     ) async -> (title: String, address: String)? {
-        let clLoc = CLLocation(latitude: wgsLocation.latitude, longitude: wgsLocation.longitude)
+            // Apple's China geocoder reads the coordinate in GCJ-02. Nominatim and BigDataCloud stay WGS-84.
+            let lookup = CoordinateTransform.shouldApplyGCJ02(lat: wgsLocation.latitude, lon: wgsLocation.longitude)
+                ? CoordinateTransform.wgs84ToGCJ02(lat: wgsLocation.latitude, lon: wgsLocation.longitude)
+                : CLLocationCoordinate2D(latitude: wgsLocation.latitude, longitude: wgsLocation.longitude)
+            let clLoc = CLLocation(latitude: lookup.latitude, longitude: lookup.longitude)
         let geocoder = self.geocoder
         return await withCheckedContinuation { continuation in
             let lock = NSLock()
@@ -2291,6 +2316,27 @@ public final class RelocViewModel: ObservableObject {
 
     private func pushLocationToSession() {
         session?.locationBox.set(targetLocation)
+    }
+
+    /// Auto mode bursts while the accessory is unconfirmed, faster when the phone's own GPS is strong,
+    /// then settles to 2.5 s after the lock. Manual mode keeps the stepper value.
+    private func applySendCadence() {
+        guard let session else { return }
+        if intervalAuto {
+            let latest = coreLocation.latest
+            let accuracy = latest?.isProducedByAccessory == true ? nil : latest?.horizontalAccuracy
+            let burst: TimeInterval
+            if let accuracy, accuracy >= 0, accuracy < 15 {
+                burst = 0.25
+            } else if let accuracy, accuracy >= 0, accuracy <= 65 {
+                burst = 0.35
+            } else {
+                burst = 0.5
+            }
+            session.setSendCadence(intervalSeconds: 2.5, burstSeconds: burst, auto: true)
+        } else {
+            session.setSendCadence(intervalSeconds: intervalSeconds, burstSeconds: 0.25, auto: false)
+        }
     }
 
     // MARK: - Interrupted Session Recovery
@@ -2571,7 +2617,7 @@ public final class RelocViewModel: ObservableObject {
         let effectiveDuration = durationOverrideSeconds ?? durationSeconds
         let config = SessionConfiguration(
             mode: mode,
-            intervalSeconds: intervalSeconds,
+            intervalSeconds: intervalAuto ? 2.5 : intervalSeconds,
             durationSeconds: mode == .probe ? max(20.0, effectiveDuration) : effectiveDuration
         )
 
@@ -2583,6 +2629,8 @@ public final class RelocViewModel: ObservableObject {
         accessoryMatchSince = nil
         stableConfirmTask?.cancel()
         stableConfirmTask = nil
+        lastTargetUpdatedAt = nil
+        targetBeforeLastUpdate = nil
         resetDeadReckoningTracker()
         needsLocationServiceRefresh = false
         isLocationRefreshGuideActive = false
@@ -2742,6 +2790,7 @@ public final class RelocViewModel: ObservableObject {
         }
         self.session = newSession
         snapshot.isRunning = true
+        applySendCadence()
         newSession.start(configuration: config, mfiSigner: mfiSigner)
         syncBackgroundRefreshSchedule()
     }
@@ -3370,8 +3419,12 @@ public final class RelocViewModel: ObservableObject {
             }
             nearLockJumpTask?.cancel()
             nearLockJumpTask = Task { @MainActor [weak self] in
-                try? await Task.sleep(nanoseconds: 3_000_000_000)
+                try? await Task.sleep(nanoseconds: 2_000_000_000)
                 guard let self, !Task.isCancelled, self.snapshot.isRunning, !self.isAccessoryLocationConfirmed else { return }
+                self.session?.triggerFastBurst(seconds: 8)
+                self.applySendCadence()
+                try? await Task.sleep(nanoseconds: 1_000_000_000)
+                guard !Task.isCancelled, self.snapshot.isRunning, !self.isAccessoryLocationConfirmed else { return }
                 self.presentStartLocationGuide()
             }
         }
@@ -3422,16 +3475,17 @@ public final class RelocViewModel: ObservableObject {
         // Debounce 0xFFFC by 0.9s during PiP refresh so transient app-switch hiccups never falsely
         // start the countdown before the user actually toggles Location Services off.
         if isLocationRefreshGuideActive && !locationRefreshSawDisabled {
+            // Record the OFF transition immediately. A re-enable inside 0.9s must still
+            // count as disabled, otherwise the fast burst and recovery watchdog never run.
+            locationRefreshSawDisabled = true
             locationStopDebounceTask?.cancel()
             locationStopDebounceTask = Task { @MainActor [weak self] in
                 try? await Task.sleep(nanoseconds: 900_000_000)
                 guard !Task.isCancelled,
                       let self,
                       self.isLocationRefreshGuideActive,
-                      !self.locationRefreshSawDisabled,
                       self.snapshot.isRunning,
                       self.snapshot.activeSentences.isEmpty else { return }
-                self.locationRefreshSawDisabled = true
                 self.startLocationRefreshCountdown()
             }
             return
@@ -3572,6 +3626,8 @@ public final class RelocViewModel: ObservableObject {
         }
         if telemetry.isProducedByAccessory == true {
             lastSessionAccessoryTelemetry = telemetry
+        } else if !isAccessoryLocationConfirmed {
+            applySendCadence()
         }
         if coreLocation.isReducedAccuracy && !loggedReducedAccuracyForSession {
             loggedReducedAccuracyForSession = true
@@ -3586,6 +3642,28 @@ public final class RelocViewModel: ObservableObject {
         let reportedCL = CLLocation(latitude: telemetry.latitude, longitude: telemetry.longitude)
         let distance = targetCL.distance(from: reportedCL)
         let isFreshFix = abs(telemetry.timestamp.timeIntervalSinceNow) < 10.0
+            && TargetUpdateConfirmation.sampleIsAfterUpdate(
+                sampleTimestamp: telemetry.timestamp,
+                updatedAt: lastTargetUpdatedAt
+            )
+        if let previous = targetBeforeLastUpdate, let updatedAt = lastTargetUpdatedAt,
+           telemetry.timestamp <= updatedAt || (
+            RouteGeometry.distanceMeters(
+                lat1: previous.latitude,
+                lon1: previous.longitude,
+                lat2: telemetry.latitude,
+                lon2: telemetry.longitude
+            ) < 150
+            && RouteGeometry.distanceMeters(
+                lat1: expectedLoc.latitude,
+                lon1: expectedLoc.longitude,
+                lat2: previous.latitude,
+                lon2: previous.longitude
+            ) > 150
+            && distance >= 150
+           ) {
+            return
+        }
 
         // Detect iOS `locationd` @ClxADL dead-reckoning propagation when `CLNmeaScreener` rejects NMEA:
         // locationd keeps emitting `isProducedByAccessory == true` at the frozen prior coordinate while
@@ -3729,6 +3807,7 @@ public final class RelocViewModel: ObservableObject {
             let wasConfirmed = isAccessoryLocationConfirmed
             isAccessoryLocationConfirmed = confirmed
             session?.markCoreLocationConfirmed(confirmed)
+            applySendCadence()
             if confirmed {
                 nearLockJumpTask?.cancel()
                 nearLockJumpTask = nil
@@ -4872,7 +4951,7 @@ public final class RelocViewModel: ObservableObject {
     /// Starts a fixed pin from a shared map link or pasted coordinate.
     /// Until the accessory fix locks, this opens the same Location Services guide as an in-app start.
     public func startFromSharedLocationText(_ text: String) async {
-        guard let place = MapLinkParser.parse(text) else {
+        guard let place = await MapLinkParser.resolve(text) else {
             alertMessage = L10n.tr("maplink.error.unparsed")
             return
         }
@@ -4910,7 +4989,7 @@ public final class RelocViewModel: ObservableObject {
             }
             return
         }
-        if MapLinkParser.parse(url.absoluteString) != nil {
+        if MapLinkParser.parse(url.absoluteString) != nil || MapLinkParser.looksLikeMapLink(url.absoluteString) {
             incomingURLTask?.cancel()
             incomingURLTask = Task { @MainActor [weak self] in
                 await self?.startFromSharedLocationText(url.absoluteString)

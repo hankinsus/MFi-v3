@@ -40,6 +40,7 @@
 "settings.title" = "设置";
 "settings.section.location" = "定位选项";
 "settings.nmea_interval" = "发送间隔 · %.1f 秒";
+"settings.nmea_interval.auto" = "发送间隔 · 自动";
 "settings.duration" = "定位时长";
 "settings.duration.continuous" = "持续运行";
 "settings.duration.seconds" = "%d 秒";

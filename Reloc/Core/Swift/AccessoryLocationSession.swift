@@ -91,6 +91,9 @@ public final class AccessoryLocationSession {
     private var activeVirtualTransport: RLVirtualAccessoryTransport?
     private var coreLocationConfirmed = false
     private var microJitterEnabled = false
+    private var liveIntervalSeconds: TimeInterval = 2.0
+    private var liveBurstIntervalSeconds: TimeInterval = 0.25
+    private var liveAutoInterval = false
     private var fastBurstUntil: TimeInterval = 0
     private var burstMotionPacketsRemaining = 0
     private var pendingReconnectReason: String?
@@ -258,6 +261,17 @@ public final class AccessoryLocationSession {
     }
 
     /// Toggles stationary sub-meter GPS micro-jitter directly on the session thread (no main-thread timer).
+    /// Updates the live send cadence. Auto mode bursts while unconfirmed and settles after lock.
+    public func setSendCadence(intervalSeconds: TimeInterval, burstSeconds: TimeInterval, auto: Bool) {
+        stateLock.lock()
+        liveIntervalSeconds = max(1.0, intervalSeconds)
+        liveBurstIntervalSeconds = min(0.5, max(0.25, burstSeconds))
+        liveAutoInterval = auto
+        let sock = activeSocket
+        stateLock.unlock()
+        sock?.nudge()
+    }
+
     public func setMicroJitterEnabled(_ enabled: Bool) {
         stateLock.lock()
         microJitterEnabled = enabled
@@ -515,8 +529,20 @@ public final class AccessoryLocationSession {
         stateLock.lock()
         let confirmed = coreLocationConfirmed
         let burstDeadline = fastBurstUntil
+        let auto = liveAutoInterval
         stateLock.unlock()
+        if auto && !confirmed { return true }
         return !confirmed && now < burstDeadline
+    }
+
+    private func sendInterval(burstActive: Bool, movingCap: TimeInterval?) -> TimeInterval {
+        stateLock.lock()
+        let interval = liveIntervalSeconds
+        let burst = liveBurstIntervalSeconds
+        stateLock.unlock()
+        if burstActive { return burst }
+        if let movingCap { return min(interval, movingCap) }
+        return interval
     }
 
     private func isConfirmedAndJitter() -> (confirmed: Bool, jitter: Bool) {
@@ -555,6 +581,9 @@ public final class AccessoryLocationSession {
             var finalSnapshot = SessionSnapshot()
             finalSnapshot.mode = configuration.mode
             finalSnapshot.isRunning = true
+            self.stateLock.lock()
+            self.liveIntervalSeconds = configuration.intervalSeconds
+            self.stateLock.unlock()
             self.onSnapshot(finalSnapshot)
             var shouldReconnect = true
             var consecutiveFailures = 0
@@ -563,7 +592,7 @@ public final class AccessoryLocationSession {
                 self.sleepCondition.lock()
                 self.wakeReconnectRequested = false
                 self.sleepCondition.unlock()
-                var reconnectDelay: TimeInterval = 0.5
+                var reconnectDelay: TimeInterval = 0.3
                 do {
                     let transport = try RLVirtualAccessoryTransport { [weak self] event, details in
                         self?.emitEvent(event, details: details)
@@ -593,14 +622,14 @@ public final class AccessoryLocationSession {
                     case .reconnectRequested(let reason, let count):
                         finalSnapshot.packetsAcknowledged = count
                         consecutiveFailures = 0
-                        reconnectDelay = 0.4
+                        reconnectDelay = 0.25
                         self.onReconnecting?()
                         self.emitEvent("virtual_accessory_reconnecting", details: ["reason": reason])
                     case .recoverableError(let message, let didSendPackets, let count):
                         finalSnapshot.packetsAcknowledged = count
                         if didSendPackets {
                             consecutiveFailures = 0
-                            reconnectDelay = 0.5
+                            reconnectDelay = 0.3
                         } else {
                             consecutiveFailures += 1
                             reconnectDelay = min(30.0, 0.5 * pow(2.0, Double(min(consecutiveFailures - 1, 6))))
@@ -835,17 +864,9 @@ public final class AccessoryLocationSession {
                 if let request = consumeReconnectRequest() {
                     if snapshot.authenticated {
                         if !activeSentences.isEmpty {
-                            if request.skipVoid {
-                                // Last sample on this link is a valid fix at the destination.
-                                // A void sentence would hand fusion back to Wi-Fi/cell.
-                                sendAnchoredFixBestEffort(on: link, sentenceIDs: activeSentences)
-                            } else {
-                                let voidMap = NMEAGenerator.voidLocationSentences()
-                                let voidOutgoing = activeSentences.sorted().compactMap { voidMap[$0] }
-                                if !voidOutgoing.isEmpty, let voidMsg = try? NMEAGenerator.locationMessage(sentences: voidOutgoing) {
-                                    link.sendBestEffort(voidMsg, timeout: 0.2)
-                                }
-                            }
+                            // Soft reconnect keeps the latest target. A quality-0 void is reserved
+                            // for the restore-to-real-location handoff.
+                            sendAnchoredFixBestEffort(on: link, sentenceIDs: activeSentences)
                         }
                         link.sendReset()
                         emitEvent("iap2_link_reset_sent", details: [
@@ -876,16 +897,16 @@ public final class AccessoryLocationSession {
                     let burstActive = isFastBurstActive(now: now)
                     let effectiveInterval: TimeInterval
                     if let joy = joystickDriver {
-                        effectiveInterval = joy.isActivelyMoving() ? min(configuration.intervalSeconds, 0.5) : min(configuration.intervalSeconds, 1.0)
+                        effectiveInterval = sendInterval(burstActive: burstActive, movingCap: joy.isActivelyMoving() ? 0.5 : 1.0)
                     } else if trajectoryDriver != nil {
-                        effectiveInterval = min(configuration.intervalSeconds, 1.0)
+                        effectiveInterval = sendInterval(burstActive: burstActive, movingCap: 1.0)
                     } else {
-                        effectiveInterval = configuration.intervalSeconds
+                        effectiveInterval = sendInterval(burstActive: burstActive, movingCap: nil)
                     }
                     let nextDue = activeSentences.map { id -> TimeInterval in
                         let last = lastSent[id] ?? -.infinity
                         let minReq = minIntervals[id] ?? 0.25
-                        let required = burstActive ? max(0.25, minReq) : max(effectiveInterval, minReq)
+                        let required = burstActive ? max(effectiveInterval, minReq) : max(effectiveInterval, minReq)
                         return last.isFinite ? (last + required) : now
                     }.min() ?? (now + 1.0)
                     pollSlice = min(2.0, max(0.01, nextDue - now))
@@ -1001,16 +1022,16 @@ public final class AccessoryLocationSession {
                     let burstActive = isFastBurstActive(now: tickNow)
                     let effectiveInterval: TimeInterval
                     if let joy = joystickDriver {
-                        effectiveInterval = joy.isActivelyMoving() ? min(configuration.intervalSeconds, 0.5) : min(configuration.intervalSeconds, 1.0)
+                        effectiveInterval = sendInterval(burstActive: burstActive, movingCap: joy.isActivelyMoving() ? 0.5 : 1.0)
                     } else if trajectoryDriver != nil {
-                        effectiveInterval = min(configuration.intervalSeconds, 1.0)
+                        effectiveInterval = sendInterval(burstActive: burstActive, movingCap: 1.0)
                     } else {
-                        effectiveInterval = configuration.intervalSeconds
+                        effectiveInterval = sendInterval(burstActive: burstActive, movingCap: nil)
                     }
                     let due = activeSentences.sorted().filter { id in
                         let last = lastSent[id] ?? -.infinity
                         let minReq = minIntervals[id] ?? 0.25
-                        let required = burstActive ? max(0.25, minReq) : max(effectiveInterval, minReq)
+                        let required = max(effectiveInterval, minReq)
                         return tickNow - last >= required
                     }
                     if isInjectionSuspended() {
@@ -1021,23 +1042,15 @@ public final class AccessoryLocationSession {
                     }
                     if !due.isEmpty {
                         let (confirmed, jitter) = isConfirmedAndJitter()
-                        // Only apply stationary micro-jitter after CoreLocation confirms lock:
-                        // applying ±0.6m random hops at 4 Hz during unconfirmed fastBurst creates
-                        // unphysical 4–5 m/s jumps while claiming speedKnots = 0.0.
-                        let effectiveStationaryJitter = confirmed && jitter
+                        // Continuous drift stays within 0.08 m, including while the lock is still open.
+                        let effectiveStationaryJitter = jitter
                         var target: TargetLocation
                         if let driver = trajectoryDriver {
                             let step = driver.advance(toMonotonicTime: tickNow, stationaryJitter: effectiveStationaryJitter)
                             target = step.location
                             locationBox.set(target)
-                            if step.didTeleportLap {
-                                let voidMap = NMEAGenerator.voidLocationSentences()
-                                let voidOutgoing = activeSentences.sorted().compactMap { voidMap[$0] }
-                                if !voidOutgoing.isEmpty, let voidMsg = try? NMEAGenerator.locationMessage(sentences: voidOutgoing) {
-                                    try link.send(voidMsg)
-                                    Thread.sleep(forTimeInterval: 0.04)
-                                }
-                            }
+                            // A lap teleport keeps sending the new coordinate. Void frames stay
+                            // reserved for restore.
                             onTrajectoryProgress?(step.progress)
                         } else if let joy = joystickDriver {
                             let step = joy.advance(toMonotonicTime: tickNow, stationaryJitter: effectiveStationaryJitter)

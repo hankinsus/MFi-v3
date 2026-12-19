@@ -40,6 +40,7 @@
 "settings.title" = "الإعدادات";
 "settings.section.location" = "خيارات الموقع";
 "settings.nmea_interval" = "فترة الإرسال · %.1f ث";
+"settings.nmea_interval.auto" = "فترة الإرسال · تلقائي";
 "settings.duration" = "مدة الجلسة";
 "settings.duration.continuous" = "مستمر";
 "settings.duration.seconds" = "%d ثانية";

@@ -62,7 +62,8 @@ jobs:
           "$RUNNER_TEMP/longjump-tests"
           swiftc -o "$RUNNER_TEMP/maplink-tests" \
             Tests/MapLinkParserTests.swift \
-            Reloc/Core/Swift/MapLinkParser.swift
+            Reloc/Core/Swift/MapLinkParser.swift \
+            Reloc/Core/Swift/NMEAGenerator.swift
           "$RUNNER_TEMP/maplink-tests"
 
       - name: Show Xcode and the Reloc scheme

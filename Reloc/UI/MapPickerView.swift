@@ -1311,7 +1311,7 @@ struct MapPickerView: View {
         }
         if sharedTextLooksLikeLink(trimmed) {
             searchCompleter.clear()
-            if MapLinkParser.parse(trimmed) != nil {
+            if MapLinkParser.parse(trimmed) != nil || MapLinkParser.looksLikeMapLink(trimmed) {
                 applySharedLocationText(trimmed)
             }
             return
@@ -1341,7 +1341,7 @@ struct MapPickerView: View {
     /// A pasted map link or coordinate pair uses the same parser as Shortcuts.
     /// Text that does not parse is left for place search and never becomes a guessed coordinate.
     private func applySharedLocationText(_ text: String) {
-        guard MapLinkParser.parse(text) != nil else {
+        guard MapLinkParser.parse(text) != nil || MapLinkParser.looksLikeMapLink(text) else {
             searchStatusMessage = L10n.tr("maplink.error.unparsed")
             return
         }
@@ -1487,12 +1487,8 @@ struct MapPickerView: View {
         searchStatusMessage = nil
         searchCompleter.clear()
 
-        if MapLinkParser.parse(trimmed) != nil {
+        if MapLinkParser.parse(trimmed) != nil || MapLinkParser.looksLikeMapLink(trimmed) {
             applySharedLocationText(trimmed)
-            return
-        }
-        if sharedTextLooksLikeLink(trimmed) {
-            searchStatusMessage = L10n.tr("maplink.error.unparsed")
             return
         }
         if let coord = parseCoordinateInput(trimmed) {

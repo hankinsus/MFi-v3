@@ -12,14 +12,23 @@ struct ConfigurationView: View {
         NavigationStack {
             Form {
                 Section {
-                    Stepper(value: $viewModel.intervalSeconds, in: 1.0...10.0, step: 0.5) {
+                    Toggle(isOn: $viewModel.intervalAuto) {
                         Label {
-                            Text(L10n.format("settings.nmea_interval", viewModel.intervalSeconds))
-                                .monospacedDigit()
-                                .lineLimit(1)
-                                .minimumScaleFactor(0.85)
+                            Text(L10n.tr("settings.nmea_interval.auto"))
                         } icon: {
                             SettingsIconBadge(systemName: "timer", color: RelocTheme.accent)
+                        }
+                    }
+                    if !viewModel.intervalAuto {
+                        Stepper(value: $viewModel.intervalSeconds, in: 1.0...10.0, step: 0.5) {
+                            Label {
+                                Text(L10n.format("settings.nmea_interval", viewModel.intervalSeconds))
+                                    .monospacedDigit()
+                                    .lineLimit(1)
+                                    .minimumScaleFactor(0.85)
+                            } icon: {
+                                SettingsIconBadge(systemName: "timer", color: RelocTheme.accent)
+                            }
                         }
                     }
 

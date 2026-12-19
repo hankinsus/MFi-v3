@@ -192,10 +192,11 @@ public struct StartFromSharedTextIntent: AppIntent {
             throw RelocIntentError.locationPermissionDenied
         }
         await vm.startFromSharedLocationText(text)
-        if let err = vm.snapshot.lastError, !vm.snapshot.isRunning, MapLinkParser.parse(text) != nil {
+        let resolved = await MapLinkParser.resolve(text)
+        if let err = vm.snapshot.lastError, !vm.snapshot.isRunning, resolved != nil {
             throw RelocIntentError.sessionFailed(err)
         }
-        if MapLinkParser.parse(text) == nil {
+        if resolved == nil {
             throw RelocIntentError.invalidCoordinate
         }
         return .result()

@@ -35,6 +35,30 @@ private func testLinks() {
     check(MapLinkParser.parse("https://maps.apple.com/?q=Somewhere%20without%20numbers") == nil, "apple name only fails")
     check(MapLinkParser.parse("not a place") == nil, "plain text fails")
     check(MapLinkParser.parse("https://example.com/?q=1,2") == nil, "unknown host fails")
+
+    let amapP = MapLinkParser.parse("https://wb.amap.com/?p=P0JARDKQB3,51.50721660708461,-0.12758597731590268,Westminster,London")
+    check(amapP?.latitude == 51.50721660708461 && amapP?.longitude == -0.12758597731590268, "amap p london stays wgs")
+    check(amapP?.name == "Westminster", "amap p name")
+
+    let callApp = "https://m.amap.com/callAPP?schema=https%253A%252F%252Fwb.amap.com%252F%253Fp%253DP0JARDKQB3%252C51.50721660708461%252C-0.12758597731590268%252CWestminster"
+    let nested = MapLinkParser.parse(callApp)
+    check(nested?.latitude == 51.50721660708461 && nested?.longitude == -0.12758597731590268, "amap callAPP nested p")
+
+    let appleCoord = MapLinkParser.parse("https://maps.apple.com/?coordinate=48.8566,2.3522&name=Paris")
+    check(appleCoord?.latitude == 48.8566 && appleCoord?.longitude == 2.3522, "apple coordinate")
+
+    let beijingGCJLat = 39.9087
+    let beijingGCJLon = 116.3975
+    let beijing = MapLinkParser.parse("https://wb.amap.com/?p=B000A,39.9087,116.3975,Tiananmen")
+    check(beijing != nil, "beijing amap parses")
+    if let beijing {
+        let shifted = abs(beijing.latitude - beijingGCJLat) + abs(beijing.longitude - beijingGCJLon)
+        check(shifted > 0.001, "mainland amap coordinate is converted out of GCJ-02")
+        check(CoordinateTransform.isInMainlandChina(lat: beijing.latitude, lon: beijing.longitude), "converted beijing stays in mainland")
+    }
+
+    check(MapLinkParser.parse("伦敦\n威斯敏斯特\nhttps://surl.amap.com/2CV4CRiCiew6") == nil, "short link has no coordinate until expanded")
+    check(MapLinkParser.looksLikeMapLink("https://surl.amap.com/2CV4CRiCiew6"), "short amap link is recognized")
 }
 
 @main

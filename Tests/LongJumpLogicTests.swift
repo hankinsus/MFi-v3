@@ -264,11 +264,32 @@ private func testAcquisitionCurve() {
         check(frame.fixQuality == 1, "sample \(index) stays quality 1, never a void fix")
         check(frame.satellites >= previousSats, "satellites do not drop at \(index)")
         check(frame.hdop <= previousHdop + 0.001, "HDOP does not worsen at \(index)")
-        check(frame.satellites >= 4 && frame.satellites <= 12, "satellite count in GGA range")
+        check(frame.satellites >= 11 && frame.satellites <= 12, "satellite count stays high authority")
+        check(frame.hdop >= 0.4 && frame.hdop <= 0.5, "HDOP stays in the 0.4–0.5 band")
         previousSats = frame.satellites
         previousHdop = frame.hdop
     }
-    check(NMEAAcquisitionProfile.frame(sampleIndex: 0).hdop > NMEAAcquisitionProfile.settled.hdop, "warm-up starts looser than the settled fix")
+    check(NMEAAcquisitionProfile.settled.satellites == 12 && NMEAAcquisitionProfile.settled.hdop == 0.4, "settled fix stays high authority")
+}
+
+private func testUpdateConfirmationBarrier() {
+    let updated = Date(timeIntervalSince1970: 1_000)
+    check(
+        !TargetUpdateConfirmation.sampleIsAfterUpdate(sampleTimestamp: updated.addingTimeInterval(-1), updatedAt: updated),
+        "a sample from before the update cannot confirm the new target"
+    )
+    check(
+        !TargetUpdateConfirmation.sampleIsAfterUpdate(sampleTimestamp: updated, updatedAt: updated),
+        "a sample stamped at the update cannot confirm the new target"
+    )
+    check(
+        TargetUpdateConfirmation.sampleIsAfterUpdate(sampleTimestamp: updated.addingTimeInterval(0.2), updatedAt: updated),
+        "a sample after the update may confirm"
+    )
+    check(
+        TargetUpdateConfirmation.sampleIsAfterUpdate(sampleTimestamp: updated, updatedAt: nil),
+        "with no update barrier any sample may be considered"
+    )
 }
 
 private func testReportedFixRelation() {
@@ -470,6 +491,7 @@ struct LongJumpLogicTestRunner {
             testInAppStartDoesNotWaitOnChecklist()
             testDistanceAndStrategy()
             testAcquisitionCurve()
+            testUpdateConfirmationBarrier()
             testReportedFixRelation()
             testRealAnchorProtection()
             try testSentences()

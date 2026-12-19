@@ -40,6 +40,7 @@
 "settings.title" = "설정";
 "settings.section.location" = "위치 옵션";
 "settings.nmea_interval" = "전송 간격 · %.1f초";
+"settings.nmea_interval.auto" = "전송 간격 · 자동";
 "settings.duration" = "세션 유지 시간";
 "settings.duration.continuous" = "계속 실행";
 "settings.duration.seconds" = "%d초";

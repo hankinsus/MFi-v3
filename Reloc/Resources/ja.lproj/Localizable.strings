@@ -40,6 +40,7 @@
 "settings.title" = "設定";
 "settings.section.location" = "位置情報オプション";
 "settings.nmea_interval" = "送信間隔 · %.1f秒";
+"settings.nmea_interval.auto" = "送信間隔 · 自動";
 "settings.duration" = "セッション時間";
 "settings.duration.continuous" = "連続実行";
 "settings.duration.seconds" = "%d秒";

@@ -32,7 +32,9 @@ public final class BackgroundKeepAlive: NSObject, CLLocationManagerDelegate {
 
     public var onDiagnostic: ((String, [String: Any]) -> Void)?
     /// When false, status snapshots are not built or delivered. Location keep-alive is unchanged.
-    public var recordsDiagnostics = true
+    public var recordsDiagnostics = true {
+        didSet { syncAudioLoopWatch() }
+    }
     public var onLocationUpdate: ((CLLocation) -> Void)?
     public var onAuthorizationChange: ((CLAuthorizationStatus, CLAccuracyAuthorization) -> Void)?
     public var onForegroundResume: (() -> Void)?
@@ -220,13 +222,9 @@ public final class BackgroundKeepAlive: NSObject, CLLocationManagerDelegate {
         let now = Self.monotonicNow
         guard now - lastRefreshToggleAt >= 1.5 else { return }
         lastRefreshToggleAt = now
-        let inBackground = UIApplication.shared.applicationState == .background
-        // Avoid tearing down an existing CLBackgroundActivitySession while in the background;
-        // if Location Services was previously disabled, locationManagerDidChangeAuthorization
-        // already invalidated it so startBackgroundActivitySessionIfAvailable() will recreate it cleanly.
-        if !inBackground {
-            invalidateBackgroundActivitySession()
-        }
+        // Location Services OFF invalidates the session object even when the reference is still non-nil.
+        // Rebuild it in the background as well, otherwise the stale session never comes back.
+        invalidateBackgroundActivitySession()
         startBackgroundActivitySessionIfAvailable()
         startBackgroundLocation(forceRestart: false)
         if isLocationUpdating {
@@ -244,7 +242,9 @@ public final class BackgroundKeepAlive: NSObject, CLLocationManagerDelegate {
         guard isActive, locationSubscriptionActive else {
             if !enabled {
                 locationManager.showsBackgroundLocationIndicator = false
-                invalidateBackgroundActivitySession()
+                if locationManager.authorizationStatus == .authorizedAlways {
+                    invalidateBackgroundActivitySession()
+                }
             }
             return
         }
@@ -252,8 +252,14 @@ public final class BackgroundKeepAlive: NSObject, CLLocationManagerDelegate {
         if enabled {
             startBackgroundActivitySessionIfAvailable()
         } else {
-            invalidateBackgroundActivitySession()
             let status = locationManager.authorizationStatus
+            // When In Use, dropping CLBackgroundActivitySession suspends background location.
+            // Only an Always grant may release that session when the indicator is turned off.
+            if status == .authorizedAlways {
+                invalidateBackgroundActivitySession()
+            } else {
+                startBackgroundActivitySessionIfAvailable()
+            }
             if status == .authorizedAlways || status == .authorizedWhenInUse {
                 locationManager.allowsBackgroundLocationUpdates = true
                 locationManager.pausesLocationUpdatesAutomatically = false
@@ -268,7 +274,8 @@ public final class BackgroundKeepAlive: NSObject, CLLocationManagerDelegate {
     // MARK: - Background Location Keep-Alive
 
     private func startBackgroundActivitySessionIfAvailable() {
-        guard showsBackgroundIndicator else {
+        let status = locationManager.authorizationStatus
+        if !showsBackgroundIndicator && status == .authorizedAlways {
             invalidateBackgroundActivitySession()
             return
         }
@@ -571,9 +578,21 @@ public final class BackgroundKeepAlive: NSObject, CLLocationManagerDelegate {
         try? AVAudioSession.sharedInstance().setActive(false, options: [.notifyOthersOnDeactivation])
     }
 
+    private func syncAudioLoopWatch() {
+        guard recordsDiagnostics, silentPlayer?.isPlaying == true else {
+            audioLoopWatch?.invalidate()
+            audioLoopWatch = nil
+            return
+        }
+        startAudioLoopWatch()
+    }
+
     private func startAudioLoopWatch() {
         audioLoopWatch?.invalidate()
-        let timer = Timer(timeInterval: 1.0, repeats: true) { [weak self] _ in
+        audioLoopWatch = nil
+        guard recordsDiagnostics else { return }
+        // 12 seconds still lands inside the first 20 seconds after a 30-minute wrap.
+        let timer = Timer(timeInterval: 12.0, repeats: true) { [weak self] _ in
             Task { @MainActor in
                 self?.noteAudioLoopBoundary()
             }

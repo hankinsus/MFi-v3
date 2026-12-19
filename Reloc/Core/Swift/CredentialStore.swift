@@ -332,6 +332,7 @@ public final class CredentialStore {
 
     private enum Keys {
         static let interval = "reloc.interval"
+        static let intervalAuto = "reloc.intervalAuto"
         static let duration = "reloc.duration"
         static let gcj02Correction = "reloc.gcj02Correction"
         static let microJitter = "reloc.microJitter"
@@ -372,6 +373,17 @@ public final class CredentialStore {
             return v >= 1.0 ? v : 2.0
         }
         set { defaults.set(max(1.0, newValue), forKey: Keys.interval) }
+    }
+
+    /// New installs default to Auto. An interval already saved by an earlier build stays manual.
+    public var intervalAuto: Bool {
+        get {
+            if defaults.object(forKey: Keys.intervalAuto) == nil {
+                return defaults.object(forKey: Keys.interval) == nil
+            }
+            return defaults.bool(forKey: Keys.intervalAuto)
+        }
+        set { defaults.set(newValue, forKey: Keys.intervalAuto) }
     }
 
     public var durationSeconds: Double {
