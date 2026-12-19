@@ -5,6 +5,28 @@ import Foundation
 /// Uses a precise Mainland China boundary polygon with explicit exclusions for Hong Kong,
 /// Macau, Kinmen, and Matsu (while Taiwan, Japan, Korea, Southeast Asia, and all other
 /// overseas regions remain strictly untouched WGS-84).
+public struct TargetLocation: Equatable, Sendable {
+    public var latitude: Double
+    public var longitude: Double
+    public var altitude: Double
+    public var speedKnots: Double
+    public var courseDegrees: Double
+
+    public init(
+        latitude: Double,
+        longitude: Double,
+        altitude: Double = 10.0,
+        speedKnots: Double = 0.0,
+        courseDegrees: Double = 0.0
+    ) {
+        self.latitude = latitude
+        self.longitude = longitude
+        self.altitude = altitude
+        self.speedKnots = speedKnots
+        self.courseDegrees = courseDegrees
+    }
+}
+
 public enum CoordinateTransform {
     private static let a = 6378245.0
     private static let ee = 0.00669342162296594323

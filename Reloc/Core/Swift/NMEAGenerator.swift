@@ -1,28 +1,6 @@
 import CoreLocation
 import Foundation
 
-public struct TargetLocation: Equatable, Sendable {
-    public var latitude: Double
-    public var longitude: Double
-    public var altitude: Double
-    public var speedKnots: Double
-    public var courseDegrees: Double
-
-    public init(
-        latitude: Double,
-        longitude: Double,
-        altitude: Double = 10.0,
-        speedKnots: Double = 0.0,
-        courseDegrees: Double = 0.0
-    ) {
-        self.latitude = latitude
-        self.longitude = longitude
-        self.altitude = altitude
-        self.speedKnots = speedKnots
-        self.courseDegrees = courseDegrees
-    }
-}
-
 public enum NMEAGeneratorError: LocalizedError {
     case coordinateOutOfRange(Double)
     case encodingFailed(String)
