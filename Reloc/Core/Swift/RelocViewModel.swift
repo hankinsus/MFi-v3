@@ -178,6 +178,8 @@ public final class RelocViewModel: ObservableObject {
     @Published public var routePlanningNotice: String?
     @Published public var importedRouteTitle: String?
     @Published public var pendingCameraFocus: CLLocationCoordinate2D?
+    /// When set, the next camera focus also zooms to this neighborhood span in meters.
+    @Published public var pendingCameraSpanMeters: Double?
     private var freehandBasePoints: [RoutePoint] = []
     private var freehandUndoStack: [[RoutePoint]] = []
     private var isCurrentRouteImportedGPX = false
@@ -304,6 +306,9 @@ public final class RelocViewModel: ObservableObject {
     private var lastGeocodedRealLatitude: Double?
     private var lastGeocodedRealLongitude: Double?
     private var resumeMapFollowOnForeground = false
+    /// One idle Core Location sample requested by cold launch or the compass button.
+    private var pendingExplicitMapLocationSample = false
+    private var pendingExplicitMapRecenter = false
     private var settingsJumpToken = 0
     private var settingsJumpArmed = false
     @Published public var isLocationRefreshGuideActive = false
@@ -647,7 +652,9 @@ public final class RelocViewModel: ObservableObject {
                 selectedPlaceName = L10n.tr("map.status.real_waiting")
                 selectedPlaceAddress = ""
             }
-            coreLocation.startMapFollow()
+            pendingExplicitMapLocationSample = true
+            pendingExplicitMapRecenter = true
+            coreLocation.requestOneShot()
         }
         if showDiagnosticsTab {
             events = Self.loadPersistedDiagnostics()
@@ -817,10 +824,7 @@ public final class RelocViewModel: ObservableObject {
             joystickProgress = pendingJoy
         }
         coreLocation.flushLatestToUI()
-        if resumeMapFollowOnForeground && isFollowingRealLocation && !snapshot.isRunning && selectedTab == 0 {
-            resumeMapFollowOnForeground = false
-            coreLocation.startMapFollow()
-        }
+        resumeMapFollowOnForeground = false
         if snapshot.isRunning {
             session?.wakeForImmediateReconnect()
             // Unlock and return-from-Settings both need a fresh accessory burst.
@@ -846,18 +850,10 @@ public final class RelocViewModel: ObservableObject {
         }
     }
 
-    /// Idle GPS is only for the visible map. Logs and Settings must not keep a stream running.
+    /// Idle GPS is only for an explicit map action. Logs and Settings must not keep a stream running.
     public func pauseIdleLocationIfNeeded(visibleTab: Int) {
         guard !snapshot.isRunning, !isRestoringRealLocation else { return }
-        if visibleTab == 0 {
-            if isFollowingRealLocation {
-                coreLocation.startMapFollow()
-            }
-            return
-        }
-        if isFollowingRealLocation {
-            resumeMapFollowOnForeground = true
-        }
+        guard visibleTab != 0 else { return }
         coreLocation.stopMapFollow()
     }
 
@@ -1995,6 +1991,7 @@ public final class RelocViewModel: ObservableObject {
         recordRecent(name: selectedPlaceName, subtitle: selectedPlaceAddress, location: targetLocation)
         persistRecoveryRecord()
         store.lastTargetLocation = targetLocation
+        pendingCameraFocus = activeMapCoordinate
         if snapshot.isRunning {
             updateInjectionPhase()
             scheduleLockWatchdog()
@@ -2640,6 +2637,7 @@ public final class RelocViewModel: ObservableObject {
         displayedUserMapCoordinate = toMapCoordinate(
             CLLocationCoordinate2D(latitude: targetLocation.latitude, longitude: targetLocation.longitude)
         )
+        pendingCameraFocus = activeMapCoordinate
         lastAutoReconnectAt = 0
         pendingBackgroundSnapshot = nil
         loggedReducedAccuracyForSession = false
@@ -3051,11 +3049,9 @@ public final class RelocViewModel: ObservableObject {
         needsRestoreLocationRefresh = false
         realLocationRestoredNotice = true
         adoptRealPlace(telemetry, recenter: !userChosePlaceAfterRestore, replaceCard: !userChosePlaceAfterRestore)
-        if isFollowingRealLocation {
-            coreLocation.startMapFollow()
-        } else {
-            coreLocation.stop()
-        }
+        pendingExplicitMapLocationSample = false
+        pendingExplicitMapRecenter = false
+        coreLocation.stop()
         RelocTheme.hapticSuccess()
         appendEvent(ProtocolEvent(
             name: "real_location_restored",
@@ -4545,11 +4541,16 @@ public final class RelocViewModel: ObservableObject {
     }
 
     /// Fresh location sample for the map. Does not start a spoof session or open Location Services.
-    public func refreshMapLocation() {
+    /// Idle requests take one sample and then stop, so later GPS callbacks do not move the map.
+    public func refreshMapLocation(recenterWhenSampleArrives: Bool = false, neighborhoodMeters: Double? = nil) {
         if snapshot.isRunning {
             keepAlive.nudgeLocationSubscription()
-        } else {
-            coreLocation.startMapFollow()
+            return
+        }
+        pendingExplicitMapLocationSample = true
+        pendingExplicitMapRecenter = recenterWhenSampleArrives
+        if let neighborhoodMeters {
+            pendingCameraSpanMeters = neighborhoodMeters
         }
         coreLocation.requestOneShot()
     }
@@ -4559,24 +4560,26 @@ public final class RelocViewModel: ObservableObject {
         userChosePlaceAfterRestore = false
         isViewingSelection = false
         isFollowingRealLocation = true
+        pendingExplicitMapLocationSample = true
+        pendingExplicitMapRecenter = true
         if let fix = freshRealTelemetry() {
             adoptRealPlace(fix, recenter: true, replaceCard: true)
         }
-        coreLocation.startMapFollow()
+        coreLocation.requestOneShot()
     }
 
     public func userPannedMap() {
         guard isFollowingRealLocation else { return }
         isFollowingRealLocation = false
         resumeMapFollowOnForeground = false
-        if !snapshot.isRunning {
+        pendingExplicitMapRecenter = false
+        if !snapshot.isRunning, !isRestoringRealLocation {
             coreLocation.stopMapFollow()
         }
     }
 
     private func pauseMapFollowForBackground() {
-        guard isFollowingRealLocation, !snapshot.isRunning else { return }
-        resumeMapFollowOnForeground = true
+        guard isFollowingRealLocation, !snapshot.isRunning, !isRestoringRealLocation else { return }
         coreLocation.stopMapFollow()
     }
 
@@ -4590,15 +4593,19 @@ public final class RelocViewModel: ObservableObject {
     }
 
     private func noteRealFix(_ telemetry: LiveLocationTelemetry) {
-        guard isFollowingRealLocation, !snapshot.isRunning, telemetry.isProducedByAccessory != true else { return }
+        guard !snapshot.isRunning, telemetry.isProducedByAccessory != true else { return }
         guard abs(telemetry.timestamp.timeIntervalSinceNow) < 20 else { return }
-        let moved = RouteGeometry.distanceMeters(
-            lat1: inspectedLocation.latitude,
-            lon1: inspectedLocation.longitude,
-            lat2: telemetry.latitude,
-            lon2: telemetry.longitude
-        )
-        adoptRealPlace(telemetry, recenter: moved > 8, replaceCard: true)
+        if isRestoringRealLocation {
+            // Restore keeps the card on the recovering fix. The camera moves once restore confirms.
+            adoptRealPlace(telemetry, recenter: false, replaceCard: !userChosePlaceAfterRestore)
+            return
+        }
+        guard pendingExplicitMapLocationSample else { return }
+        pendingExplicitMapLocationSample = false
+        let recenter = pendingExplicitMapRecenter && isFollowingRealLocation
+        pendingExplicitMapRecenter = false
+        guard isFollowingRealLocation else { return }
+        adoptRealPlace(telemetry, recenter: recenter, replaceCard: true)
     }
 
     /// Puts the last known real fix on the card as soon as restore starts, before the next GPS callback.

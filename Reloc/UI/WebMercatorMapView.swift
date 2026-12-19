@@ -21,6 +21,8 @@ struct WebMercatorMapView: UIViewRepresentable {
     var userCoordinate: CLLocationCoordinate2D? = nil
     let mapSource: MapSource
     @Binding var cameraTarget: CLLocationCoordinate2D?
+    @Binding var cameraSpanMeters: Double?
+    var tileRefreshID: Int = 0
     let onTapCoordinate: (CLLocationCoordinate2D) -> Void
     var onRegionChange: ((MKCoordinateRegion) -> Void)? = nil
     var onUserMovedMap: (() -> Void)? = nil
@@ -79,11 +81,24 @@ struct WebMercatorMapView: UIViewRepresentable {
         )
         uiView.updateRoute(polyline: routePolyline, waypoints: routeWaypoints, isRunning: isSessionRunning)
 
+        if tileRefreshID != uiView.appliedTileRefreshID, cameraTarget == nil {
+            uiView.appliedTileRefreshID = tileRefreshID
+            uiView.reloadVisibleTiles()
+        }
+
         if let target = cameraTarget {
-            let desiredZoom = max(uiView.currentZoom, 14.5)
+            let desiredZoom: Double
+            if let meters = cameraSpanMeters, meters > 0 {
+                desiredZoom = uiView.zoomForVisibleMeters(meters, latitude: target.latitude)
+            } else {
+                desiredZoom = uiView.currentZoom
+            }
+            uiView.appliedTileRefreshID = tileRefreshID
             uiView.setCenter(target, zoom: desiredZoom, animated: true)
+            uiView.reloadVisibleTiles()
             DispatchQueue.main.async {
                 cameraTarget = nil
+                cameraSpanMeters = nil
             }
         }
     }
@@ -175,6 +190,7 @@ final class WebMercatorCanvasView: UIView, UIGestureRecognizerDelegate {
     }
 
     private(set) var currentZoom: Double = 15.0
+    var appliedTileRefreshID = 0
     private var centerNorm = CGPoint(x: 0.5, y: 0.5)
     private let minZoom: Double = 2.0
     private let maxZoom: Double = 18.5
@@ -397,6 +413,20 @@ final class WebMercatorCanvasView: UIView, UIGestureRecognizerDelegate {
         DispatchQueue.main.async {
             onRegionChange(region)
         }
+    }
+
+    /// Zoom that shows about `meters` of latitude across the current map height.
+    func zoomForVisibleMeters(_ meters: Double, latitude: Double) -> Double {
+        let height = max(Double(bounds.height), 1)
+        let visibleMeters = max(meters, 1)
+        let cosLat = max(0.01, cos(latitude * .pi / 180.0))
+        let zoom = log2(156_543.03392 * cosLat * height / visibleMeters)
+        return min(maxZoom, max(minZoom, zoom))
+    }
+
+    func reloadVisibleTiles() {
+        clearRenderedTiles()
+        renderScene()
     }
 
     func setCenter(_ coordinate: CLLocationCoordinate2D, zoom: Double, animated: Bool) {
