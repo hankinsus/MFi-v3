@@ -41,7 +41,7 @@
 "settings.section.location" = "位置情報オプション";
 "settings.nmea_interval" = "送信間隔 · %.1f秒";
 "settings.nmea_interval.auto" = "送信間隔 · 自動";
-"settings.duration" = "セッション時間";
+"settings.duration" = "位置情報の時間";
 "settings.duration.continuous" = "連続実行";
 "settings.duration.seconds" = "%d秒";
 "settings.duration.hours" = "%d時間";
@@ -52,10 +52,10 @@
 "settings.dynamic_island.off_ready" = "非表示（サイレントバックグラウンド位置情報で動作）";
 "settings.dynamic_island.off_need_always" = "完全に非表示にするには位置情報権限を「常に」にしてください";
 "settings.background_mode.title" = "バックグラウンド動作";
-"settings.background_mode.always" = "ネイティブ位置情報キープアライブ（音声なし）";
+"settings.background_mode.always" = "位置情報の維持準備ができています";
 "settings.background_mode.upgrade_hint" = "長時間安定動作のため、位置情報権限を「常に」に設定してください";
 "settings.background_mode.action" = "設定";
-"settings.background_mode.footer" = "無音再生やオーディオセッションの競合を一切発生させず、iOS標準のバックグラウンド位置情報モードのみで動作します。画面ロック状態で数時間以上継続する場合は、iOSの「設定」でRelocの位置情報権限を「常に」にしてください。";
+"settings.background_mode.footer" = "位置情報セッション中はバックグラウンド位置情報を維持し、音量0の維持用オーディオを再生します。画面を長時間ロックする場合は、iOSの設定でRelocの位置情報権限を「常に」にしてください。";
 "settings.section.appearance" = "マップと外観";
 "settings.appearance" = "外観";
 "settings.language" = "言語";

@@ -7,8 +7,6 @@ options:
     - zh-Hans
     - zh-Hant
     - ja
-    - ko
-    - ar
   deploymentTarget:
     iOS: "16.0"
   xcodeVersion: "15.0"

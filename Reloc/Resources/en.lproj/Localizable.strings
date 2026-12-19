@@ -41,7 +41,7 @@
 "settings.section.location" = "Location Options";
 "settings.nmea_interval" = "Interval · %.1fs";
 "settings.nmea_interval.auto" = "Interval · Auto";
-"settings.duration" = "Session Duration";
+"settings.duration" = "Location Duration";
 "settings.duration.continuous" = "Continuous";
 "settings.duration.seconds" = "%d sec";
 "settings.duration.hours" = "%d hr";
@@ -52,10 +52,10 @@
 "settings.dynamic_island.off_ready" = "Hidden (silent background location active)";
 "settings.dynamic_island.off_need_always" = "Requires Location permission set to \"Always\" to hide";
 "settings.background_mode.title" = "Background Mode";
-"settings.background_mode.always" = "Native Location Keep-Alive (No Audio)";
+"settings.background_mode.always" = "Location keep-alive is ready";
 "settings.background_mode.upgrade_hint" = "Set Location permission to \"Always\" for best long-run stability";
 "settings.background_mode.action" = "Settings";
-"settings.background_mode.footer" = "Runs purely on native iOS background location mode with zero silent audio playback or audio-session conflicts. For multi-hour screen-locked sessions, set Reloc's Location permission to \"Always\" in iOS Settings.";
+"settings.background_mode.footer" = "While a location session is running, Reloc keeps background location active and plays a volume-0 keep-alive loop. For long screen-locked sessions, set Reloc's Location permission to \"Always\" in iOS Settings.";
 "settings.section.appearance" = "Map & Appearance";
 "settings.appearance" = "Appearance";
 "settings.language" = "Language";

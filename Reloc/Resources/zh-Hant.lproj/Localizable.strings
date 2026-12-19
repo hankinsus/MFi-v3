@@ -41,7 +41,7 @@
 "settings.section.location" = "定位選項";
 "settings.nmea_interval" = "傳送間隔 · %.1f 秒";
 "settings.nmea_interval.auto" = "傳送間隔 · 自動";
-"settings.duration" = "工作階段時長";
+"settings.duration" = "定位時長";
 "settings.duration.continuous" = "持續執行";
 "settings.duration.seconds" = "%d 秒";
 "settings.duration.hours" = "%d 小時";
@@ -52,10 +52,10 @@
 "settings.dynamic_island.off_ready" = "已隱藏動態島提示（靜默背景定位執行中）";
 "settings.dynamic_island.off_need_always" = "需將定位權限設為「永遠」才能徹底隱藏動態島提示";
 "settings.background_mode.title" = "背景執行模式";
-"settings.background_mode.always" = "原生定位保活已就緒（無音訊佔用）";
+"settings.background_mode.always" = "定位保活已就緒";
 "settings.background_mode.upgrade_hint" = "建議將定位權限設為「永遠」以提升鎖定螢幕長時穩定性";
 "settings.background_mode.action" = "前往設定";
-"settings.background_mode.footer" = "已移除常駐靜音音訊保活，全程僅使用系統原生背景定位模式執行，零音訊衝突且更省電；長時間鎖定螢幕掛機建議在系統設定中將 Reloc 定位權限設為「永遠」。";
+"settings.background_mode.footer" = "定位進行中會保持背景定位，並播放音量為 0 的保活音訊。長時間鎖定螢幕時，建議在系統設定中將 Reloc 的定位權限設為「永遠」。";
 "settings.section.appearance" = "地圖與外觀";
 "settings.appearance" = "外觀主題";
 "settings.language" = "應用程式語言";
@@ -578,4 +578,4 @@
 "settings.location_jump.off" = "關閉";
 "settings.location_jump.footer" = "定位服務自動時：15 公里以內若 3 秒內已經 100% 生效就不再跳轉；超過 15 公里會打開定位服務。更新到此位置始終不跳轉。";
 "settings.section.other" = "其它";
-"settings.about" = "關於Reloc";
+"settings.about" = "關於 Reloc";

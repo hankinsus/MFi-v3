@@ -61,8 +61,6 @@
 		035CC2FE72BB452213491B08 /* LocationRefreshPresenter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocationRefreshPresenter.swift; sourceTree = "<group>"; };
 		055A908CEAA0E3864FAA5C36 /* Reloc.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = Reloc.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		107C87E85734440925389836 /* RelocApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RelocApp.swift; sourceTree = "<group>"; };
-		1667482196AAB9CC973B453C /* ko */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = ko; path = ko.lproj/InfoPlist.strings; sourceTree = "<group>"; };
-		18C48F0F958D64964D9D70E1 /* ar */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = ar; path = ar.lproj/Localizable.strings; sourceTree = "<group>"; };
 		1C1ADF34515318AD11ECF92B /* AccessoryLocationSession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AccessoryLocationSession.swift; sourceTree = "<group>"; };
 		E7A1C0D94B6F4E2A81C3D507 /* LongJumpPlanner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LongJumpPlanner.swift; sourceTree = "<group>"; };
 		B1C2D3E4F64789A0B1C2D3E4 /* MapLinkParser.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MapLinkParser.swift; sourceTree = "<group>"; };
@@ -111,11 +109,9 @@
 		C3BA8E218C73FE7D2B1330A4 /* WebMercatorMapView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WebMercatorMapView.swift; sourceTree = "<group>"; };
 		CB14CC02951EAC5F9F696222 /* IAP2Link.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IAP2Link.swift; sourceTree = "<group>"; };
 		CED8E0AAF25D4930FAC27968 /* RLVirtualAccessoryTransport.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = RLVirtualAccessoryTransport.h; sourceTree = "<group>"; };
-		CF4B8E82BB42DD84B8FE50BF /* ko */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = ko; path = ko.lproj/Localizable.strings; sourceTree = "<group>"; };
 		D122F222310A61F5AA7425AF /* DocumentPickerSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DocumentPickerSheet.swift; sourceTree = "<group>"; };
 		D74BA4BF4D70E11992C5D7B4 /* RelocAppIntents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RelocAppIntents.swift; sourceTree = "<group>"; };
 		D91B6530ED10700ADF3B10F5 /* RelocViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RelocViewModel.swift; sourceTree = "<group>"; };
-		DBB0CE88B19E541688FB1904 /* ar */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = ar; path = ar.lproj/InfoPlist.strings; sourceTree = "<group>"; };
 		E0CE22ABB9341372C4304BA7 /* MFi */ = {isa = PBXFileReference; lastKnownFileType = folder; name = MFi; path = Reloc/Resources/MFi; sourceTree = SOURCE_ROOT; };
 		E82FDA59822C121E0729B678 /* ja */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = ja; path = ja.lproj/Localizable.strings; sourceTree = "<group>"; };
 		EBC58D78B09A24F60B5BDA90 /* NominatimSearchClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NominatimSearchClient.swift; sourceTree = "<group>"; };
@@ -300,10 +296,8 @@
 			hasScannedForEncodings = 0;
 			knownRegions = (
 				Base,
-				ar,
 				en,
 				ja,
-				ko,
 				"zh-Hans",
 				"zh-Hant",
 			);
@@ -384,10 +378,8 @@
 		29EED7363A6D049A5CE8120A /* InfoPlist.strings */ = {
 			isa = PBXVariantGroup;
 			children = (
-				DBB0CE88B19E541688FB1904 /* ar */,
 				A9BE099CD59D2525A39E28BF /* en */,
 				7EDAB63F2A7250B3A668C4A3 /* ja */,
-				1667482196AAB9CC973B453C /* ko */,
 				5701C6319FBA606AF05F137D /* zh-Hans */,
 				28885BD2EF5E512A810D8AED /* zh-Hant */,
 			);
@@ -397,10 +389,8 @@
 		481BB485B1DD7DCCC2C284DF /* Localizable.strings */ = {
 			isa = PBXVariantGroup;
 			children = (
-				18C48F0F958D64964D9D70E1 /* ar */,
 				A29CCE588A1F93C53EFE95C3 /* en */,
 				E82FDA59822C121E0729B678 /* ja */,
-				CF4B8E82BB42DD84B8FE50BF /* ko */,
 				B926E35FCC050467E99896A1 /* zh-Hans */,
 				3D65D59DF1B794A6C834E14E /* zh-Hant */,
 			);

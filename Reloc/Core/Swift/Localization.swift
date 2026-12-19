@@ -6,8 +6,6 @@ public enum AppLanguage: String, CaseIterable, Codable, Identifiable, Sendable {
     case zhHans = "zh-Hans"
     case zhHant = "zh-Hant"
     case ja
-    case ko
-    case ar
 
     public var id: String { rawValue }
 
@@ -18,8 +16,6 @@ public enum AppLanguage: String, CaseIterable, Codable, Identifiable, Sendable {
         case .zhHans: return "简体中文"
         case .zhHant: return "繁體中文"
         case .ja: return "日本語"
-        case .ko: return "한국어"
-        case .ar: return "العربية"
         }
     }
 
@@ -30,8 +26,6 @@ public enum AppLanguage: String, CaseIterable, Codable, Identifiable, Sendable {
         case .zhHans: return Locale(identifier: "zh-Hans")
         case .zhHant: return Locale(identifier: "zh-Hant")
         case .ja: return Locale(identifier: "ja")
-        case .ko: return Locale(identifier: "ko")
-        case .ar: return Locale(identifier: "ar")
         }
     }
 
@@ -45,10 +39,6 @@ public enum AppLanguage: String, CaseIterable, Codable, Identifiable, Sendable {
             return "zh-Hant"
         case .ja:
             return "ja"
-        case .ko:
-            return "ko"
-        case .ar:
-            return "ar"
         case .system:
             let preferred = Bundle.main.preferredLocalizations.first ?? Locale.preferredLanguages.first ?? "en"
             let lower = preferred.lowercased()
@@ -60,12 +50,6 @@ public enum AppLanguage: String, CaseIterable, Codable, Identifiable, Sendable {
             }
             if lower.hasPrefix("ja") {
                 return "ja"
-            }
-            if lower.hasPrefix("ko") {
-                return "ko"
-            }
-            if lower.hasPrefix("ar") {
-                return "ar"
             }
             return "en"
         }
@@ -160,8 +144,6 @@ public enum L10n {
         case "zh-Hans": return "zh-CN,en"
         case "zh-Hant": return "zh-TW,zh-HK,en"
         case "ja": return "ja,en"
-        case "ko": return "ko,en"
-        case "ar": return "ar,en"
         default: return "en,zh-CN"
         }
     }
@@ -171,8 +153,6 @@ public enum L10n {
         case "zh-Hans": return "zh"
         case "zh-Hant": return "zh-Hant"
         case "ja": return "ja"
-        case "ko": return "ko"
-        case "ar": return "ar"
         default: return "en"
         }
     }

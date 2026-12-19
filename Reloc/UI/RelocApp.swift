@@ -53,7 +53,7 @@ struct RelocApp: App {
         let isRTL = viewModel.appLanguage.isRTL
         WindowGroup {
             ContentView(viewModel: viewModel)
-                .id(isRTL)
+                .id(viewModel.appLanguage.rawValue)
                 .tint(RelocTheme.accent)
                 .preferredColorScheme(viewModel.appearanceMode.colorScheme)
                 .environment(\.locale, viewModel.appLanguage.locale)

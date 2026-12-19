@@ -52,10 +52,10 @@
 "settings.dynamic_island.off_ready" = "已关闭灵动岛提示（静默后台定位运行）";
 "settings.dynamic_island.off_need_always" = "需将定位权限设为「始终」才能彻底隐藏灵动岛提示";
 "settings.background_mode.title" = "后台运行方式";
-"settings.background_mode.always" = "原生定位保活已就绪（无音频占用）";
+"settings.background_mode.always" = "定位保活已就绪";
 "settings.background_mode.upgrade_hint" = "建议将定位权限设为「始终」以提升锁屏长时稳定性";
 "settings.background_mode.action" = "去设置";
-"settings.background_mode.footer" = "已移除常驻静默音频保活，全程仅使用系统原生定位后台模式运行，零音频冲突、更低功耗；长时间锁屏挂机建议在系统设置中将 Reloc 定位权限设为「始终」。";
+"settings.background_mode.footer" = "定位进行中会保持后台定位，并播放音量为 0 的保活音频。长时间锁屏时，建议在系统设置中将 Reloc 的定位权限设为「始终」。";
 "settings.section.appearance" = "地图与外观";
 "settings.appearance" = "外观主题";
 "settings.language" = "应用语言";
@@ -577,4 +577,4 @@
 "settings.location_jump.off" = "关闭";
 "settings.location_jump.footer" = "定位服务自动时：15 公里以内若 3 秒内已经 100% 生效就不再跳转；超过 15 公里会打开定位服务。更新到此位置始终不跳转。";
 "settings.section.other" = "其它";
-"settings.about" = "关于Reloc";
+"settings.about" = "关于 Reloc";
