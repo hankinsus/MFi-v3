@@ -75,6 +75,8 @@ public final class RelocViewModel: ObservableObject {
             keepAlive.recordsDiagnostics = showDiagnosticsTab
             session?.setRecordsEvents(showDiagnosticsTab)
             if !showDiagnosticsTab {
+                diagnosticsPersistTask?.cancel()
+                diagnosticsPersistTask = nil
                 events.removeAll()
                 Self.deletePersistedDiagnostics()
             }
@@ -349,7 +351,9 @@ public final class RelocViewModel: ObservableObject {
     private var pathUsesWifi = false
     /// nil until the probe finishes. true means gs-loc failed while www.apple.com answered.
     private var gsLocShieldActive: Bool?
+    private var gsLocShieldCheckedAt: Date?
     private var gsLocProbeTask: Task<Void, Never>?
+    private var diagnosticsPersistTask: Task<Void, Never>?
     private var nearLockJumpTask: Task<Void, Never>?
     private let networkPathQueue = DispatchQueue(label: "com.reloc.netpath", qos: .utility)
     private var lastNetworkSatisfied: Bool?
@@ -527,9 +531,7 @@ public final class RelocViewModel: ObservableObject {
             Task { @MainActor [weak self] in
                 guard let self else { return }
                 self.pathUsesWifi = wifi
-                if wifi {
-                    self.refreshDomainShieldProbe()
-                }
+                self.refreshDomainShieldProbe(force: true)
                 let wasSatisfied = self.lastNetworkSatisfied
                 self.lastNetworkSatisfied = satisfied
                 if wasSatisfied == false && satisfied {
@@ -776,7 +778,7 @@ public final class RelocViewModel: ObservableObject {
         }
     }
 
-    private static func savePersistedDiagnostics(_ events: [ProtocolEvent]) {
+    nonisolated private static func savePersistedDiagnostics(_ events: [ProtocolEvent]) {
         let stored = events.map {
             StoredDiagnosticEvent(timestamp: $0.timestamp, name: $0.name, detail: $0.detail, isError: $0.isError)
         }
@@ -796,7 +798,19 @@ public final class RelocViewModel: ObservableObject {
         if events.count > 500 {
             events.removeFirst(events.count - 500)
         }
-        Self.savePersistedDiagnostics(events)
+        scheduleDiagnosticsPersist()
+    }
+
+    private func scheduleDiagnosticsPersist() {
+        diagnosticsPersistTask?.cancel()
+        let snapshot = events
+        diagnosticsPersistTask = Task { [weak self] in
+            try? await Task.sleep(nanoseconds: 1_500_000_000)
+            guard !Task.isCancelled, let self, self.showDiagnosticsTab else { return }
+            await Task.detached(priority: .utility) {
+                Self.savePersistedDiagnostics(snapshot)
+            }.value
+        }
     }
 
     private func scheduleSpeedPersistence() {
@@ -1965,6 +1979,9 @@ public final class RelocViewModel: ObservableObject {
         let reestablish = strategy == .reestablishSession && snapshot.isRunning
         if snapshot.isRunning {
             sessionSpoofTargets.append(pending)
+            if sessionSpoofTargets.count > 32 {
+                sessionSpoofTargets.removeFirst(sessionSpoofTargets.count - 32)
+            }
         }
         targetBeforeLastUpdate = origin
         lastTargetUpdatedAt = Date()
@@ -3276,10 +3293,23 @@ public final class RelocViewModel: ObservableObject {
 
         guard isRestoreRefreshGuideActive else { return }
 
-        if status == .denied || status == .restricted || !CLLocationManager.locationServicesEnabled() {
+        Task { @MainActor [weak self] in
+            guard let self, self.isRestoreRefreshGuideActive else { return }
+            let servicesEnabled = await Self.locationServicesEnabledOffMain()
+            guard self.isRestoreRefreshGuideActive else { return }
+            self.applyRestoreLocationServicesState(status: status, previous: prev, servicesEnabled: servicesEnabled)
+        }
+    }
+
+    private func applyRestoreLocationServicesState(
+        status: CLAuthorizationStatus,
+        previous prev: CLAuthorizationStatus,
+        servicesEnabled: Bool
+    ) {
+        if status == .denied || status == .restricted || !servicesEnabled {
             // The system Location Services switch can turn off without changing this app's authorization.
             noteLocationServicesDisabledDuringRestoreGuide()
-        } else if locationRefreshSawServicesOff, CLLocationManager.locationServicesEnabled() {
+        } else if locationRefreshSawServicesOff, servicesEnabled {
             noteLocationServicesReenabledDuringRestoreGuide()
         } else if (prev == .denied || prev == .restricted)
             && (status == .authorizedAlways || status == .authorizedWhenInUse) {
@@ -3564,7 +3594,7 @@ public final class RelocViewModel: ObservableObject {
                           self.isLocationRefreshGuideActive,
                           self.snapshot.isRunning,
                           !self.locationRefreshSawDisabled else { return }
-                    let servicesOff = !CLLocationManager.locationServicesEnabled()
+                    let servicesOff = !(await Self.locationServicesEnabledOffMain())
                     if servicesOff || self.snapshot.activeSentences.isEmpty {
                         self.noteLocationServicesDisabledDuringGuide()
                         return
@@ -4343,13 +4373,20 @@ public final class RelocViewModel: ObservableObject {
     private func waitForDomainShieldIfNeeded() async {
         let onWifi = pathUsesWifi || networkPathMonitor.currentPath.usesInterfaceType(.wifi)
         guard onWifi else { return }
-        if gsLocProbeTask == nil {
+        if domainShieldResultIsStale {
+            refreshDomainShieldProbe(force: true)
+        } else if gsLocProbeTask == nil {
             refreshDomainShieldProbe()
         }
         let deadline = Date().addingTimeInterval(2.6)
-        while gsLocShieldActive == nil, Date() < deadline {
+        while (gsLocShieldActive == nil || domainShieldResultIsStale), Date() < deadline {
             try? await Task.sleep(nanoseconds: 100_000_000)
         }
+    }
+
+    private var domainShieldResultIsStale: Bool {
+        guard gsLocShieldActive != nil, let checked = gsLocShieldCheckedAt else { return true }
+        return Date().timeIntervalSince(checked) > 60
     }
 
     /// Shadowrocket cannot be seen by a sideloaded app. A domain block is visible only
@@ -4359,6 +4396,7 @@ public final class RelocViewModel: ObservableObject {
     private func refreshDomainShieldProbe(force: Bool = false) {
         if force {
             gsLocShieldActive = nil
+            gsLocShieldCheckedAt = nil
             gsLocProbeTask?.cancel()
             gsLocProbeTask = nil
         }
@@ -4368,6 +4406,7 @@ public final class RelocViewModel: ObservableObject {
             guard let self, !Task.isCancelled else { return }
             if let shield {
                 self.gsLocShieldActive = shield
+                self.gsLocShieldCheckedAt = Date()
             }
             self.gsLocProbeTask = nil
         }
@@ -4531,15 +4570,30 @@ public final class RelocViewModel: ObservableObject {
         }
     }
 
+    private static func locationServicesEnabledOffMain() async -> Bool {
+        await Task.detached {
+            CLLocationManager.locationServicesEnabled()
+        }.value
+    }
+
     /// After returning from Location Services, match the guide to the switch the user actually left.
     private func reconcileLocationGuideAfterReturn() {
         guard isLocationRefreshGuideActive, snapshot.isRunning, !isAccessoryLocationConfirmed else { return }
         let status = coreLocation.authorizationStatus
-        if status == .denied || status == .restricted || !CLLocationManager.locationServicesEnabled() {
+        Task { @MainActor [weak self] in
+            guard let self else { return }
+            let servicesEnabled = await Self.locationServicesEnabledOffMain()
+            self.finishLocationGuideReconcile(status: status, servicesEnabled: servicesEnabled)
+        }
+    }
+
+    private func finishLocationGuideReconcile(status: CLAuthorizationStatus, servicesEnabled: Bool) {
+        guard isLocationRefreshGuideActive, snapshot.isRunning, !isAccessoryLocationConfirmed else { return }
+        if status == .denied || status == .restricted || !servicesEnabled {
             noteLocationServicesDisabledDuringGuide()
             return
         }
-        if locationRefreshSawServicesOff, CLLocationManager.locationServicesEnabled() {
+        if locationRefreshSawServicesOff, servicesEnabled {
             noteLocationServicesReenabledDuringGuide()
             return
         }

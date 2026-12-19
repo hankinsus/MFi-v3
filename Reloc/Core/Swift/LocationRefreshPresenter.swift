@@ -251,7 +251,14 @@ final class LocationRefreshPresenter: NSObject, ObservableObject {
     }
 
     private func deactivateAudioSession() {
-        try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+        let session = AVAudioSession.sharedInstance()
+        // PiP used .moviePlayback. Hand the shared session back without stopping keep-alive audio.
+        try? session.setCategory(.playback, mode: .default, options: [.mixWithOthers])
+        if BackgroundKeepAlive.silentKeepAliveWanted {
+            try? session.setActive(true)
+        } else {
+            try? session.setActive(false, options: .notifyOthersOnDeactivation)
+        }
         NotificationCenter.default.post(name: BackgroundKeepAlive.audioSessionReleased, object: nil)
     }
 
@@ -474,10 +481,22 @@ final class LocationRefreshPresenter: NSObject, ObservableObject {
     private func renderSampleBuffer() -> CMSampleBuffer? {
         let width = 640
         let height = 360
+        let key = RenderCacheKey(
+            outcome: outcome,
+            stepIndex: stepIndex,
+            headline: headline,
+            subtitle: subtitle,
+            countdownSeconds: countdownSeconds,
+            languageCode: L10n.currentLanguage.rawValue
+        )
 
         let pb: CVPixelBuffer
         let format: CMVideoFormatDescription
 
+        if key == cachedRenderKey, let cachedPixelBuffer, let cachedFormatDescription {
+            pb = cachedPixelBuffer
+            format = cachedFormatDescription
+        } else {
         do {
             var pixelBuffer: CVPixelBuffer?
             let status: CVReturn
@@ -537,6 +556,10 @@ final class LocationRefreshPresenter: NSObject, ObservableObject {
 
             pb = newPB
             format = newFormat
+            cachedRenderKey = key
+            cachedPixelBuffer = newPB
+            cachedFormatDescription = newFormat
+        }
         }
 
         frameCounter += 1

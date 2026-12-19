@@ -192,7 +192,162 @@ public enum CoordinateTransform {
         copy.altitude = min(50_000.0, max(-500.0, baseAlt + dAlt))
         return copy
     }
+}
 
+/// Smooth stationary GPS wander used only after Core Location confirms the accessory lock.
+/// Unconfirmed samples stay on the exact target. Confirmed samples dwell, then drift
+/// by at most 0.35 m per step and never leave a 5 m radius around the anchor.
+public struct StationaryDriftModel: Sendable {
+    private enum Phase: Sendable {
+        case dwell
+        case drift
+    }
+
+    private var anchorLatitude: Double?
+    private var anchorLongitude: Double?
+    private var latitude: Double = 0
+    private var longitude: Double = 0
+    private var altitudeOffset: Double = 0
+    private var headingDegrees: Double = 0
+    private var phase: Phase = .dwell
+    private var phaseEndsAt: TimeInterval = 0
+    private var lastSampleAt: TimeInterval = 0
+    private var dwellIsStill = true
+
+    public init() {}
+
+    public mutating func reset() {
+        anchorLatitude = nil
+        anchorLongitude = nil
+        phase = .dwell
+        phaseEndsAt = 0
+        lastSampleAt = 0
+        altitudeOffset = 0
+    }
+
+    public mutating func sample(
+        anchor: TargetLocation,
+        confirmed: Bool,
+        jitterEnabled: Bool,
+        now: TimeInterval
+    ) -> TargetLocation {
+        guard confirmed, jitterEnabled else {
+            reset()
+            return anchor
+        }
+        if anchorLatitude != anchor.latitude || anchorLongitude != anchor.longitude {
+            begin(at: anchor, now: now)
+        }
+        let dt = lastSampleAt > 0 ? min(1.0, max(0.05, now - lastSampleAt)) : 0.25
+        lastSampleAt = now
+        if now >= phaseEndsAt {
+            advancePhase(now: now)
+        }
+
+        var stepMeters = 0.0
+        if phase == .dwell {
+            if !dwellIsStill {
+                let noise = Double.random(in: 0.02...0.08)
+                let angle = Double.random(in: 0..<(2.0 * .pi))
+                move(north: noise * cos(angle), east: noise * sin(angle), anchor: anchor)
+                stepMeters = noise
+            }
+        } else {
+            headingDegrees = wanderHeading(toward: anchor)
+            let speed = Double.random(in: 0.05...0.35)
+            stepMeters = min(0.35, max(0.05, speed * dt))
+            let radians = headingDegrees * .pi / 180.0
+            move(north: stepMeters * cos(radians), east: stepMeters * sin(radians), anchor: anchor)
+        }
+        altitudeOffset = min(0.8, max(-0.8, altitudeOffset + Double.random(in: -0.04...0.04)))
+        if abs(altitudeOffset) < 0.2 {
+            altitudeOffset = altitudeOffset < 0 ? -0.2 : 0.2
+        }
+
+        var copy = anchor
+        copy.latitude = latitude
+        copy.longitude = longitude
+        let baseAlt = anchor.altitude.isFinite ? anchor.altitude : 10.0
+        copy.altitude = min(50_000.0, max(-500.0, baseAlt + altitudeOffset))
+        if phase == .drift {
+            copy.speedKnots = min(0.4, max(0.1, (stepMeters / dt) * 1.94384))
+            copy.courseDegrees = headingDegrees
+        } else {
+            copy.speedKnots = dwellIsStill ? 0.0 : Double.random(in: 0.0...0.1)
+            copy.courseDegrees = headingDegrees
+        }
+        return copy
+    }
+
+    public func distanceFromAnchorMeters(anchor: TargetLocation) -> Double {
+        meters(fromLat: anchor.latitude, fromLon: anchor.longitude, toLat: latitude, toLon: longitude)
+    }
+
+    private mutating func begin(at anchor: TargetLocation, now: TimeInterval) {
+        anchorLatitude = anchor.latitude
+        anchorLongitude = anchor.longitude
+        headingDegrees = Double.random(in: 0..<360)
+        let startRadius = Double.random(in: 0.4...1.2)
+        let radians = headingDegrees * .pi / 180.0
+        latitude = anchor.latitude
+        longitude = anchor.longitude
+        move(north: startRadius * cos(radians), east: startRadius * sin(radians), anchor: anchor)
+        altitudeOffset = Double.random(in: 0.2...0.5) * (Bool.random() ? 1 : -1)
+        phase = .dwell
+        dwellIsStill = Bool.random()
+        phaseEndsAt = now + Double.random(in: 3...12)
+        lastSampleAt = now
+    }
+
+    private mutating func advancePhase(now: TimeInterval) {
+        if phase == .dwell {
+            phase = .drift
+            phaseEndsAt = now + Double.random(in: 4...10)
+        } else {
+            phase = .dwell
+            dwellIsStill = Bool.random()
+            phaseEndsAt = now + Double.random(in: 3...12)
+        }
+    }
+
+    private func wanderHeading(toward anchor: TargetLocation) -> Double {
+        let distance = meters(fromLat: anchor.latitude, fromLon: anchor.longitude, toLat: latitude, toLon: longitude)
+        var next = headingDegrees + Double.random(in: -18...18)
+        if distance > 3.5 {
+            let pull = bearingDegrees(fromLat: latitude, fromLon: longitude, toLat: anchor.latitude, toLon: anchor.longitude)
+            let weight = min(0.65, (distance - 3.5) / 1.5)
+            next = next * (1 - weight) + pull * weight
+        }
+        let wrapped = next.truncatingRemainder(dividingBy: 360)
+        return wrapped < 0 ? wrapped + 360 : wrapped
+    }
+
+    private mutating func move(north: Double, east: Double, anchor: TargetLocation) {
+        let cosLat = max(0.01, cos(anchor.latitude * .pi / 180.0))
+        latitude += north / 111_320.0
+        longitude += east / (111_320.0 * cosLat)
+        let distance = meters(fromLat: anchor.latitude, fromLon: anchor.longitude, toLat: latitude, toLon: longitude)
+        guard distance > 5.0, distance > 0 else { return }
+        let scale = 5.0 / distance
+        latitude = anchor.latitude + (latitude - anchor.latitude) * scale
+        longitude = anchor.longitude + (longitude - anchor.longitude) * scale
+    }
+
+    private func meters(fromLat: Double, fromLon: Double, toLat: Double, toLon: Double) -> Double {
+        let dLat = (toLat - fromLat) * 111_320.0
+        let dLon = (toLon - fromLon) * 111_320.0 * max(0.01, cos(fromLat * .pi / 180.0))
+        return hypot(dLat, dLon)
+    }
+
+    private func bearingDegrees(fromLat: Double, fromLon: Double, toLat: Double, toLon: Double) -> Double {
+        let dLat = (toLat - fromLat) * 111_320.0
+        let dLon = (toLon - fromLon) * 111_320.0 * max(0.01, cos(fromLat * .pi / 180.0))
+        let degrees = atan2(dLon, dLat) * 180.0 / .pi
+        return degrees < 0 ? degrees + 360 : degrees
+    }
+}
+
+extension CoordinateTransform {
     private static func delta(lat: Double, lon: Double) -> (lat: Double, lon: Double) {
         var dLat = transformLat(x: lon - 105.0, y: lat - 35.0)
         var dLon = transformLon(x: lon - 105.0, y: lat - 35.0)

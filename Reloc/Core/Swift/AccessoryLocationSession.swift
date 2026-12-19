@@ -116,6 +116,7 @@ public final class AccessoryLocationSession {
     /// While set, the live loop keeps the iAP2 link and does not publish the spoof coordinate.
     private var injectionSuspended = false
     private var telemetrySynthesizer = NMEATelemetrySynthesizer()
+    private var stationaryDrift = StationaryDriftModel()
 
     public let locationBox: LiveLocationBox
     private let trajectoryDriver: TrajectoryDriver?
@@ -1060,10 +1061,13 @@ public final class AccessoryLocationSession {
                             locationBox.set(target)
                             onJoystickProgress?(step.progress)
                         } else {
-                            target = locationBox.get()
-                            if effectiveStationaryJitter {
-                                target = CoordinateTransform.applyMicroJitter(to: target)
-                            }
+                            let anchor = locationBox.get()
+                            target = stationaryDrift.sample(
+                                anchor: anchor,
+                                confirmed: confirmed,
+                                jitterEnabled: jitter,
+                                now: tickNow
+                            )
                         }
 
                         var frame = telemetrySynthesizer.synthesize(

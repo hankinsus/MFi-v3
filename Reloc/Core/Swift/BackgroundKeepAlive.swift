@@ -41,6 +41,8 @@ public final class BackgroundKeepAlive: NSObject, CLLocationManagerDelegate {
 
     /// Posted after the countdown guide releases the shared audio session.
     public static let audioSessionReleased = Notification.Name("RelocSilentKeepAlive.audioSessionReleased")
+    /// True while a spoof session wants the volume-0 keep-alive loop.
+    public private(set) static var silentKeepAliveWanted = false
     private var silentPlayer: AVAudioPlayer?
     /// True for the whole spoof session. Foreground and background do not clear it.
     private var silentAudioWanted = false
@@ -48,6 +50,7 @@ public final class BackgroundKeepAlive: NSObject, CLLocationManagerDelegate {
     private var lastAudioSampleTime: TimeInterval = 0
     private var preparingSilentAudio = false
     private var silentAudioToken = 0
+    private var silentAudioRetryScheduled = false
     nonisolated private static let loopDuration: TimeInterval = 1_800
     nonisolated private static let loopSampleRate = 8_000
     nonisolated private static let loopFileLock = NSLock()
@@ -96,6 +99,7 @@ public final class BackgroundKeepAlive: NSObject, CLLocationManagerDelegate {
         subscriptionActivatedAt = 0
         installObserversIfNeeded()
         silentAudioWanted = true
+        Self.silentKeepAliveWanted = true
         if !LocationRefreshPresenter.shared.isActive {
             startSilentAudio()
         }
@@ -208,6 +212,8 @@ public final class BackgroundKeepAlive: NSObject, CLLocationManagerDelegate {
         invalidateBackgroundActivitySession()
         endBackgroundTask()
         silentAudioWanted = false
+        Self.silentKeepAliveWanted = false
+        silentAudioRetryScheduled = false
         stopSilentAudio(deactivateSession: true)
     }
 
@@ -457,6 +463,18 @@ public final class BackgroundKeepAlive: NSObject, CLLocationManagerDelegate {
             name: AVAudioSession.interruptionNotification,
             object: AVAudioSession.sharedInstance()
         )
+        NotificationCenter.default.addObserver(
+            self,
+            selector: #selector(handleAudioRouteChange),
+            name: AVAudioSession.routeChangeNotification,
+            object: AVAudioSession.sharedInstance()
+        )
+        NotificationCenter.default.addObserver(
+            self,
+            selector: #selector(handleMediaServicesReset),
+            name: AVAudioSession.mediaServicesWereResetNotification,
+            object: AVAudioSession.sharedInstance()
+        )
     }
 
     @objc private func handleDidEnterBackground() {
@@ -481,7 +499,24 @@ public final class BackgroundKeepAlive: NSObject, CLLocationManagerDelegate {
             }
         }
         emitStatus("app_foreground", appStateOverride: "foreground")
+        resumeSilentAudioIfNeeded()
         onForegroundResume?()
+    }
+
+    @objc private func handleAudioRouteChange() {
+        resumeSilentAudioIfNeeded()
+    }
+
+    @objc private func handleMediaServicesReset() {
+        silentPlayer = nil
+        preparingSilentAudio = false
+        resumeSilentAudioIfNeeded()
+    }
+
+    private func resumeSilentAudioIfNeeded() {
+        guard isActive, silentAudioWanted else { return }
+        guard silentPlayer?.isPlaying != true else { return }
+        startSilentAudio()
     }
 
     @objc private func handleAudioSessionReleased() {
@@ -515,6 +550,7 @@ public final class BackgroundKeepAlive: NSObject, CLLocationManagerDelegate {
             try session.setActive(true)
         } catch {
             emitAudio("keepalive_audio_failed", reason: "session", playing: false)
+            scheduleSilentAudioRetry()
             return
         }
         let wasPlaying = silentPlayer?.isPlaying == true
@@ -530,6 +566,9 @@ public final class BackgroundKeepAlive: NSObject, CLLocationManagerDelegate {
                 reason: wasPlaying ? "already_playing" : "play",
                 playing: silentPlayer.isPlaying
             )
+            if !silentPlayer.isPlaying {
+                scheduleSilentAudioRetry()
+            }
             return
         }
         guard !preparingSilentAudio else { return }
@@ -568,6 +607,21 @@ public final class BackgroundKeepAlive: NSObject, CLLocationManagerDelegate {
             reason: wasPlaying ? "already_playing" : "play",
             playing: silentPlayer?.isPlaying == true
         )
+        if silentPlayer?.isPlaying != true {
+            scheduleSilentAudioRetry()
+        }
+    }
+
+    /// One delayed retry. A later route change or foreground return can try again.
+    private func scheduleSilentAudioRetry() {
+        guard silentAudioWanted, !silentAudioRetryScheduled else { return }
+        silentAudioRetryScheduled = true
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) { [weak self] in
+            guard let self else { return }
+            self.silentAudioRetryScheduled = false
+            guard self.silentAudioWanted, self.silentPlayer?.isPlaying != true else { return }
+            self.startSilentAudio()
+        }
     }
 
     private func stopSilentAudio(deactivateSession: Bool) {

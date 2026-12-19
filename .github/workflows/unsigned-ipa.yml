@@ -65,6 +65,10 @@ jobs:
             Reloc/Core/Swift/MapLinkParser.swift \
             Reloc/Core/Swift/CoordinateTransform.swift
           "$RUNNER_TEMP/maplink-tests"
+          swiftc -o "$RUNNER_TEMP/drift-tests" \
+            Tests/StationaryDriftTests.swift \
+            Reloc/Core/Swift/CoordinateTransform.swift
+          "$RUNNER_TEMP/drift-tests"
 
       - name: Show Xcode and the Reloc scheme
         run: |
