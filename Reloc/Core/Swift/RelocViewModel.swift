@@ -3208,9 +3208,11 @@ public final class RelocViewModel: ObservableObject {
 
         guard isRestoreRefreshGuideActive else { return }
 
-        if status == .denied || status == .restricted {
-            // User just toggled Location Services OFF -> start 5s countdown in PiP!
-            startRestoreRefreshCountdown()
+        if status == .denied || status == .restricted || !CLLocationManager.locationServicesEnabled() {
+            // The system Location Services switch can turn off without changing this app's authorization.
+            noteLocationServicesDisabledDuringRestoreGuide()
+        } else if locationRefreshSawServicesOff, CLLocationManager.locationServicesEnabled() {
+            noteLocationServicesReenabledDuringRestoreGuide()
         } else if (prev == .denied || prev == .restricted)
             && (status == .authorizedAlways || status == .authorizedWhenInUse) {
             refreshCountdownTask?.cancel()
@@ -3236,6 +3238,7 @@ public final class RelocViewModel: ObservableObject {
         refreshCountdownTask = nil
         isRestoreRefreshGuideActive = true
         isRestoringRealLocation = true
+        locationRefreshSawServicesOff = false
         lastRestoreAuthStatus = coreLocation.authorizationStatus
         LocationRefreshPresenter.shared.startLocationRefreshGuide(
             countdownSeconds: LongJumpPlanner.restoreCountdownSeconds,
@@ -3246,6 +3249,7 @@ public final class RelocViewModel: ObservableObject {
             headline: L10n.tr("pip.step1.headline"),
             subtitle: L10n.tr("pip.step1.restore.subtitle")
         )
+        startLocationServicesPoll()
         scheduleSettingsJumpAfterGuide { $0.isRestoreRefreshGuideActive }
     }
 
@@ -3261,6 +3265,7 @@ public final class RelocViewModel: ObservableObject {
         refreshCountdownTask = nil
         isRestoreRefreshGuideActive = true
         isRestoringRealLocation = true
+        locationRefreshSawServicesOff = false
         lastRestoreAuthStatus = coreLocation.authorizationStatus
         LocationRefreshPresenter.shared.startLocationRefreshGuide(
             countdownSeconds: LongJumpPlanner.restoreCountdownSeconds,
@@ -3271,6 +3276,7 @@ public final class RelocViewModel: ObservableObject {
             headline: L10n.tr("pip.step1.headline"),
             subtitle: L10n.tr("pip.step1.restore.subtitle")
         )
+        startLocationServicesPoll()
         guard !skipAutoSettingsJump else { return }
         scheduleSettingsJumpAfterGuide(stillNeeded: { $0.isRestoreRefreshGuideActive })
     }
@@ -4079,10 +4085,34 @@ public final class RelocViewModel: ObservableObject {
     }
 
     private func noteLocationServicesDisabledDuringGuide() {
+        if isRestoreRefreshGuideActive {
+            noteLocationServicesDisabledDuringRestoreGuide()
+            return
+        }
         guard isLocationRefreshGuideActive, snapshot.isRunning, !locationRefreshSawDisabled else { return }
         locationRefreshSawDisabled = true
         locationRefreshSawServicesOff = true
         startLocationRefreshCountdown()
+    }
+
+    private func noteLocationServicesDisabledDuringRestoreGuide() {
+        guard isRestoreRefreshGuideActive, !locationRefreshSawServicesOff else { return }
+        locationRefreshSawServicesOff = true
+        startRestoreRefreshCountdown()
+    }
+
+    private func noteLocationServicesReenabledDuringRestoreGuide() {
+        guard isRestoreRefreshGuideActive, locationRefreshSawServicesOff else { return }
+        locationRefreshSawServicesOff = false
+        refreshCountdownTask?.cancel()
+        refreshCountdownTask = nil
+        LocationRefreshPresenter.shared.updateLocationRefresh(
+            step: 3,
+            headline: L10n.tr("pip.step3.restoring.headline"),
+            subtitle: L10n.tr("pip.step3.restoring.subtitle")
+        )
+        coreLocation.requestAndStart()
+        coreLocation.pulseForAccessoryLock(requestSingleFix: true)
     }
 
     private func noteLocationServicesReenabledDuringGuide() {
@@ -4111,15 +4141,20 @@ public final class RelocViewModel: ObservableObject {
         locationServicesPollTask?.cancel()
         locationServicesPollTask = Task { @MainActor [weak self] in
             while !Task.isCancelled {
-                guard let self, self.isLocationRefreshGuideActive, self.snapshot.isRunning else { return }
+                guard let self, self.isLocationRefreshGuideActive || self.isRestoreRefreshGuideActive else { return }
                 let enabled = await Task.detached {
                     CLLocationManager.locationServicesEnabled()
                 }.value
-                guard !Task.isCancelled, self.isLocationRefreshGuideActive else { return }
+                guard !Task.isCancelled,
+                      self.isLocationRefreshGuideActive || self.isRestoreRefreshGuideActive else { return }
                 if !enabled {
                     self.noteLocationServicesDisabledDuringGuide()
                 } else if self.locationRefreshSawServicesOff {
-                    self.noteLocationServicesReenabledDuringGuide()
+                    if self.isRestoreRefreshGuideActive {
+                        self.noteLocationServicesReenabledDuringRestoreGuide()
+                    } else {
+                        self.noteLocationServicesReenabledDuringGuide()
+                    }
                 }
                 try? await Task.sleep(nanoseconds: 400_000_000)
             }
