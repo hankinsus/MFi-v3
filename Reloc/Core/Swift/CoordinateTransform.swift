@@ -5,6 +5,17 @@ import Foundation
 /// Uses a precise Mainland China boundary polygon with explicit exclusions for Hong Kong,
 /// Macau, Kinmen, and Matsu (while Taiwan, Japan, Korea, Southeast Asia, and all other
 /// overseas regions remain strictly untouched WGS-84).
+/// Map span requested by the compass button. Portrait street zoom is about 280 m wide and 520 m tall.
+public struct MapNeighborhoodSpan: Equatable, Sendable {
+    public var latitudinalMeters: Double
+    public var longitudinalMeters: Double
+
+    public init(latitudinalMeters: Double, longitudinalMeters: Double) {
+        self.latitudinalMeters = latitudinalMeters
+        self.longitudinalMeters = longitudinalMeters
+    }
+}
+
 public struct TargetLocation: Equatable, Sendable {
     public var latitude: Double
     public var longitude: Double

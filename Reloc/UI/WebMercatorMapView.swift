@@ -21,7 +21,7 @@ struct WebMercatorMapView: UIViewRepresentable {
     var userCoordinate: CLLocationCoordinate2D? = nil
     let mapSource: MapSource
     @Binding var cameraTarget: CLLocationCoordinate2D?
-    @Binding var cameraSpanMeters: Double?
+    @Binding var cameraNeighborhood: MapNeighborhoodSpan?
     var tileRefreshID: Int = 0
     let onTapCoordinate: (CLLocationCoordinate2D) -> Void
     var onRegionChange: ((MKCoordinateRegion) -> Void)? = nil
@@ -88,8 +88,12 @@ struct WebMercatorMapView: UIViewRepresentable {
 
         if let target = cameraTarget {
             let desiredZoom: Double
-            if let meters = cameraSpanMeters, meters > 0 {
-                desiredZoom = uiView.zoomForVisibleMeters(meters, latitude: target.latitude)
+            if let neighborhood = cameraNeighborhood {
+                desiredZoom = uiView.zoomForNeighborhood(
+                    latitudinalMeters: neighborhood.latitudinalMeters,
+                    longitudinalMeters: neighborhood.longitudinalMeters,
+                    latitude: target.latitude
+                )
             } else {
                 desiredZoom = uiView.currentZoom
             }
@@ -98,7 +102,7 @@ struct WebMercatorMapView: UIViewRepresentable {
             uiView.reloadVisibleTiles()
             DispatchQueue.main.async {
                 cameraTarget = nil
-                cameraSpanMeters = nil
+                cameraNeighborhood = nil
             }
         }
     }
@@ -415,13 +419,16 @@ final class WebMercatorCanvasView: UIView, UIGestureRecognizerDelegate {
         }
     }
 
-    /// Zoom that shows about `meters` of latitude across the current map height.
-    func zoomForVisibleMeters(_ meters: Double, latitude: Double) -> Double {
+    /// Zoom that shows the requested neighborhood. The wider fit is used so both the
+    /// requested width and height remain visible. On a portrait map that is about
+    /// `longitudinalMeters` across the screen.
+    func zoomForNeighborhood(latitudinalMeters: Double, longitudinalMeters: Double, latitude: Double) -> Double {
+        let width = max(Double(bounds.width), 1)
         let height = max(Double(bounds.height), 1)
-        let visibleMeters = max(meters, 1)
         let cosLat = max(0.01, cos(latitude * .pi / 180.0))
-        let zoom = log2(156_543.03392 * cosLat * height / visibleMeters)
-        return min(maxZoom, max(minZoom, zoom))
+        let zoomForWidth = log2(156_543.03392 * cosLat * width / max(longitudinalMeters, 1))
+        let zoomForHeight = log2(156_543.03392 * cosLat * height / max(latitudinalMeters, 1))
+        return min(maxZoom, max(minZoom, min(zoomForWidth, zoomForHeight)))
     }
 
     func reloadVisibleTiles() {

@@ -178,8 +178,8 @@ public final class RelocViewModel: ObservableObject {
     @Published public var routePlanningNotice: String?
     @Published public var importedRouteTitle: String?
     @Published public var pendingCameraFocus: CLLocationCoordinate2D?
-    /// When set, the next camera focus also zooms to this neighborhood span in meters.
-    @Published public var pendingCameraSpanMeters: Double?
+    /// When set, the next camera focus also zooms to this neighborhood span.
+    @Published public var pendingCameraNeighborhood: MapNeighborhoodSpan?
     private var freehandBasePoints: [RoutePoint] = []
     private var freehandUndoStack: [[RoutePoint]] = []
     private var isCurrentRouteImportedGPX = false
@@ -4542,15 +4542,15 @@ public final class RelocViewModel: ObservableObject {
 
     /// Fresh location sample for the map. Does not start a spoof session or open Location Services.
     /// Idle requests take one sample and then stop, so later GPS callbacks do not move the map.
-    public func refreshMapLocation(recenterWhenSampleArrives: Bool = false, neighborhoodMeters: Double? = nil) {
+    public func refreshMapLocation(recenterWhenSampleArrives: Bool = false, neighborhood: MapNeighborhoodSpan? = nil) {
         if snapshot.isRunning {
             keepAlive.nudgeLocationSubscription()
             return
         }
         pendingExplicitMapLocationSample = true
         pendingExplicitMapRecenter = recenterWhenSampleArrives
-        if let neighborhoodMeters {
-            pendingCameraSpanMeters = neighborhoodMeters
+        if let neighborhood {
+            pendingCameraNeighborhood = neighborhood
         }
         coreLocation.requestOneShot()
     }

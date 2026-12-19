@@ -24,11 +24,12 @@ struct MapPickerView: View {
     @StateObject private var searchCompleter = LocationSearchCompleter()
     @FocusState private var isSearchFocused: Bool
     @State private var cameraTarget: CLLocationCoordinate2D?
-    @State private var cameraSpanMeters: Double?
+    @State private var cameraNeighborhood: MapNeighborhoodSpan?
     @State private var tileRefreshID = 0
     @State private var pendingFlyToRealLocation = false
     @State private var didPerformInitialMapLoad = false
-    private let compassNeighborhoodMeters: Double = 380
+    /// Portrait compass zoom from the user's street-level screenshot: about 280 m wide and 520 m tall.
+    private let compassNeighborhood = MapNeighborhoodSpan(latitudinalMeters: 520, longitudinalMeters: 280)
     @State private var visibleMapRegion: MKCoordinateRegion?
     private enum ActiveMapSheet: Identifiable {
         case manualCoordinate
@@ -113,7 +114,7 @@ struct MapPickerView: View {
                     userCoordinate: viewModel.displayedUserMapCoordinate,
                     mapSource: viewModel.mapSource,
                     cameraTarget: $cameraTarget,
-                    cameraSpanMeters: $cameraSpanMeters,
+                    cameraNeighborhood: $cameraNeighborhood,
                     tileRefreshID: tileRefreshID,
                     onTapCoordinate: { coord in
                         handleMapTap(coord)
@@ -150,7 +151,7 @@ struct MapPickerView: View {
                     userCoordinate: viewModel.displayedUserMapCoordinate,
                     mapStyle: viewModel.mapStyle,
                     cameraTarget: $cameraTarget,
-                    cameraSpanMeters: $cameraSpanMeters,
+                    cameraNeighborhood: $cameraNeighborhood,
                     tileRefreshID: tileRefreshID,
                     onTapCoordinate: { coord in
                         handleMapTap(coord)
@@ -252,9 +253,9 @@ struct MapPickerView: View {
             didPerformInitialMapLoad = true
             if let coord = viewModel.pendingCameraFocus {
                 cameraTarget = coord
-                cameraSpanMeters = viewModel.pendingCameraSpanMeters
+                cameraNeighborhood = viewModel.pendingCameraNeighborhood
                 viewModel.pendingCameraFocus = nil
-                viewModel.pendingCameraSpanMeters = nil
+                viewModel.pendingCameraNeighborhood = nil
             } else if cameraTarget == nil {
                 cameraTarget = viewModel.activeMapCoordinate
             }
@@ -268,9 +269,9 @@ struct MapPickerView: View {
         .relocOnChange(of: pendingCameraFocusKey) { _ in
             if let coord = viewModel.pendingCameraFocus {
                 cameraTarget = coord
-                cameraSpanMeters = viewModel.pendingCameraSpanMeters
+                cameraNeighborhood = viewModel.pendingCameraNeighborhood
                 viewModel.pendingCameraFocus = nil
-                viewModel.pendingCameraSpanMeters = nil
+                viewModel.pendingCameraNeighborhood = nil
             }
         }
         .relocOnChange(of: viewModel.coreLocation.latest) { latest in
@@ -580,8 +581,8 @@ struct MapPickerView: View {
             MapHUDIconButton(systemName: viewModel.isFollowingRealLocation ? "safari.fill" : "safari") {
                 pendingFlyToRealLocation = false
                 tileRefreshID += 1
-                cameraSpanMeters = compassNeighborhoodMeters
-                viewModel.pendingCameraSpanMeters = compassNeighborhoodMeters
+                cameraNeighborhood = compassNeighborhood
+                viewModel.pendingCameraNeighborhood = compassNeighborhood
                 if viewModel.snapshot.isRunning {
                     viewModel.refreshMapLocation()
                     cameraTarget = viewModel.activeMapCoordinate
@@ -589,7 +590,7 @@ struct MapPickerView: View {
                     viewModel.beginFollowingRealLocation()
                     viewModel.refreshMapLocation(
                         recenterWhenSampleArrives: true,
-                        neighborhoodMeters: compassNeighborhoodMeters
+                        neighborhood: compassNeighborhood
                     )
                     cameraTarget = viewModel.displayedUserMapCoordinate ?? viewModel.activeMapCoordinate
                 }
@@ -1926,7 +1927,7 @@ private struct InteractiveMKMapView: UIViewRepresentable {
     var userCoordinate: CLLocationCoordinate2D? = nil
     let mapStyle: MapDisplayStyle
     @Binding var cameraTarget: CLLocationCoordinate2D?
-    @Binding var cameraSpanMeters: Double?
+    @Binding var cameraNeighborhood: MapNeighborhoodSpan?
     var tileRefreshID: Int = 0
     let onTapCoordinate: (CLLocationCoordinate2D) -> Void
     var onRegionChange: ((MKCoordinateRegion) -> Void)? = nil
@@ -2114,11 +2115,12 @@ private struct InteractiveMKMapView: UIViewRepresentable {
 
         if let target = cameraTarget, !context.coordinator.userIsInteracting {
             let span: MKCoordinateSpan
-            if let meters = cameraSpanMeters, meters > 0 {
+            let lockNeighborhood = cameraNeighborhood != nil
+            if let neighborhood = cameraNeighborhood {
                 span = MKCoordinateRegion(
                     center: target,
-                    latitudinalMeters: meters,
-                    longitudinalMeters: meters
+                    latitudinalMeters: neighborhood.latitudinalMeters,
+                    longitudinalMeters: neighborhood.longitudinalMeters
                 ).span
             } else if mapView.region.span.latitudeDelta > 0.25 {
                 span = MKCoordinateSpan(latitudeDelta: 0.02, longitudeDelta: 0.02)
@@ -2126,33 +2128,41 @@ private struct InteractiveMKMapView: UIViewRepresentable {
                 span = mapView.region.span
             }
             context.coordinator.appliedTileRefreshID = tileRefreshID
-            settleMapCamera(mapView, center: target, span: span)
+            settleMapCamera(mapView, center: target, span: span, keepExactSpan: lockNeighborhood)
+            let appliedNeighborhood = cameraNeighborhood
             DispatchQueue.main.async {
                 cameraTarget = nil
-                cameraSpanMeters = nil
+                if cameraNeighborhood == appliedNeighborhood {
+                    cameraNeighborhood = nil
+                }
             }
         }
     }
 
     /// A long jump can leave MapKit on a blank grid if the region change is coalesced.
     /// Widen the span, then settle back, so tiles reload without a manual pinch.
-    private func settleMapCamera(_ mapView: MKMapView, center: CLLocationCoordinate2D, span: MKCoordinateSpan) {
-        let wide = MKCoordinateRegion(
-            center: center,
-            span: MKCoordinateSpan(
-                latitudeDelta: min(max(span.latitudeDelta * 1.35, 0.02), 60),
-                longitudeDelta: min(max(span.longitudeDelta * 1.35, 0.02), 60)
+    private func settleMapCamera(
+        _ mapView: MKMapView,
+        center: CLLocationCoordinate2D,
+        span: MKCoordinateSpan,
+        keepExactSpan: Bool = false
+    ) {
+        // A 0.02° floor is about 2 km. Compass zoom is tighter than that, and the old floor
+        // plus an immediate setVisibleMapRect of the widened rect left the map zoomed out.
+        if !keepExactSpan {
+            let wide = MKCoordinateRegion(
+                center: center,
+                span: MKCoordinateSpan(
+                    latitudeDelta: min(max(span.latitudeDelta * 1.35, span.latitudeDelta), 60),
+                    longitudeDelta: min(max(span.longitudeDelta * 1.35, span.longitudeDelta), 60)
+                )
             )
-        )
-        mapView.setRegion(wide, animated: false)
+            mapView.setRegion(wide, animated: false)
+        }
         let settled = MKCoordinateRegion(center: center, span: span)
+        mapView.setRegion(settled, animated: false)
         DispatchQueue.main.async {
-            mapView.setRegion(settled, animated: true)
-            mapView.setVisibleMapRect(
-                mapView.visibleMapRect,
-                edgePadding: UIEdgeInsets(top: 1, left: 1, bottom: 1, right: 1),
-                animated: false
-            )
+            mapView.setRegion(settled, animated: false)
         }
     }
 
