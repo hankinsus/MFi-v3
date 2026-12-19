@@ -37,6 +37,7 @@
 		BBC24FD21B0D4ECB05A9EE9B /* ConfigurationView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F94F5AC44A491F85A40468C5 /* ConfigurationView.swift */; };
 		BC282DDAB891FF38996E2FA3 /* RLASN1DER.m in Sources */ = {isa = PBXBuildFile; fileRef = 838BE0F1264239EB51809DAC /* RLASN1DER.m */; };
 		C7C20C2562D2ECA1CB57F2ED /* CredentialStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = C228CB38BBF6624A23FCE122 /* CredentialStore.swift */; };
+		C0A1B2C3D4E5F60718293A4B /* CoordinateTransform.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0A1B2C3D4E5F60718293A4B /* CoordinateTransform.swift */; };
 		CB5CDD966D6CBD41B143BB84 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 5E174E4E40873ACEF78744DF /* Assets.xcassets */; };
 		D90B08DE6CBDAB0F522476F8 /* WebMercatorMapView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C3BA8E218C73FE7D2B1330A4 /* WebMercatorMapView.swift */; };
 		E959641BFF11A7EB286C2A34 /* AppIntents.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 590780C5280F26310966607E /* AppIntents.framework */; };
@@ -106,6 +107,7 @@
 		B754D1F8BA54B55F5940CBB9 /* Reloc-Bridging-Header.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = "Reloc-Bridging-Header.h"; sourceTree = "<group>"; };
 		B926E35FCC050467E99896A1 /* zh-Hans */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "zh-Hans"; path = "zh-Hans.lproj/Localizable.strings"; sourceTree = "<group>"; };
 		C228CB38BBF6624A23FCE122 /* CredentialStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CredentialStore.swift; sourceTree = "<group>"; };
+		D0A1B2C3D4E5F60718293A4B /* CoordinateTransform.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CoordinateTransform.swift; sourceTree = "<group>"; };
 		C3BA8E218C73FE7D2B1330A4 /* WebMercatorMapView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WebMercatorMapView.swift; sourceTree = "<group>"; };
 		CB14CC02951EAC5F9F696222 /* IAP2Link.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IAP2Link.swift; sourceTree = "<group>"; };
 		CED8E0AAF25D4930FAC27968 /* RLVirtualAccessoryTransport.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = RLVirtualAccessoryTransport.h; sourceTree = "<group>"; };
@@ -162,6 +164,7 @@
 				1C1ADF34515318AD11ECF92B /* AccessoryLocationSession.swift */,
 				50A0982D349BA617CD166AB5 /* BackgroundKeepAlive.swift */,
 				C228CB38BBF6624A23FCE122 /* CredentialStore.swift */,
+				D0A1B2C3D4E5F60718293A4B /* CoordinateTransform.swift */,
 				A11C0DE10000000000000013 /* MFiCredentialKeychain.swift */,
 				A11C0DE10000000000000011 /* MFiCredentialLogic.swift */,
 				587A6FC76756AF6490EEF335 /* GPXCodec.swift */,
@@ -340,6 +343,7 @@
 				77F2DAFBFEBC1BAE94D918C8 /* BackgroundKeepAlive.swift in Sources */,
 				BBC24FD21B0D4ECB05A9EE9B /* ConfigurationView.swift in Sources */,
 				C7C20C2562D2ECA1CB57F2ED /* CredentialStore.swift in Sources */,
+				C0A1B2C3D4E5F60718293A4B /* CoordinateTransform.swift in Sources */,
 				F88FD22958CCC6896FC0C976 /* DocumentPickerSheet.swift in Sources */,
 				30C4DF91A66A8ACC2F6FBF78 /* FavoriteEditorSheet.swift in Sources */,
 				EE3F4FFBC38C820252370340 /* FreehandDrawingOverlay.swift in Sources */,
