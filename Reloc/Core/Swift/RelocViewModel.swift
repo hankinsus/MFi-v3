@@ -755,14 +755,14 @@ public final class RelocViewModel: ObservableObject {
         }
     }
 
-    private struct StoredDiagnosticEvent: Codable {
+    nonisolated private struct StoredDiagnosticEvent: Codable, Sendable {
         var timestamp: Date
         var name: String
         var detail: String
         var isError: Bool
     }
 
-    private static var diagnosticLogURL: URL {
+    nonisolated private static var diagnosticLogURL: URL {
         let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
             ?? FileManager.default.temporaryDirectory
         return base.appendingPathComponent("reloc-diagnostics.json")
