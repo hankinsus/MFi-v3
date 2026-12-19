@@ -25,7 +25,7 @@ public enum MapLinkParser {
         guard !text.isEmpty else { return nil }
         if let urlString = firstURLString(in: text), let url = URL(string: urlString) {
             if let place = parseURL(url) { return place }
-            if let place = parseEmbedded(in: fullyDecode(urlString)) { return place }
+            return parseEmbedded(in: fullyDecode(urlString))
         }
         if let place = parseEmbedded(in: fullyDecode(text)) { return place }
         return parseLooseCoordinate(text)
