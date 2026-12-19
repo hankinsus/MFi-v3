@@ -264,12 +264,14 @@ private func testAcquisitionCurve() {
         check(frame.fixQuality == 1, "sample \(index) stays quality 1, never a void fix")
         check(frame.satellites >= previousSats, "satellites do not drop at \(index)")
         check(frame.hdop <= previousHdop + 0.001, "HDOP does not worsen at \(index)")
-        check(frame.satellites >= 11 && frame.satellites <= 12, "satellite count stays high authority")
-        check(frame.hdop >= 0.4 && frame.hdop <= 0.5, "HDOP stays in the 0.4–0.5 band")
+        check(frame.satellites >= 6 && frame.satellites <= 12, "satellite count stays in the cold-start range")
+        check(frame.hdop >= 0.7 && frame.hdop <= 2.2, "HDOP stays on the cold-start curve")
         previousSats = frame.satellites
         previousHdop = frame.hdop
     }
-    check(NMEAAcquisitionProfile.settled.satellites == 12 && NMEAAcquisitionProfile.settled.hdop == 0.4, "settled fix stays high authority")
+    check(NMEAAcquisitionProfile.frame(sampleIndex: 0).satellites == 6 && NMEAAcquisitionProfile.frame(sampleIndex: 0).hdop == 2.2, "cold start begins at 6 satellites and HDOP 2.2")
+    check(NMEAAcquisitionProfile.settled.satellites == 11 && NMEAAcquisitionProfile.settled.hdop == 0.7, "settled fix ends the cold-start ramp")
+    check(NMEAAcquisitionProfile.frame(sampleIndex: 0).hdop > NMEAAcquisitionProfile.settled.hdop, "warm-up starts looser than the settled fix")
 }
 
 private func testUpdateConfirmationBarrier() {

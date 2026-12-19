@@ -538,9 +538,10 @@ public final class AccessoryLocationSession {
     private func sendInterval(burstActive: Bool, movingCap: TimeInterval?) -> TimeInterval {
         stateLock.lock()
         let interval = liveIntervalSeconds
-        let burst = liveBurstIntervalSeconds
         stateLock.unlock()
-        if burstActive { return burst }
+        // Auto mode may store a slower burst cadence for coarse fixes. While the burst is active,
+        // the accessory still sends at 4 Hz so lock-on is not delayed by a 0.5 s interval.
+        if burstActive { return 0.25 }
         if let movingCap { return min(interval, movingCap) }
         return interval
     }
@@ -906,7 +907,7 @@ public final class AccessoryLocationSession {
                     let nextDue = activeSentences.map { id -> TimeInterval in
                         let last = lastSent[id] ?? -.infinity
                         let minReq = minIntervals[id] ?? 0.25
-                        let required = burstActive ? max(effectiveInterval, minReq) : max(effectiveInterval, minReq)
+                        let required = burstActive ? max(0.25, minReq) : max(effectiveInterval, minReq)
                         return last.isFinite ? (last + required) : now
                     }.min() ?? (now + 1.0)
                     pollSlice = min(2.0, max(0.01, nextDue - now))
@@ -1031,7 +1032,7 @@ public final class AccessoryLocationSession {
                     let due = activeSentences.sorted().filter { id in
                         let last = lastSent[id] ?? -.infinity
                         let minReq = minIntervals[id] ?? 0.25
-                        let required = max(effectiveInterval, minReq)
+                        let required = burstActive ? max(0.25, minReq) : max(effectiveInterval, minReq)
                         return tickNow - last >= required
                     }
                     if isInjectionSuspended() {
@@ -1042,8 +1043,9 @@ public final class AccessoryLocationSession {
                     }
                     if !due.isEmpty {
                         let (confirmed, jitter) = isConfirmedAndJitter()
-                        // Continuous drift stays within 0.08 m, including while the lock is still open.
-                        let effectiveStationaryJitter = jitter
+                        // Only apply stationary micro-jitter after CoreLocation confirms lock.
+                        // Unconfirmed 4 Hz hops otherwise look like motion while speed stays 0.
+                        let effectiveStationaryJitter = confirmed && jitter
                         var target: TargetLocation
                         if let driver = trajectoryDriver {
                             let step = driver.advance(toMonotonicTime: tickNow, stationaryJitter: effectiveStationaryJitter)

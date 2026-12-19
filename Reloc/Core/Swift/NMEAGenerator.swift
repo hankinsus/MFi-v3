@@ -224,8 +224,8 @@ public struct NMEATelemetrySynthesizer: Sendable {
     private var ticksUntilGeoidStep: Int
 
     public init() {
-        self.satellites = 12
-        self.hdop = 0.45
+        self.satellites = Int.random(in: 10...12)
+        self.hdop = 0.5
         self.geoidJitterMeters = 0.0
         self.trackedCourseDegrees = Double.random(in: 1.0...359.0)
         self.ticksUntilSatelliteStep = Int.random(in: 10...22)
@@ -276,23 +276,34 @@ public struct NMEATelemetrySynthesizer: Sendable {
                 } else {
                     delta = Bool.random() ? 1 : -1
                 }
-                satellites = min(12, max(11, satellites + delta))
+                satellites = min(12, max(8, satellites + delta))
                 ticksUntilSatelliteStep = Int.random(in: 12...28)
             }
 
             ticksUntilHdopStep -= 1
             if ticksUntilHdopStep <= 0 {
-                // Keep the locked fix inside the high-authority band, 0.4–0.5.
-                let delta = hdop <= 0.4 ? 0.1 : (hdop >= 0.5 ? -0.1 : (Bool.random() ? 0.1 : -0.1))
-                hdop = ((min(0.5, max(0.4, hdop + delta))) * 10.0).rounded() / 10.0
+                // Mildly correlate HDOP with locked satellite count while keeping accuracy crisp (0.5–0.9).
+                let targetHdop = satellites >= 11 ? 0.6 : (satellites >= 10 ? 0.7 : 0.8)
+                let biasUp = hdop < targetHdop
+                let delta: Double
+                if hdop <= 0.5 {
+                    delta = 0.1
+                } else if hdop >= 0.9 {
+                    delta = -0.1
+                } else if Double.random(in: 0..<1) < 0.65 {
+                    delta = biasUp ? 0.1 : -0.1
+                } else {
+                    delta = biasUp ? -0.1 : 0.1
+                }
+                hdop = ((min(0.9, max(0.5, hdop + delta))) * 10.0).rounded() / 10.0
                 ticksUntilHdopStep = Int.random(in: 6...14)
             }
 
             effectiveSatellites = satellites
             effectiveHdop = hdop
         } else {
-            effectiveSatellites = 12
-            effectiveHdop = 0.45
+            effectiveSatellites = max(10, satellites)
+            effectiveHdop = 0.5
         }
 
         // 3. Speed & course: preserve real motion kinematics; add realistic stationary receiver noise when idle.

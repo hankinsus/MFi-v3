@@ -222,9 +222,12 @@ public final class BackgroundKeepAlive: NSObject, CLLocationManagerDelegate {
         let now = Self.monotonicNow
         guard now - lastRefreshToggleAt >= 1.5 else { return }
         lastRefreshToggleAt = now
-        // Location Services OFF invalidates the session object even when the reference is still non-nil.
-        // Rebuild it in the background as well, otherwise the stale session never comes back.
-        invalidateBackgroundActivitySession()
+        let inBackground = UIApplication.shared.applicationState == .background
+        // Avoid tearing down an existing CLBackgroundActivitySession while in the background.
+        // If Location Services was previously disabled, authorization recovery recreates it.
+        if !inBackground {
+            invalidateBackgroundActivitySession()
+        }
         startBackgroundActivitySessionIfAvailable()
         startBackgroundLocation(forceRestart: false)
         if isLocationUpdating {
@@ -469,6 +472,9 @@ public final class BackgroundKeepAlive: NSObject, CLLocationManagerDelegate {
     @objc private func handleWillEnterForeground() {
         guard isActive else { return }
         if locationSubscriptionActive {
+            if backgroundActivitySession == nil {
+                startBackgroundActivitySessionIfAvailable()
+            }
             startBackgroundLocation(forceRestart: false)
             if !keepTransientTaskActive {
                 endBackgroundTask()
