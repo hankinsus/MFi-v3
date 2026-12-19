@@ -113,6 +113,42 @@ public enum LongJumpPlanner {
         return .reestablishSession
     }
 
+    /// Shortcuts still jump only past the screening radius. In-app starts guide until
+    /// the accessory fix is confirmed, including targets inside this radius.
+    public static func inAppStartShouldRefreshAfterAuth(distanceFromRealMeters: Double?) -> Bool {
+        guard let distanceFromRealMeters, distanceFromRealMeters.isFinite else { return false }
+        return distanceFromRealMeters > screeningRadiusMeters
+    }
+
+    /// Auto countdown ladder. A jump of 15 km or less starts at 3s. A farther jump starts at 6s.
+    /// Each pass that ends without the location change taking effect advances one step,
+    /// then stays at 18s.
+    public static let autoCountdownLadderSeconds: [Int] = [3, 6, 10, 15, 18]
+
+    /// Restore-to-real always counts down for this long. Completion is still a fresh real fix.
+    public static let restoreCountdownSeconds: Int = 3
+
+    public static func locationServicesCountdownSeconds(isDistant: Bool, attempt: Int) -> Int {
+        let ladder = autoCountdownLadderSeconds
+        let startIndex = isDistant ? 1 : 0
+        let index = min(ladder.count - 1, startIndex + max(0, attempt))
+        return ladder[index]
+    }
+
+    /// An in-app pin update past 15 km from the real position uses the same refresh,
+    /// except a small move of a fix that has already locked.
+    public static func inAppUpdateShouldRefreshAfterAuth(
+        distanceFromRealMeters: Double?,
+        moveStrategy: LongJumpStrategy,
+        locationAlreadyConfirmed: Bool
+    ) -> Bool {
+        guard inAppStartShouldRefreshAfterAuth(distanceFromRealMeters: distanceFromRealMeters) else {
+            return false
+        }
+        if moveStrategy == .reestablishSession { return true }
+        return !locationAlreadyConfirmed
+    }
+
     public static func classifyReportedFix(
         targetLatitude: Double,
         targetLongitude: Double,

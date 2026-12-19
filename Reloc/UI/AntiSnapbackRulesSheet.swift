@@ -87,8 +87,6 @@ struct AntiSnapbackRulesSheet: View {
                                 .foregroundStyle(.tertiary)
                         }
                     }
-                } footer: {
-                    Text(L10n.tr("proxy_rules.warning.footer"))
                 }
             }
             .navigationTitle(L10n.tr("proxy_rules.title"))

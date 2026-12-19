@@ -73,6 +73,22 @@ public enum MapDisplayStyle: String, CaseIterable, Codable, Identifiable, Sendab
     }
 }
 
+public enum WifiModeSetting: Int, CaseIterable, Codable, Identifiable, Sendable {
+    case auto = 0
+    case on = 1
+    case off = 2
+
+    public var id: Int { rawValue }
+
+    public var title: String {
+        switch self {
+        case .auto: return L10n.tr("settings.wifi_mode.auto")
+        case .on: return L10n.tr("settings.wifi_mode.on")
+        case .off: return L10n.tr("settings.wifi_mode.off")
+        }
+    }
+}
+
 public enum RefreshCountdownPreset: Int, CaseIterable, Codable, Identifiable, Sendable {
     case auto = 0
     case sec7 = 7
@@ -93,7 +109,7 @@ public enum RefreshCountdownPreset: Int, CaseIterable, Codable, Identifiable, Se
     public func effectiveSeconds(isDistant: Bool) -> Int {
         switch self {
         case .auto:
-            return isDistant ? 18 : 7
+            return LongJumpPlanner.locationServicesCountdownSeconds(isDistant: isDistant, attempt: 0)
         case .sec7, .sec15, .sec30:
             return rawValue
         }
@@ -296,6 +312,8 @@ public final class CredentialStore {
         static let gcj02Correction = "reloc.gcj02Correction"
         static let microJitter = "reloc.microJitter"
         static let backgroundLocationIndicator = "reloc.backgroundLocationIndicator"
+        static let showDiagnosticsTab = "reloc.showDiagnosticsTab"
+        static let wifiModeSetting = "reloc.wifiModeSetting"
         static let appearance = "reloc.appearance"
         static let language = L10n.languageDefaultsKey
         static let mapStyle = "reloc.mapStyle"
@@ -318,12 +336,15 @@ public final class CredentialStore {
         static let lastLatitude = "reloc.lastLat"
         static let lastLongitude = "reloc.lastLon"
         static let lastAltitude = "reloc.lastAlt"
+        static let hasUserTarget = "reloc.hasUserTarget"
+        static let locationServicesShortcutReady = "reloc.locationServicesShortcutReady"
     }
 
     public var intervalSeconds: Double {
         get {
+            guard defaults.object(forKey: Keys.interval) != nil else { return 2.0 }
             let v = defaults.double(forKey: Keys.interval)
-            return v >= 1.0 ? v : 1.0
+            return v >= 1.0 ? v : 2.0
         }
         set { defaults.set(max(1.0, newValue), forKey: Keys.interval) }
     }
@@ -342,8 +363,28 @@ public final class CredentialStore {
     }
 
     public var microJitterEnabled: Bool {
-        get { defaults.bool(forKey: Keys.microJitter) }
+        get {
+            if defaults.object(forKey: Keys.microJitter) == nil { return true }
+            return defaults.bool(forKey: Keys.microJitter)
+        }
         set { defaults.set(newValue, forKey: Keys.microJitter) }
+    }
+
+    public var showDiagnosticsTab: Bool {
+        get {
+            if defaults.object(forKey: Keys.showDiagnosticsTab) == nil { return true }
+            return defaults.bool(forKey: Keys.showDiagnosticsTab)
+        }
+        set { defaults.set(newValue, forKey: Keys.showDiagnosticsTab) }
+    }
+
+    /// New key so the old on/off bool does not trap anyone away from 自动.
+    public var wifiModeSetting: WifiModeSetting {
+        get {
+            guard defaults.object(forKey: Keys.wifiModeSetting) != nil else { return .auto }
+            return WifiModeSetting(rawValue: defaults.integer(forKey: Keys.wifiModeSetting)) ?? .auto
+        }
+        set { defaults.set(newValue.rawValue, forKey: Keys.wifiModeSetting) }
     }
 
     public var backgroundLocationIndicatorEnabled: Bool {
@@ -375,6 +416,24 @@ public final class CredentialStore {
     public var mapSource: MapSource {
         get { defaults.string(forKey: Keys.mapSource).flatMap(MapSource.init) ?? .appleNative }
         set { defaults.set(newValue.rawValue, forKey: Keys.mapSource) }
+    }
+
+    /// True after the user picks or starts a point. A missing key on an older install
+    /// follows the saved coordinate; a fresh install has neither and stays on real GPS.
+    /// Set after `shortcuts://run-shortcut?name=定位服务` actually leaves Reloc.
+    public var locationServicesShortcutReady: Bool {
+        get { defaults.bool(forKey: Keys.locationServicesShortcutReady) }
+        set { defaults.set(newValue, forKey: Keys.locationServicesShortcutReady) }
+    }
+
+    public var hasUserSelectedTarget: Bool {
+        get {
+            if defaults.object(forKey: Keys.hasUserTarget) != nil {
+                return defaults.bool(forKey: Keys.hasUserTarget)
+            }
+            return defaults.object(forKey: Keys.lastLatitude) != nil
+        }
+        set { defaults.set(newValue, forKey: Keys.hasUserTarget) }
     }
 
     public var lastTargetLocation: TargetLocation {
@@ -519,38 +578,68 @@ public final class CredentialStore {
     private static let starterAppleParkID = UUID(uuidString: "10000000-0000-4000-8000-000000000001")!
     private static let starterTokyoStationID = UUID(uuidString: "10000000-0000-4000-8000-000000000002")!
     private static let starterTaipei101ID = UUID(uuidString: "10000000-0000-4000-8000-000000000003")!
+    private static let starterNewYorkID = UUID(uuidString: "10000000-0000-4000-8000-000000000004")!
+    private static let starterLosAngelesID = UUID(uuidString: "10000000-0000-4000-8000-000000000005")!
+    private static let starterLondonID = UUID(uuidString: "10000000-0000-4000-8000-000000000006")!
+    private static let starterSingaporeID = UUID(uuidString: "10000000-0000-4000-8000-000000000007")!
+    private static let starterHongKongID = UUID(uuidString: "10000000-0000-4000-8000-000000000008")!
+    private static let starterSeoulID = UUID(uuidString: "10000000-0000-4000-8000-000000000009")!
+
+    private func starterFavorites() -> [FavoriteLocation] {
+        [
+            FavoriteLocation(id: Self.starterAppleParkID, name: "Apple Park", subtitle: "Cupertino, CA", latitude: 37.334606, longitude: -122.009102, altitude: 20.0),
+            FavoriteLocation(id: Self.starterTokyoStationID, name: L10n.tr("favorite.tokyo_station.name"), subtitle: L10n.tr("favorite.tokyo_station.subtitle"), latitude: 35.681236, longitude: 139.767125, altitude: 10.0),
+            FavoriteLocation(id: Self.starterNewYorkID, name: L10n.tr("favorite.city.new_york"), latitude: 40.7128, longitude: -74.0060),
+            FavoriteLocation(id: Self.starterLosAngelesID, name: L10n.tr("favorite.city.los_angeles"), latitude: 34.0522, longitude: -118.2437),
+            FavoriteLocation(id: Self.starterLondonID, name: L10n.tr("favorite.city.london"), latitude: 51.5074, longitude: -0.1278),
+            FavoriteLocation(id: Self.starterSingaporeID, name: L10n.tr("favorite.city.singapore"), latitude: 1.3521, longitude: 103.8198),
+            FavoriteLocation(id: Self.starterHongKongID, name: L10n.tr("favorite.city.hong_kong"), latitude: 22.3193, longitude: 114.1694),
+            FavoriteLocation(id: Self.starterTaipei101ID, name: L10n.tr("favorite.taipei_101.name"), subtitle: L10n.tr("favorite.taipei_101.subtitle"), latitude: 25.033964, longitude: 121.564468, altitude: 12.0),
+            FavoriteLocation(id: Self.starterSeoulID, name: L10n.tr("favorite.city.seoul"), latitude: 37.5665, longitude: 126.9780),
+        ]
+    }
 
     public func loadFavorites() -> [FavoriteLocation] {
-        guard let data = defaults.data(forKey: Keys.favorites),
-              let decoded = try? JSONDecoder().decode([FavoriteLocation].self, from: data) else {
-            return [
-                FavoriteLocation(
-                    id: Self.starterAppleParkID,
-                    name: "Apple Park",
-                    subtitle: "Cupertino, CA",
-                    latitude: 37.334606,
-                    longitude: -122.009102,
-                    altitude: 20.0
-                ),
-                FavoriteLocation(
-                    id: Self.starterTokyoStationID,
-                    name: L10n.tr("favorite.tokyo_station.name"),
-                    subtitle: L10n.tr("favorite.tokyo_station.subtitle"),
-                    latitude: 35.681236,
-                    longitude: 139.767125,
-                    altitude: 10.0
-                ),
-                FavoriteLocation(
-                    id: Self.starterTaipei101ID,
-                    name: L10n.tr("favorite.taipei_101.name"),
-                    subtitle: L10n.tr("favorite.taipei_101.subtitle"),
-                    latitude: 25.033964,
-                    longitude: 121.564468,
-                    altitude: 12.0
-                ),
-            ]
+        let stored: [FavoriteLocation]
+        let hadStoredList: Bool
+        if let data = defaults.data(forKey: Keys.favorites),
+           let decoded = try? JSONDecoder().decode([FavoriteLocation].self, from: data) {
+            stored = decoded
+            hadStoredList = true
+        } else {
+            stored = []
+            hadStoredList = false
         }
-        return decoded
+        let base = stored.isEmpty && !hadStoredList ? [] : stored
+        let merged = mergeStarterCities(into: hadStoredList ? base : starterFavorites())
+        if hadStoredList, merged.count != stored.count {
+            saveFavorites(merged)
+        }
+        return hadStoredList ? merged : starterFavorites()
+    }
+
+    /// Adds any starter city that is not already represented within 30 km. Never removes a saved place.
+    private func mergeStarterCities(into favorites: [FavoriteLocation]) -> [FavoriteLocation] {
+        var result = favorites
+        for city in starterFavorites() where city.id != Self.starterAppleParkID {
+            let already = result.contains { existing in
+                existing.id == city.id || Self.starterDistanceMeters(existing, city) < 30_000
+            }
+            if !already {
+                result.append(city)
+            }
+        }
+        return result
+    }
+
+    private static func starterDistanceMeters(_ a: FavoriteLocation, _ b: FavoriteLocation) -> Double {
+        let earth = 6_371_000.0
+        let r1 = a.latitude * .pi / 180
+        let r2 = b.latitude * .pi / 180
+        let dLat = (b.latitude - a.latitude) * .pi / 180
+        let dLon = (b.longitude - a.longitude) * .pi / 180
+        let h = sin(dLat / 2) * sin(dLat / 2) + cos(r1) * cos(r2) * sin(dLon / 2) * sin(dLon / 2)
+        return 2 * earth * asin(min(1, sqrt(max(0, h))))
     }
 
     public func saveFavorites(_ favorites: [FavoriteLocation]) {

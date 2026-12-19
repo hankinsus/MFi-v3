@@ -106,6 +106,7 @@ public final class AccessoryLocationSession {
     public let locationBox: LiveLocationBox
     private let trajectoryDriver: TrajectoryDriver?
     private let joystickDriver: JoystickDriver?
+    private var recordsEvents = true
     private let onEvent: EventCallback
     private let onSnapshot: SnapshotCallback
     private let onTrajectoryProgress: (@Sendable (TrajectoryProgress) -> Void)?
@@ -614,7 +615,17 @@ public final class AccessoryLocationSession {
         return cancelled
     }
 
+    public func setRecordsEvents(_ enabled: Bool) {
+        stateLock.lock()
+        recordsEvents = enabled
+        stateLock.unlock()
+    }
+
     private func emitEvent(_ name: String, details: [String: Any] = [:], isError: Bool = false) {
+        stateLock.lock()
+        let enabled = recordsEvents
+        stateLock.unlock()
+        guard enabled else { return }
         var payload = details
         payload["event"] = name
         let detailText: String
