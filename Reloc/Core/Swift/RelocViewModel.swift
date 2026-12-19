@@ -5063,6 +5063,20 @@ public final class RelocViewModel: ObservableObject {
         return false
     }
 
+    /// Selects the pin from a shared map link or pasted coordinate.
+    /// Does not start spoofing. The user still taps 开始定位, or 修改定位 while a session is running.
+    @discardableResult
+    public func selectFromSharedLocationText(_ text: String) async -> Bool {
+        guard let place = await MapLinkParser.resolve(text) else { return false }
+        selectWGSLocation(
+            TargetLocation(latitude: place.latitude, longitude: place.longitude, altitude: inspectedLocation.altitude),
+            name: place.name,
+            resolveAltitude: true
+        )
+        pendingCameraFocus = pendingMapCoordinate ?? activeMapCoordinate
+        return true
+    }
+
     /// Starts a fixed pin from a shared map link or pasted coordinate.
     /// Until the accessory fix locks, this opens the same Location Services guide as an in-app start.
     public func startFromSharedLocationText(_ text: String) async {

@@ -1369,24 +1369,34 @@ struct MapPickerView: View {
     }
 
     /// A pasted map link or coordinate pair uses the same parser as Shortcuts.
-    /// Text that does not parse is left for place search and never becomes a guessed coordinate.
+    /// Search-bar paste and submit only select the pin. Spoofing starts only when the user taps 开始定位 or 修改定位.
     private func applySharedLocationText(_ text: String) {
         guard MapLinkParser.parse(text) != nil || MapLinkParser.looksLikeMapLink(text) else {
             searchStatusMessage = L10n.tr("maplink.error.unparsed")
             return
         }
         searchGeneration += 1
+        let generation = searchGeneration
         isSearchFocused = false
         activeSearch?.cancel()
         activeSearch = nil
         activeNominatimSearchTask?.cancel()
         activeNominatimSearchTask = nil
-        isSearching = false
+        isSearching = true
         searchStatusMessage = nil
         searchCompleter.clear()
         searchResults = []
         searchText = ""
-        Task { await viewModel.startFromSharedLocationText(text) }
+        Task { @MainActor in
+            let selected = await viewModel.selectFromSharedLocationText(text)
+            guard generation == searchGeneration else { return }
+            isSearching = false
+            if selected {
+                cameraTarget = viewModel.pendingMapCoordinate ?? viewModel.activeMapCoordinate
+            } else {
+                searchStatusMessage = L10n.tr("maplink.error.unparsed")
+            }
+        }
     }
 
     private static func makePlaceSearchResult(from item: MKMapItem, index: Int) -> PlaceSearchResult {
