@@ -24,6 +24,14 @@ private func testLinks() {
 
     let google = MapLinkParser.parse("https://www.google.com/maps/place/NYC/@40.7128,-74.0060,12z")
     check(google?.latitude == 40.7128 && google?.longitude == -74.0060, "google @")
+    check(google?.name == "NYC", "google place name")
+
+    let labeledShare = MapLinkParser.parse("Make & Mellow\n1308 W 13th St\nhttps://maps.apple.com/?ll=39.74985,-75.54900")
+    check(labeledShare?.name == "Make & Mellow", "shared text keeps the place name")
+    check(labeledShare?.address == "1308 W 13th St", "shared text keeps the street address")
+
+    let amapAddress = MapLinkParser.parse("https://wb.amap.com/?p=P0JARDKQB3,51.50721660708461,-0.12758597731590268,Westminster,London")
+    check(amapAddress?.address == "London", "amap p keeps the address field")
 
     let amap = MapLinkParser.parse("https://uri.amap.com/marker?position=114.1694,22.3193&name=Hong%20Kong")
     check(amap?.latitude == 22.3193 && amap?.longitude == 114.1694, "amap lon,lat")

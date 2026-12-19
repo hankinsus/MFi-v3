@@ -532,6 +532,9 @@ public final class RelocViewModel: ObservableObject {
                 }
                 let wasSatisfied = self.lastNetworkSatisfied
                 self.lastNetworkSatisfied = satisfied
+                if wasSatisfied == false && satisfied {
+                    self.retryPlaceLabelGeocodeIfNeeded()
+                }
                 if wasSatisfied == true && !satisfied,
                    self.snapshot.isRunning,
                    !self.isAccessoryLocationConfirmed,
@@ -1853,12 +1856,8 @@ public final class RelocViewModel: ObservableObject {
             targetLocation = wgsLoc
         }
 
-        if let name, !name.isEmpty {
-            selectedPlaceName = name
-            selectedPlaceAddress = address ?? String(format: "%.5f, %.5f", wgsLoc.latitude, wgsLoc.longitude)
-        } else {
-            selectedPlaceName = String(format: "%.5f, %.5f", wgsLoc.latitude, wgsLoc.longitude)
-            selectedPlaceAddress = L10n.tr("map.geocoding")
+        applyPlaceLabels(name: name, address: address, location: wgsLoc)
+        if placeLabelsNeedGeocode(for: wgsLoc) {
             reverseGeocode(wgsLocation: wgsLoc)
         }
 
@@ -2119,8 +2118,7 @@ public final class RelocViewModel: ObservableObject {
             // 1. Try system CLGeocoder first (strict 2.0s non-blocking timeout so China GeoServices never hangs on overseas coords).
             if let resolved = await self.reverseGeocodeWithCLGeocoder(wgsLocation: wgsLocation, timeoutSeconds: 2.0, generation: gen) {
                 guard !Task.isCancelled, self.geocodeGeneration == gen else { return }
-                self.selectedPlaceName = resolved.title
-                self.selectedPlaceAddress = resolved.address
+                self.applyResolvedPlaceLabels(resolved, location: wgsLocation)
                 return
             }
             guard !Task.isCancelled, self.geocodeGeneration == gen else { return }
@@ -2128,8 +2126,7 @@ public final class RelocViewModel: ObservableObject {
             // 2. Fallback to free keyless OpenStreetMap Nominatim (pure WGS-84, street-level detail).
             if let resolved = await self.reverseGeocodeWithNominatim(wgsLocation: wgsLocation) {
                 guard !Task.isCancelled, self.geocodeGeneration == gen else { return }
-                self.selectedPlaceName = resolved.title
-                self.selectedPlaceAddress = resolved.address
+                self.applyResolvedPlaceLabels(resolved, location: wgsLocation)
                 return
             }
             guard !Task.isCancelled, self.geocodeGeneration == gen else { return }
@@ -2137,16 +2134,91 @@ public final class RelocViewModel: ObservableObject {
             // 3. Fallback to free keyless BigDataCloud reverse geocoder (CDN-backed, works reliably in China & globally).
             if let resolved = await self.reverseGeocodeWithBigDataCloud(wgsLocation: wgsLocation) {
                 guard !Task.isCancelled, self.geocodeGeneration == gen else { return }
-                self.selectedPlaceName = resolved.title
-                self.selectedPlaceAddress = resolved.address
+                self.applyResolvedPlaceLabels(resolved, location: wgsLocation)
                 return
             }
             guard !Task.isCancelled, self.geocodeGeneration == gen else { return }
 
-            // 4. Final fallback: never leave geocoding placeholder stuck on screen.
-            self.selectedPlaceName = coordText
-            self.selectedPlaceAddress = L10n.tr("map.wgs84_coord")
+            // 4. Keep a shared place name. Never put the same coordinate string on both lines.
+            if self.isCoordinateLabel(self.selectedPlaceName, location: wgsLocation)
+                || self.selectedPlaceName == L10n.tr("map.geocoding") {
+                self.selectedPlaceName = coordText
+            }
+            if self.selectedPlaceAddress.isEmpty
+                || self.selectedPlaceAddress == self.selectedPlaceName
+                || self.isCoordinateLabel(self.selectedPlaceAddress, location: wgsLocation)
+                || self.selectedPlaceAddress == L10n.tr("map.geocoding") {
+                self.selectedPlaceAddress = L10n.tr("map.wgs84_coord")
+            }
         }
+    }
+
+    private func applyPlaceLabels(name: String?, address: String?, location: TargetLocation) {
+        let coordText = String(format: "%.5f, %.5f", location.latitude, location.longitude)
+        let cleanName = usablePlaceLabel(name, location: location)
+        let cleanAddress = usablePlaceLabel(address, location: location)
+        if let cleanName {
+            selectedPlaceName = cleanName
+        } else {
+            selectedPlaceName = coordText
+        }
+        if let cleanAddress, cleanAddress != selectedPlaceName {
+            selectedPlaceAddress = cleanAddress
+        } else {
+            selectedPlaceAddress = L10n.tr("map.geocoding")
+        }
+    }
+
+    private func applyResolvedPlaceLabels(_ resolved: (title: String, address: String), location: TargetLocation) {
+        if isCoordinateLabel(selectedPlaceName, location: location)
+            || selectedPlaceName == L10n.tr("map.geocoding")
+            || selectedPlaceName.isEmpty {
+            if !isCoordinateLabel(resolved.title, location: location) {
+                selectedPlaceName = resolved.title
+            }
+        }
+        if !resolved.address.isEmpty,
+           !isCoordinateLabel(resolved.address, location: location),
+           resolved.address != selectedPlaceName {
+            selectedPlaceAddress = resolved.address
+        } else if selectedPlaceAddress.isEmpty
+                    || selectedPlaceAddress == selectedPlaceName
+                    || isCoordinateLabel(selectedPlaceAddress, location: location)
+                    || selectedPlaceAddress == L10n.tr("map.geocoding") {
+            selectedPlaceAddress = L10n.tr("map.wgs84_coord")
+        }
+    }
+
+    private func usablePlaceLabel(_ raw: String?, location: TargetLocation) -> String? {
+        guard let raw else { return nil }
+        let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty, !isCoordinateLabel(trimmed, location: location) else { return nil }
+        return trimmed
+    }
+
+    private func isCoordinateLabel(_ text: String, location: TargetLocation) -> Bool {
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        let five = String(format: "%.5f, %.5f", location.latitude, location.longitude)
+        let four = String(format: "%.4f, %.4f", location.latitude, location.longitude)
+        if trimmed == five || trimmed == four { return true }
+        let parts = trimmed.split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) }
+        guard parts.count == 2, let lat = Double(parts[0]), let lon = Double(parts[1]) else { return false }
+        return abs(lat - location.latitude) < 0.0002 && abs(lon - location.longitude) < 0.0002
+    }
+
+    private func placeLabelsNeedGeocode(for location: TargetLocation) -> Bool {
+        isCoordinateLabel(selectedPlaceName, location: location)
+            || selectedPlaceAddress.isEmpty
+            || selectedPlaceAddress == selectedPlaceName
+            || isCoordinateLabel(selectedPlaceAddress, location: location)
+            || selectedPlaceAddress == L10n.tr("map.geocoding")
+            || selectedPlaceAddress == L10n.tr("map.wgs84_coord")
+    }
+
+    private func retryPlaceLabelGeocodeIfNeeded() {
+        let location = inspectedLocation
+        guard placeLabelsNeedGeocode(for: location) else { return }
+        reverseGeocode(wgsLocation: location)
     }
 
     private func reverseGeocodeWithCLGeocoder(
@@ -5013,14 +5085,11 @@ public final class RelocViewModel: ObservableObject {
         showDistantGuide: Bool = true,
         jumpWhenDistant: Bool = true
     ) async {
-        let displayName = (name?.trimmingCharacters(in: .whitespacesAndNewlines)).flatMap { $0.isEmpty ? nil : $0 }
-            ?? String(format: "%.5f, %.5f", wgsLocation.latitude, wgsLocation.longitude)
-        let displaySubtitle = (subtitle?.trimmingCharacters(in: .whitespacesAndNewlines)).flatMap { $0.isEmpty ? nil : $0 }
-            ?? String(format: "%.5f, %.5f", wgsLocation.latitude, wgsLocation.longitude)
-
         if snapshot.isRunning && !isRouteSessionActive && !isJoystickSessionActive {
-            selectedPlaceName = displayName
-            selectedPlaceAddress = displaySubtitle
+            applyPlaceLabels(name: name, address: subtitle, location: wgsLocation)
+            if placeLabelsNeedGeocode(for: wgsLocation) {
+                reverseGeocode(wgsLocation: wgsLocation)
+            }
             pendingLocation = wgsLocation
             applyPendingLocationUpdate()
             if resolveAltitude {
@@ -5036,8 +5105,10 @@ public final class RelocViewModel: ObservableObject {
         controlMode = .fixed
         pendingLocation = nil
         targetLocation = wgsLocation
-        selectedPlaceName = displayName
-        selectedPlaceAddress = displaySubtitle
+        applyPlaceLabels(name: name, address: subtitle, location: wgsLocation)
+        if placeLabelsNeedGeocode(for: wgsLocation) {
+            reverseGeocode(wgsLocation: wgsLocation)
+        }
         if resolveAltitude {
             resolveElevation(for: wgsLocation)
         }
@@ -5071,8 +5142,14 @@ public final class RelocViewModel: ObservableObject {
         selectWGSLocation(
             TargetLocation(latitude: place.latitude, longitude: place.longitude, altitude: inspectedLocation.altitude),
             name: place.name,
+            address: place.address,
             resolveAltitude: true
         )
+        reverseGeocode(wgsLocation: TargetLocation(
+            latitude: place.latitude,
+            longitude: place.longitude,
+            altitude: inspectedLocation.altitude
+        ))
         pendingCameraFocus = pendingMapCoordinate ?? activeMapCoordinate
         return true
     }
@@ -5087,9 +5164,14 @@ public final class RelocViewModel: ObservableObject {
         await startFixedLocationFromShortcut(
             wgsLocation: TargetLocation(latitude: place.latitude, longitude: place.longitude, altitude: inspectedLocation.altitude),
             name: place.name,
-            subtitle: nil,
+            subtitle: place.address,
             resolveAltitude: true
         )
+        reverseGeocode(wgsLocation: TargetLocation(
+            latitude: place.latitude,
+            longitude: place.longitude,
+            altitude: inspectedLocation.altitude
+        ))
     }
 
     /// Waits briefly until iAP2 MFi authentication finishes (or session errors/stops) before

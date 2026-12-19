@@ -5,11 +5,13 @@ import Foundation
 /// a coordinate when the text does not contain one.
 public struct ParsedMapPlace: Equatable, Sendable {
     public var name: String?
+    public var address: String?
     public var latitude: Double
     public var longitude: Double
 
-    public init(name: String?, latitude: Double, longitude: Double) {
+    public init(name: String?, latitude: Double, longitude: Double, address: String? = nil) {
         self.name = name
+        self.address = address
         self.latitude = latitude
         self.longitude = longitude
     }
@@ -23,12 +25,15 @@ public enum MapLinkParser {
     public static func parse(_ raw: String) -> ParsedMapPlace? {
         let text = raw.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty else { return nil }
+        let place: ParsedMapPlace?
         if let urlString = firstURLString(in: text), let url = URL(string: urlString) {
-            if let place = parseURL(url) { return place }
-            return parseEmbedded(in: fullyDecode(urlString))
+            place = parseURL(url) ?? parseEmbedded(in: fullyDecode(urlString))
+        } else if let embedded = parseEmbedded(in: fullyDecode(text)) {
+            place = embedded
+        } else {
+            place = parseLooseCoordinate(text)
         }
-        if let place = parseEmbedded(in: fullyDecode(text)) { return place }
-        return parseLooseCoordinate(text)
+        return applyingSharedLabels(place, from: text)
     }
 
     /// Expands a short link when the pasted text has no coordinate of its own.
@@ -37,7 +42,7 @@ public enum MapLinkParser {
     public static func resolve(_ raw: String) async -> ParsedMapPlace? {
         if let place = parse(raw) { return place }
         guard let urlString = firstURLString(in: raw), let url = URL(string: urlString) else { return nil }
-        if let place = parse(url.absoluteString) { return place }
+        if let place = parse(url.absoluteString) { return applyingSharedLabels(place, from: raw) }
         let probe = RedirectPlaceProbe()
         let session = URLSession(configuration: .ephemeral, delegate: probe, delegateQueue: nil)
         defer { session.finishTasksAndInvalidate() }
@@ -45,10 +50,12 @@ public enum MapLinkParser {
         request.timeoutInterval = 10
         request.setValue(mobileSafariUserAgent, forHTTPHeaderField: "User-Agent")
         let result = try? await session.data(for: request)
-        if let place = probe.place { return place }
-        if let final = result?.1.url?.absoluteString, let place = parse(final) { return place }
+        if let place = probe.place { return applyingSharedLabels(place, from: raw) }
+        if let final = result?.1.url?.absoluteString, let place = parse(final) {
+            return applyingSharedLabels(place, from: raw)
+        }
         if let data = result?.0, let body = String(data: data, encoding: .utf8), let place = parse(body) {
-            return place
+            return applyingSharedLabels(place, from: raw)
         }
         return nil
     }
@@ -98,16 +105,18 @@ public enum MapLinkParser {
         }
 
         let amap = host.contains("amap.com") || scheme == "iosamap" || scheme == "amapuri"
+        let amapName = query("name") ?? query("poiname") ?? query("dname") ?? query("q")
+        let amapAddress = query("address")
         if amap {
-            if let place = amapP(query("p"), name: query("name") ?? query("poiname")) {
+            if let place = amapP(query("p"), name: amapName, address: amapAddress) {
                 return normalizeAmap(place)
             }
             if let position = query("position") ?? query("to"),
-               let place = pair(position, order: .longitudeLatitude, name: query("name") ?? query("poiname")) {
+               let place = pair(position, order: .longitudeLatitude, name: amapName, address: amapAddress) {
                 return normalizeAmap(place)
             }
             if let lat = double(query("lat")), let lon = double(query("lon") ?? query("lng")),
-               let place = place(latitude: lat, longitude: lon, name: query("name") ?? query("poiname")) {
+               let place = place(latitude: lat, longitude: lon, name: amapName, address: amapAddress) {
                 return normalizeAmap(place)
             }
             if let nested = nestedPlace(in: items) {
@@ -117,28 +126,37 @@ public enum MapLinkParser {
         }
 
         if host.contains("apple.com") || host == "maps.apple" || host.hasSuffix(".apple") || scheme == "maps" {
+            let appleName = query("q") ?? query("name")
+            let appleAddress = query("address")
             if let coordinate = query("coordinate") ?? query("ll") ?? query("sll"),
-               let place = pair(coordinate, order: .latitudeLongitude, name: query("q") ?? query("name")) {
+               let place = pair(coordinate, order: .latitudeLongitude, name: appleName, address: appleAddress) {
                 return place
             }
-            if let q = query("q"), let place = pair(q, order: .latitudeLongitude, name: nil) {
+            if let q = query("q"), let place = pair(q, order: .latitudeLongitude, name: nil, address: appleAddress) {
                 return place
             }
             return parseEmbedded(in: absolute)
         }
 
         if host.contains("google.") || host == "maps.app.goo.gl" || host == "goo.gl" || scheme == "comgooglemaps" {
-            if let at = googleAtCoordinate(in: absolute) {
+            let googleName = googlePlaceName(in: absolute) ?? query("q") ?? query("query")
+            let googleAddress = query("address")
+            if var at = googleAtCoordinate(in: absolute) {
+                at.name = at.name ?? cleanedLabel(googleName)
+                at.address = at.address ?? cleanedLabel(googleAddress)
                 return at
             }
-            if let d = googleDCoordinate(in: absolute) {
+            if var d = googleDCoordinate(in: absolute) {
+                d.name = d.name ?? cleanedLabel(googleName)
+                d.address = d.address ?? cleanedLabel(googleAddress)
                 return d
             }
             if let q = query("q") ?? query("query") ?? query("destination"),
-               let place = pair(q, order: .latitudeLongitude, name: nil) {
+               let place = pair(q, order: .latitudeLongitude, name: googleName, address: googleAddress) {
                 return place
             }
-            if let ll = query("ll") ?? query("center"), let place = pair(ll, order: .latitudeLongitude, name: nil) {
+            if let ll = query("ll") ?? query("center"),
+               let place = pair(ll, order: .latitudeLongitude, name: googleName, address: googleAddress) {
                 return place
             }
             if let nested = nestedPlace(in: items) {
@@ -168,7 +186,7 @@ public enum MapLinkParser {
         if let regex = try? NSRegularExpression(pattern: #"[?&]p=([^&\s]+)"#),
            let match = regex.firstMatch(in: text, range: NSRange(text.startIndex..., in: text)),
            let range = Range(match.range(at: 1), in: text),
-           let place = amapP(String(text[range]), name: nil) {
+           let place = amapP(String(text[range]), name: nil, address: nil) {
             return place
         }
         if let regex = try? NSRegularExpression(pattern: #"[?&](?:coordinate|ll|sll)=(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)"#),
@@ -183,7 +201,7 @@ public enum MapLinkParser {
     }
 
     /// Amap share parameter: `POIID,latitude,longitude,name,address`.
-    private static func amapP(_ raw: String?, name: String?) -> ParsedMapPlace? {
+    private static func amapP(_ raw: String?, name: String?, address: String?) -> ParsedMapPlace? {
         guard let raw else { return nil }
         let parts = fullyDecode(raw).split(separator: ",", omittingEmptySubsequences: false).map {
             $0.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -193,13 +211,19 @@ public enum MapLinkParser {
               let lon = double(parts[2]) else {
             return nil
         }
-        let title = name ?? (parts.count >= 4 ? parts[3] : nil)
-        return place(latitude: lat, longitude: lon, name: title)
+        let title = cleanedLabel(name) ?? (parts.count >= 4 ? cleanedLabel(parts[3]) : nil)
+        let street = cleanedLabel(address) ?? (parts.count >= 5 ? cleanedLabel(parts[4]) : nil)
+        return place(latitude: lat, longitude: lon, name: title, address: street)
     }
 
     private static func normalizeAmap(_ place: ParsedMapPlace) -> ParsedMapPlace {
         let converted = CoordinateTransform.gcj02ToWGS84(lat: place.latitude, lon: place.longitude)
-        return ParsedMapPlace(name: place.name, latitude: converted.latitude, longitude: converted.longitude)
+        return ParsedMapPlace(
+            name: place.name,
+            latitude: converted.latitude,
+            longitude: converted.longitude,
+            address: place.address
+        )
     }
 
     private static func fullyDecode(_ raw: String) -> String {
@@ -216,7 +240,7 @@ public enum MapLinkParser {
         case longitudeLatitude
     }
 
-    private static func pair(_ raw: String, order: PairOrder, name: String?) -> ParsedMapPlace? {
+    private static func pair(_ raw: String, order: PairOrder, name: String?, address: String? = nil) -> ParsedMapPlace? {
         let parts = raw.split { $0 == "," || $0 == "，" || $0 == ";" }.map {
             $0.trimmingCharacters(in: .whitespacesAndNewlines)
         }
@@ -232,7 +256,7 @@ public enum MapLinkParser {
             if trimmed.isEmpty || double(trimmed) != nil { return nil }
             return trimmed
         }
-        return place(latitude: lat, longitude: lon, name: cleanedName)
+        return place(latitude: lat, longitude: lon, name: cleanedName, address: cleanedLabel(address))
     }
 
     private static func parseLooseCoordinate(_ text: String) -> ParsedMapPlace? {
@@ -311,9 +335,53 @@ public enum MapLinkParser {
         return value
     }
 
-    private static func place(latitude: Double, longitude: Double, name: String?) -> ParsedMapPlace? {
+    private static func place(latitude: Double, longitude: Double, name: String?, address: String? = nil) -> ParsedMapPlace? {
         guard (-90.0...90.0).contains(latitude), (-180.0...180.0).contains(longitude) else { return nil }
-        return ParsedMapPlace(name: name, latitude: latitude, longitude: longitude)
+        return ParsedMapPlace(name: cleanedLabel(name), latitude: latitude, longitude: longitude, address: cleanedLabel(address))
+    }
+
+    private static func cleanedLabel(_ raw: String?) -> String? {
+        guard let raw else { return nil }
+        let trimmed = fullyDecode(raw).trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty, double(trimmed) == nil else { return nil }
+        if trimmed.contains("://") { return nil }
+        let parts = trimmed.split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) }
+        if parts.count == 2, double(parts[0]) != nil, double(parts[1]) != nil { return nil }
+        return trimmed
+    }
+
+    /// Lines above a shared map link, such as `伦敦` / `威斯敏斯特`, are the place name and address.
+    private static func sharedTextLabels(in text: String) -> (name: String?, address: String?) {
+        let lines = text
+            .components(separatedBy: .newlines)
+            .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+            .filter { line in
+                guard !line.isEmpty else { return false }
+                if looksLikeMapLink(line) || firstURLString(in: line) != nil { return false }
+                if parseLooseCoordinate(line)?.name == nil, parseLooseCoordinate(line) != nil { return false }
+                return cleanedLabel(line) != nil
+            }
+        return (lines.first, lines.dropFirst().first)
+    }
+
+    private static func applyingSharedLabels(_ place: ParsedMapPlace?, from text: String) -> ParsedMapPlace? {
+        guard var place else { return nil }
+        let labels = sharedTextLabels(in: text)
+        if place.name == nil { place.name = labels.name }
+        if place.address == nil { place.address = labels.address }
+        if place.address == place.name { place.address = labels.address == place.name ? nil : labels.address }
+        return place
+    }
+
+    private static func googlePlaceName(in absolute: String) -> String? {
+        guard let regex = try? NSRegularExpression(pattern: #"/place/([^/@?]+)"#) else { return nil }
+        let range = NSRange(absolute.startIndex..., in: absolute)
+        guard let match = regex.firstMatch(in: absolute, range: range),
+              let nameRange = Range(match.range(at: 1), in: absolute) else {
+            return nil
+        }
+        let raw = String(absolute[nameRange]).replacingOccurrences(of: "+", with: " ")
+        return cleanedLabel(raw)
     }
 }
 
