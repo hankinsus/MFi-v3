@@ -32,17 +32,51 @@ public enum MapLinkParser {
     }
 
     /// Expands a short link when the pasted text has no coordinate of its own.
+    /// Each redirect hop is parsed before it is followed. A hop that already contains
+    /// coordinates stops the chain, so a later plaintext `http://` hop is never requested.
     public static func resolve(_ raw: String) async -> ParsedMapPlace? {
         if let place = parse(raw) { return place }
         guard let urlString = firstURLString(in: raw), let url = URL(string: urlString) else { return nil }
+        if let place = parse(url.absoluteString) { return place }
+        let probe = RedirectPlaceProbe()
+        let session = URLSession(configuration: .ephemeral, delegate: probe, delegateQueue: nil)
+        defer { session.finishTasksAndInvalidate() }
         var request = URLRequest(url: url)
-        request.timeoutInterval = 8
-        request.setValue("Mozilla/5.0", forHTTPHeaderField: "User-Agent")
-        guard let (data, response) = try? await URLSession.shared.data(for: request) else { return nil }
-        if let final = response.url?.absoluteString, let place = parse(final) { return place }
-        if let body = String(data: data, encoding: .utf8), let place = parse(body) { return place }
+        request.timeoutInterval = 10
+        request.setValue(mobileSafariUserAgent, forHTTPHeaderField: "User-Agent")
+        let result = try? await session.data(for: request)
+        if let place = probe.place { return place }
+        if let final = result?.1.url?.absoluteString, let place = parse(final) { return place }
+        if let data = result?.0, let body = String(data: data, encoding: .utf8), let place = parse(body) {
+            return place
+        }
         return nil
     }
+
+    /// Returns the first redirect hop that already contains a coordinate.
+    public static func firstPlace(inRedirectHops hops: [String]) -> ParsedMapPlace? {
+        for hop in hops {
+            if let place = parse(hop) { return place }
+        }
+        return nil
+    }
+
+    public static func extractedURL(from text: String) -> String? {
+        firstURLString(in: text)
+    }
+
+    /// App Transport Security rejects a plaintext hop. Parse the original hop first, then upgrade.
+    public static func httpsUpgraded(_ url: URL) -> URL {
+        guard url.scheme?.lowercased() == "http",
+              var components = URLComponents(url: url, resolvingAgainstBaseURL: false) else {
+            return url
+        }
+        components.scheme = "https"
+        return components.url ?? url
+    }
+
+    private static let mobileSafariUserAgent =
+        "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1"
 
     public static func looksLikeMapLink(_ text: String) -> Bool {
         let lower = text.lowercased()
@@ -262,7 +296,12 @@ public enum MapLinkParser {
         guard let start = best else { return nil }
         let tail = text[start...]
         let end = tail.firstIndex { $0.isWhitespace || $0 == "）" || $0 == ")" || $0 == "」" || $0 == "\"" } ?? tail.endIndex
-        return String(tail[..<end])
+        var url = String(tail[..<end])
+        let trailing = CharacterSet(charactersIn: "，。、；：！？,.;:!?)]}>\"'")
+        while let last = url.unicodeScalars.last, trailing.contains(last) {
+            url.removeLast()
+        }
+        return url.isEmpty ? nil : url
     }
 
     private static func double(_ raw: String?) -> Double? {
@@ -275,5 +314,40 @@ public enum MapLinkParser {
     private static func place(latitude: Double, longitude: Double, name: String?) -> ParsedMapPlace? {
         guard (-90.0...90.0).contains(latitude), (-180.0...180.0).contains(longitude) else { return nil }
         return ParsedMapPlace(name: name, latitude: latitude, longitude: longitude)
+    }
+}
+
+/// Stops a short-link redirect as soon as a hop URL contains coordinates.
+private final class RedirectPlaceProbe: NSObject, URLSessionTaskDelegate, @unchecked Sendable {
+    private let lock = NSLock()
+    private var stored: ParsedMapPlace?
+
+    var place: ParsedMapPlace? {
+        lock.lock()
+        defer { lock.unlock() }
+        return stored
+    }
+
+    func urlSession(
+        _ session: URLSession,
+        task: URLSessionTask,
+        willPerformHTTPRedirection response: HTTPURLResponse,
+        newRequest request: URLRequest,
+        completionHandler: @escaping (URLRequest?) -> Void
+    ) {
+        let location = response.value(forHTTPHeaderField: "Location")
+        let hop = location.flatMap { URL(string: $0, relativeTo: response.url)?.absoluteURL } ?? request.url
+        if let hop, let place = MapLinkParser.parse(hop.absoluteString) {
+            lock.lock()
+            stored = place
+            lock.unlock()
+            completionHandler(nil)
+            return
+        }
+        var next = request
+        if let url = next.url {
+            next.url = MapLinkParser.httpsUpgraded(url)
+        }
+        completionHandler(next)
     }
 }

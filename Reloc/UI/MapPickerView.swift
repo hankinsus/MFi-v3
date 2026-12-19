@@ -14,6 +14,7 @@ struct MapPickerView: View {
     let switchToConfig: () -> Void
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Environment(\.verticalSizeClass) private var verticalSizeClass
+    @Environment(\.scenePhase) private var scenePhase
 
     @State private var searchText = ""
     @State private var searchResults: [PlaceSearchResult] = []
@@ -25,6 +26,7 @@ struct MapPickerView: View {
     @StateObject private var searchCompleter = LocationSearchCompleter()
     @FocusState private var isSearchFocused: Bool
     @State private var cameraTarget: CLLocationCoordinate2D?
+    @State private var tileRefreshID = 0
     @State private var pendingFlyToRealLocation = false
     @State private var visibleMapRegion: MKCoordinateRegion?
     private enum ActiveMapSheet: Identifiable {
@@ -145,6 +147,7 @@ struct MapPickerView: View {
                     userCoordinate: viewModel.displayedUserMapCoordinate,
                     mapStyle: viewModel.mapStyle,
                     cameraTarget: $cameraTarget,
+                    tileRefreshID: tileRefreshID,
                     onTapCoordinate: { coord in
                         handleMapTap(coord)
                     },
@@ -244,6 +247,11 @@ struct MapPickerView: View {
             if let coord = viewModel.pendingCameraFocus {
                 cameraTarget = coord
                 viewModel.pendingCameraFocus = nil
+            }
+        }
+        .relocOnChange(of: scenePhase) { phase in
+            if phase == .active {
+                tileRefreshID += 1
             }
         }
         .relocOnChange(of: pendingCameraFocusKey) { _ in
@@ -1886,6 +1894,7 @@ private struct InteractiveMKMapView: UIViewRepresentable {
     var userCoordinate: CLLocationCoordinate2D? = nil
     let mapStyle: MapDisplayStyle
     @Binding var cameraTarget: CLLocationCoordinate2D?
+    var tileRefreshID: Int = 0
     let onTapCoordinate: (CLLocationCoordinate2D) -> Void
     var onRegionChange: ((MKCoordinateRegion) -> Void)? = nil
     var onUserMovedMap: (() -> Void)? = nil
@@ -2063,21 +2072,43 @@ private struct InteractiveMKMapView: UIViewRepresentable {
 
         context.coordinator.syncRoute(on: mapView, polyline: routePolyline, waypoints: routeWaypoints, isRunning: isSessionRunning)
 
-        if let target = cameraTarget {
-            let region = MKCoordinateRegion(
-                center: target,
-                span: mapView.region.span.latitudeDelta > 0.25
-                    ? MKCoordinateSpan(latitudeDelta: 0.02, longitudeDelta: 0.02)
-                    : mapView.region.span
-            )
-            mapView.setRegion(region, animated: false)
+        if tileRefreshID != context.coordinator.appliedTileRefreshID,
+           !context.coordinator.userIsInteracting,
+           cameraTarget == nil {
+            context.coordinator.appliedTileRefreshID = tileRefreshID
+            settleMapCamera(mapView, center: mapView.region.center, span: mapView.region.span)
+        }
+
+        if let target = cameraTarget, !context.coordinator.userIsInteracting {
+            let span = mapView.region.span.latitudeDelta > 0.25
+                ? MKCoordinateSpan(latitudeDelta: 0.02, longitudeDelta: 0.02)
+                : mapView.region.span
+            settleMapCamera(mapView, center: target, span: span)
             DispatchQueue.main.async {
-                var nudged = region
-                nudged.span.latitudeDelta = max(region.span.latitudeDelta * 1.001, 0.002)
-                nudged.span.longitudeDelta = max(region.span.longitudeDelta * 1.001, 0.002)
-                mapView.setRegion(nudged, animated: false)
                 cameraTarget = nil
             }
+        }
+    }
+
+    /// A long jump can leave MapKit on a blank grid if the region change is coalesced.
+    /// Widen the span, then settle back, so tiles reload without a manual pinch.
+    private func settleMapCamera(_ mapView: MKMapView, center: CLLocationCoordinate2D, span: MKCoordinateSpan) {
+        let wide = MKCoordinateRegion(
+            center: center,
+            span: MKCoordinateSpan(
+                latitudeDelta: min(max(span.latitudeDelta * 1.35, 0.02), 60),
+                longitudeDelta: min(max(span.longitudeDelta * 1.35, 0.02), 60)
+            )
+        )
+        mapView.setRegion(wide, animated: false)
+        let settled = MKCoordinateRegion(center: center, span: span)
+        DispatchQueue.main.async {
+            mapView.setRegion(settled, animated: true)
+            mapView.setVisibleMapRect(
+                mapView.visibleMapRect,
+                edgePadding: UIEdgeInsets(top: 1, left: 1, bottom: 1, right: 1),
+                animated: false
+            )
         }
     }
 
@@ -2419,17 +2450,22 @@ private struct InteractiveMKMapView: UIViewRepresentable {
             )
         }
 
+        var userIsInteracting = false
+        var appliedTileRefreshID = 0
+
         func mapView(_ mapView: MKMapView, regionWillChangeAnimated animated: Bool) {
             guard let gestureView = mapView.subviews.first else { return }
             let interacting = gestureView.gestureRecognizers?.contains { recognizer in
                 recognizer.state == .began || recognizer.state == .changed
             } ?? false
+            userIsInteracting = interacting
             if interacting {
                 onUserMovedMap?()
             }
         }
 
         func mapView(_ mapView: MKMapView, regionDidChangeAnimated animated: Bool) {
+            userIsInteracting = false
             let region = mapView.region
             DispatchQueue.main.async { [weak self] in
                 self?.onRegionChange?(region)

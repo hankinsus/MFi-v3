@@ -57,8 +57,26 @@ private func testLinks() {
         check(CoordinateTransform.isInMainlandChina(lat: beijing.latitude, lon: beijing.longitude), "converted beijing stays in mainland")
     }
 
-    check(MapLinkParser.parse("伦敦\n威斯敏斯特\nhttps://surl.amap.com/2CV4CRiCiew6") == nil, "short link has no coordinate until expanded")
-    check(MapLinkParser.looksLikeMapLink("https://surl.amap.com/2CV4CRiCiew6"), "short amap link is recognized")
+    let shared = "伦敦\n威斯敏斯特\nhttps://surl.amap.com/2CV4CRiCiew6"
+    check(MapLinkParser.parse(shared) == nil, "short link has no coordinate until expanded")
+    check(MapLinkParser.extractedURL(from: shared) == "https://surl.amap.com/2CV4CRiCiew6", "short link extracted from shared text")
+    check(
+        MapLinkParser.extractedURL(from: shared + "，") == "https://surl.amap.com/2CV4CRiCiew6",
+        "trailing Chinese comma is trimmed from the short link"
+    )
+    check(MapLinkParser.looksLikeMapLink(shared), "short amap link is recognized")
+
+    let hop1 = "https://wb.amap.com/?p=P0JARDKQB3%2C51.50721660708461%2C-0.12758597731590268%2CWestminster"
+    let hop2 = "http://m.amap.com/callAPP?schema=https%3A%2F%2Fwb.amap.com"
+    let stopped = MapLinkParser.firstPlace(inRedirectHops: [
+        "https://surl.amap.com/2CV4CRiCiew6",
+        hop1,
+        hop2,
+        "https://m.amap.com/callAPP?schema=https%3A%2F%2Fwb.amap.com",
+    ])
+    check(stopped?.latitude == 51.50721660708461 && stopped?.longitude == -0.12758597731590268, "redirect stops on the wb.amap hop before http")
+    let upgraded = MapLinkParser.httpsUpgraded(URL(string: hop2)!)
+    check(upgraded.scheme == "https" && upgraded.host == "m.amap.com", "plaintext redirect hop is upgraded to https")
 }
 
 @main
