@@ -9,7 +9,7 @@
       "developerName": "我爱研究.ILovestudy",
       "subtitle": "iOS 虚拟定位工具（未签名包，需自行导入 MFi 证书）",
       "localizedDescription": "Reloc 是一款 iOS 虚拟定位工具。\n\n这里提供的是未签名 IPA，可用 SideStore / AltStore 安装。安装包内不含任何 MFi 证书或私钥，安装后请在 Reloc 的「设置」中导入你自己的 .p7b 证书和 .pk8 私钥。\n\nReloc is an iOS virtual location tool. The IPAs here are unsigned; import your own MFi .p7b certificate and .pk8 key in Settings after installing.",
-      "iconURL": "https://raw.githubusercontent.com/hankinsus/MFi-v3/main/docs/icon.png?v=2",
+      "iconURL": "https://raw.githubusercontent.com/hankinsus/MFi-v3/main/docs/icon.png?v=3",
       "versions": [
         {
           "version": "1.0.9",
