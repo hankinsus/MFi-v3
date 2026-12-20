@@ -3,7 +3,7 @@
   <h1>Reloc</h1>
   <p><strong>面向 iPhone 与 iPad 的本机虚拟外设定位</strong></p>
   <p>
-    Reloc 1.0.8（build 25）· Swift 与 Objective-C · 简体中文、繁體中文、英文、日文、韩文、阿拉伯文
+    Reloc 1.0.8（build 28）· Swift 与 Objective-C · 简体中文、繁體中文、英文、日文、韩文、阿拉伯文
   </p>
   <p>
     <strong>中文</strong> · <a href="./README_en.md">English</a> · <a href="./README_ja.md">日本語</a> · <a href="./README_ar.md">العربية</a>
@@ -19,9 +19,11 @@
 
 ## 简介
 
-**Reloc 1.0.8（build 25）** 是运行在 iPhone 与 iPad 上的外设级定位应用。它通过系统 `CoreAccessories` 在本机创建虚拟外设与 iAP2 端点，使用你导入的凭据完成 MFi-v3 鉴权，并流式发送 NMEA-0183（`$GPGGA` / `$GPRMC`），让系统以外接 GPS 外设的身份接收坐标。
+**Reloc 1.0.8（build 28）** 是运行在 iPhone 与 iPad 上的外设级定位应用。它通过系统 `CoreAccessories` 在本机创建虚拟外设与 iAP2 端点，使用你导入的凭据完成 MFi-v3 鉴权，并流式发送 NMEA-0183（`$GPGGA` / `$GPRMC`），让系统以外接 GPS 外设的身份接收坐标。
 
 本文档对应 **v1.0.8** 源码提交 `b0820aec718ca35395d4f125b8dac4dc451429f8`（`CFBundleShortVersionString = 1.0.8`，`CFBundleVersion = 25`）。Bundle ID 为 `dev.reloc.ios`，最低系统为 iOS / iPadOS 16.0。
+
+发布页提供的 `Reloc-1.0.8.ipa` 实际为 **build 28**（4,145,042 字节，SHA-256 `2378757069e54c0787a8d9703595e469155044ec27f72690e91be14a29cbdc58`）；本仓库公开源码的 `CFBundleVersion` 仍为 25。SideStore / AltStore 软件源：`https://raw.githubusercontent.com/hankinsus/MFi-v3/main/source.json`（含 1.0.9 R48 与 1.0.8）。
 
 运行时定位注入不需要实体外设、配对文件或电脑。用 SideStore 安装是另一步，会占用设备的 VPN 槽位，见 [用 SideStore 安装](#用-sidestore-安装)。
 
@@ -44,7 +46,7 @@
 
 本版本「地图」页是 **定点选点**。界面不提供路线绘制、虚拟摇杆漫游，也不再导入多点 GPX 轨迹。`reloc://route` 会直接返回，不会启动轨迹。
 
-| 模块 | 1.0.8（build 25）行为 |
+| 模块 | 1.0.8（build 28）行为 |
 | :--- | :--- |
 | **底部页签** | 悬浮栏：**地图**、**实测与日志**、**设置** |
 | **地图选点** | 点击地图、搜索地点、粘贴地图链接或「纬度, 经度」、手动输入 WGS-84 / GCJ-02。海拔留空时自动查询地形高程。显示与真实定位的距离；超过 15 km 走远距离刷新流程。 |
@@ -76,7 +78,7 @@
 
 ## 用 SideStore 安装
 
-使用由本源码构建的 **未签名** Reloc 1.0.8 IPA（本地打包，或 Actions 产物 `Reloc-unsigned-ipa`），再用 SideStore 签名安装。
+使用由本源码构建的 **未签名** Reloc 1.0.8 IPA（本地打包，或 Actions 产物 `Reloc-unsigned-ipa`），再用 SideStore 签名安装。 也可以直接从 [v1.0.8 发布页](https://github.com/hankinsus/MFi-v3/releases/tag/v1.0.8) 下载 `Reloc-1.0.8.ipa`（build 28），或在 SideStore 中添加软件源 `https://raw.githubusercontent.com/hankinsus/MFi-v3/main/source.json`。
 
 1. **关闭 Shadowrocket**。Shadowrocket 会占用 SideStore 所需的 iOS VPN 槽位。
 2. **打开 LocalDevVPN** 并保持连接。

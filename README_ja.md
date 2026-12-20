@@ -3,7 +3,7 @@
   <h1>Reloc</h1>
   <p><strong>iPhone / iPad 向けオンデバイス仮想アクセサリ GPS</strong></p>
   <p>
-    Reloc 1.0.8（build 25）· Swift と Objective-C · 日本語、英語、簡体字中国語、繁体字中国語、韓国語、アラビア語
+    Reloc 1.0.8（build 28）· Swift と Objective-C · 日本語、英語、簡体字中国語、繁体字中国語、韓国語、アラビア語
   </p>
   <p>
     <a href="./README.md">中文</a> · <a href="./README_en.md">English</a> · <strong>日本語</strong> · <a href="./README_ar.md">العربية</a>
@@ -19,9 +19,11 @@
 
 ## 概要
 
-**Reloc 1.0.8（build 25）** は、iPhone と iPad 向けのアクセサリ級位置情報アプリです。システムの `CoreAccessories` で端末内に仮想アクセサリと iAP2 エンドポイントを作り、利用者が読み込んだ資格情報で MFi-v3 認証を行い、NMEA-0183（`$GPGGA` / `$GPRMC`）を送ることで、iOS に外部 GPS アクセサリとして座標を渡します。
+**Reloc 1.0.8（build 28）** は、iPhone と iPad 向けのアクセサリ級位置情報アプリです。システムの `CoreAccessories` で端末内に仮想アクセサリと iAP2 エンドポイントを作り、利用者が読み込んだ資格情報で MFi-v3 認証を行い、NMEA-0183（`$GPGGA` / `$GPRMC`）を送ることで、iOS に外部 GPS アクセサリとして座標を渡します。
 
 この文書は **v1.0.8** のソース（コミット `b0820aec718ca35395d4f125b8dac4dc451429f8`、`CFBundleShortVersionString = 1.0.8`、`CFBundleVersion = 25`）を説明します。Bundle ID は `dev.reloc.ios`、最低 OS は iOS / iPadOS 16.0 です。
+
+リリースページの `Reloc-1.0.8.ipa` は実際には **build 28** です（4,145,042 バイト、SHA-256 `2378757069e54c0787a8d9703595e469155044ec27f72690e91be14a29cbdc58`）。この公開ソースの `CFBundleVersion` は 25 のままです。SideStore / AltStore ソース：`https://raw.githubusercontent.com/hankinsus/MFi-v3/main/source.json`（1.0.9 R48 と 1.0.8 を含む）。
 
 実行時の位置注入に物理アクセサリ、ペアリングファイル、PC は不要です。SideStore でのインストールは別手順で、端末の VPN スロットを使います。[SideStore でインストール](#sidestore-でインストール) を参照してください。
 
@@ -44,7 +46,7 @@
 
 このビルドの「地図」タブは **固定ピン** です。ルート描画、ジョイスティック移動、複数点 GPX ルートの読み込みは 1.0.8 の画面では提供されません。`reloc://route` はトラックを開始せずに戻ります。
 
-| 項目 | 1.0.8（build 25）の動作 |
+| 項目 | 1.0.8（build 28）の動作 |
 | :--- | :--- |
 | **タブ** | フローティングバー：**地図**、**診断**、**設定** |
 | **地図ピン** | 地図タップ、場所検索、地図リンクまたは「緯度, 経度」の貼り付け、WGS-84 / GCJ-02 の手入力。標高を空欄にすると地形標高を取得します。実 GPS との距離を表示し、15 km 超は遠距離更新の経路を使います。 |
@@ -76,7 +78,7 @@
 
 ## SideStore でインストール
 
-このソースから作った **未署名** の Reloc 1.0.8 IPA（ローカルパッケージ、または Actions 成果物 `Reloc-unsigned-ipa`）を、SideStore で署名して入れます。
+このソースから作った **未署名** の Reloc 1.0.8 IPA（ローカルパッケージ、または Actions 成果物 `Reloc-unsigned-ipa`）を、SideStore で署名して入れます。 [v1.0.8 リリース](https://github.com/hankinsus/MFi-v3/releases/tag/v1.0.8) から `Reloc-1.0.8.ipa`（build 28）を直接ダウンロードするか、SideStore にソース `https://raw.githubusercontent.com/hankinsus/MFi-v3/main/source.json` を追加することもできます。
 
 1. **Shadowrocket をオフ** にします。Shadowrocket は SideStore が必要とする iOS の VPN スロットを占有します。
 2. **LocalDevVPN をオン** にし、接続したままにします。

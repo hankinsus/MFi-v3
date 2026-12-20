@@ -3,7 +3,7 @@
   <h1>Reloc</h1>
   <p><strong>On-device virtual accessory GPS for iPhone and iPad</strong></p>
   <p>
-    Reloc 1.0.8 (build 25) · Swift and Objective-C · English, Simplified Chinese, Traditional Chinese, Japanese, Korean, Arabic
+    Reloc 1.0.8 (build 28) · Swift and Objective-C · English, Simplified Chinese, Traditional Chinese, Japanese, Korean, Arabic
   </p>
   <p>
     <a href="./README.md">中文</a> · <strong>English</strong> · <a href="./README_ja.md">日本語</a> · <a href="./README_ar.md">العربية</a>
@@ -19,9 +19,11 @@
 
 ## Overview
 
-**Reloc 1.0.8 (build 25)** is an accessory-level location app for iPhone and iPad. It uses the system `CoreAccessories` framework to create a local virtual accessory and iAP2 endpoint, completes MFi-v3 authentication with credentials you import, and streams NMEA-0183 (`$GPGGA` / `$GPRMC`) so iOS can treat the coordinates as an external GPS accessory.
+**Reloc 1.0.8 (build 28)** is an accessory-level location app for iPhone and iPad. It uses the system `CoreAccessories` framework to create a local virtual accessory and iAP2 endpoint, completes MFi-v3 authentication with credentials you import, and streams NMEA-0183 (`$GPGGA` / `$GPRMC`) so iOS can treat the coordinates as an external GPS accessory.
 
 This document describes the **v1.0.8** source at commit `b0820aec718ca35395d4f125b8dac4dc451429f8` (`CFBundleShortVersionString = 1.0.8`, `CFBundleVersion = 25`). Bundle ID is `dev.reloc.ios`. Minimum OS is iOS / iPadOS 16.0.
+
+The `Reloc-1.0.8.ipa` on the release page is actually **build 28** (4,145,042 bytes, SHA-256 `2378757069e54c0787a8d9703595e469155044ec27f72690e91be14a29cbdc58`); `CFBundleVersion` in this public source tree remains 25. SideStore / AltStore source: `https://raw.githubusercontent.com/hankinsus/MFi-v3/main/source.json` (includes 1.0.9 R48 and 1.0.8).
 
 Runtime location injection does not need a physical accessory, a pairing file, or a computer. SideStore installation is a separate step and does use the device VPN slot (see [Install with SideStore](#install-with-sidestore)).
 
@@ -44,7 +46,7 @@ Never commit, attach, or bundle `.p7b`, `.pk8`, `.pem`, `.p12`, or `.mobileprovi
 
 The Map tab in this build is a **fixed pin**. Route drawing, joystick free-roam, and multi-point GPX route import are not offered in the 1.0.8 interface. `reloc://route` returns without starting a track.
 
-| Area | Behavior in 1.0.8 (build 25) |
+| Area | Behavior in 1.0.8 (build 28) |
 | :--- | :--- |
 | **Tabs** | Floating bar: **Map**, **Logs**, **Settings** |
 | **Map pin** | Tap the map, search a place, paste a map link or `lat, lon`, or enter WGS-84 / GCJ-02 coordinates. Terrain elevation is fetched when altitude is left blank. Distance from the real GPS fix is shown; targets beyond 15 km use the long-distance refresh path. |
@@ -76,7 +78,7 @@ The virtual accessory channel needs a valid MFi-v3 certificate and matching P-25
 
 ## Install with SideStore
 
-Use an **unsigned** Reloc 1.0.8 IPA built from this source (local package or the `Reloc-unsigned-ipa` Actions artifact). Sign and install it with SideStore.
+Use an **unsigned** Reloc 1.0.8 IPA built from this source (local package or the `Reloc-unsigned-ipa` Actions artifact). Sign and install it with SideStore. You can also download `Reloc-1.0.8.ipa` (build 28) from the [v1.0.8 release](https://github.com/hankinsus/MFi-v3/releases/tag/v1.0.8), or add the source `https://raw.githubusercontent.com/hankinsus/MFi-v3/main/source.json` in SideStore.
 
 1. Turn **Shadowrocket off**. Shadowrocket occupies the iOS VPN slot that SideStore needs.
 2. Turn **LocalDevVPN on** and leave it connected.
