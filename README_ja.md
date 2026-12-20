@@ -23,7 +23,7 @@
 
 この文書は **v1.0.8** のソース（コミット `b0820aec718ca35395d4f125b8dac4dc451429f8`、`CFBundleShortVersionString = 1.0.8`、`CFBundleVersion = 25`）を説明します。Bundle ID は `dev.reloc.ios`、最低 OS は iOS / iPadOS 16.0 です。
 
-リリースページの `Reloc-1.0.8.ipa` は実際には **build 28** です（4,145,042 バイト、SHA-256 `2378757069e54c0787a8d9703595e469155044ec27f72690e91be14a29cbdc58`）。この公開ソースの `CFBundleVersion` は 25 のままです。SideStore / AltStore ソース：`https://raw.githubusercontent.com/hankinsus/MFi-v3/main/source.json`（1.0.9 R48 と 1.0.8 を含む）。
+リリースページの `Reloc-1.0.8.ipa` は実際には **build 28** です（4,145,042 バイト、SHA-256 `2378757069e54c0787a8d9703595e469155044ec27f72690e91be14a29cbdc58`）。この公開ソースの `CFBundleVersion` は 25 のままです。SideStore / AltStore ソース：`https://raw.githubusercontent.com/hankinsus/MFi-v3/main/source.json`（1.0.9 R69、1.0.9 R48 と 1.0.8 を含む）。
 
 実行時の位置注入に物理アクセサリ、ペアリングファイル、PC は不要です。SideStore でのインストールは別手順で、端末の VPN スロットを使います。[SideStore でインストール](#sidestore-でインストール) を参照してください。
 

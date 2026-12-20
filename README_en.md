@@ -23,7 +23,7 @@
 
 This document describes the **v1.0.8** source at commit `b0820aec718ca35395d4f125b8dac4dc451429f8` (`CFBundleShortVersionString = 1.0.8`, `CFBundleVersion = 25`). Bundle ID is `dev.reloc.ios`. Minimum OS is iOS / iPadOS 16.0.
 
-The `Reloc-1.0.8.ipa` on the release page is actually **build 28** (4,145,042 bytes, SHA-256 `2378757069e54c0787a8d9703595e469155044ec27f72690e91be14a29cbdc58`); `CFBundleVersion` in this public source tree remains 25. SideStore / AltStore source: `https://raw.githubusercontent.com/hankinsus/MFi-v3/main/source.json` (includes 1.0.9 R48 and 1.0.8).
+The `Reloc-1.0.8.ipa` on the release page is actually **build 28** (4,145,042 bytes, SHA-256 `2378757069e54c0787a8d9703595e469155044ec27f72690e91be14a29cbdc58`); `CFBundleVersion` in this public source tree remains 25. SideStore / AltStore source: `https://raw.githubusercontent.com/hankinsus/MFi-v3/main/source.json` (includes 1.0.9 R69, 1.0.9 R48 and 1.0.8).
 
 Runtime location injection does not need a physical accessory, a pairing file, or a computer. SideStore installation is a separate step and does use the device VPN slot (see [Install with SideStore](#install-with-sidestore)).
 

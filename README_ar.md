@@ -23,7 +23,7 @@
 
 يصف هذا المستند مصدر **v1.0.8** عند الالتزام `b0820aec718ca35395d4f125b8dac4dc451429f8` (`CFBundleShortVersionString = 1.0.8`، `CFBundleVersion = 25`). معرّف الحزمة `dev.reloc.ios`. الحد الأدنى للنظام iOS / iPadOS 16.0.
 
-ملف `Reloc-1.0.8.ipa` في صفحة الإصدار هو فعليًا **البناء 28** (4,145,042 بايت، SHA-256 `2378757069e54c0787a8d9703595e469155044ec27f72690e91be14a29cbdc58`)، بينما يبقى `CFBundleVersion` في هذا المصدر العلني 25. مصدر SideStore / AltStore: `https://raw.githubusercontent.com/hankinsus/MFi-v3/main/source.json` (يتضمن 1.0.9 R48 و1.0.8).
+ملف `Reloc-1.0.8.ipa` في صفحة الإصدار هو فعليًا **البناء 28** (4,145,042 بايت، SHA-256 `2378757069e54c0787a8d9703595e469155044ec27f72690e91be14a29cbdc58`)، بينما يبقى `CFBundleVersion` في هذا المصدر العلني 25. مصدر SideStore / AltStore: `https://raw.githubusercontent.com/hankinsus/MFi-v3/main/source.json` (يتضمن 1.0.9 R69 و1.0.9 R48 و1.0.8).
 
 حقن الموقع أثناء التشغيل لا يحتاج إكسسوارًا حقيقيًا ولا ملف إقران ولا حاسوبًا. التثبيت عبر SideStore خطوة منفصلة وتستخدم خانة VPN في الجهاز؛ راجع [التثبيت عبر SideStore](#التثبيت-عبر-sidestore).
 

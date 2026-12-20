@@ -23,7 +23,7 @@
 
 本文档对应 **v1.0.8** 源码提交 `b0820aec718ca35395d4f125b8dac4dc451429f8`（`CFBundleShortVersionString = 1.0.8`，`CFBundleVersion = 25`）。Bundle ID 为 `dev.reloc.ios`，最低系统为 iOS / iPadOS 16.0。
 
-发布页提供的 `Reloc-1.0.8.ipa` 实际为 **build 28**（4,145,042 字节，SHA-256 `2378757069e54c0787a8d9703595e469155044ec27f72690e91be14a29cbdc58`）；本仓库公开源码的 `CFBundleVersion` 仍为 25。SideStore / AltStore 软件源：`https://raw.githubusercontent.com/hankinsus/MFi-v3/main/source.json`（含 1.0.9 R48 与 1.0.8）。
+发布页提供的 `Reloc-1.0.8.ipa` 实际为 **build 28**（4,145,042 字节，SHA-256 `2378757069e54c0787a8d9703595e469155044ec27f72690e91be14a29cbdc58`）；本仓库公开源码的 `CFBundleVersion` 仍为 25。SideStore / AltStore 软件源：`https://raw.githubusercontent.com/hankinsus/MFi-v3/main/source.json`（含 1.0.9 R69、1.0.9 R48 与 1.0.8）。
 
 运行时定位注入不需要实体外设、配对文件或电脑。用 SideStore 安装是另一步，会占用设备的 VPN 槽位，见 [用 SideStore 安装](#用-sidestore-安装)。
 
