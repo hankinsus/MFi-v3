@@ -1,0 +1,62 @@
+{
+  "name": "我爱研究.ILovestudy - Reloc",
+  "identifier": "com.ilovestudy.reloc-source",
+  "sourceURL": "https://raw.githubusercontent.com/hankinsus/MFi-v3/main/source.json",
+  "apps": [
+    {
+      "name": "Reloc",
+      "bundleIdentifier": "dev.reloc.ios",
+      "developerName": "我爱研究.ILovestudy",
+      "subtitle": "iOS 虚拟定位工具（未签名包，需自行导入 MFi 证书）",
+      "localizedDescription": "Reloc 是一款 iOS 虚拟定位工具。\n\n这里提供的是未签名 IPA，可用 SideStore / AltStore 安装。安装包内不含任何 MFi 证书或私钥，安装后请在 Reloc 的「设置」中导入你自己的 .p7b 证书和 .pk8 私钥。\n\nReloc is an iOS virtual location tool. The IPAs here are unsigned; import your own MFi .p7b certificate and .pk8 key in Settings after installing.",
+      "iconURL": "https://raw.githubusercontent.com/hankinsus/MFi-v3/main/docs/icon.png",
+      "versions": [
+        {
+          "version": "1.0.9",
+          "buildVersion": "48",
+          "marketingVersion": "1.0.9 (R48)",
+          "date": "2026-12-15T06:47:19Z",
+          "localizedDescription": "Reloc 1.0.9（R48，build 48）未签名安装包。\n\n- 安装后请在「设置」中导入你自己的 MFi .p7b 证书和 .pk8 私钥。\n- 更完整的更新说明请见发布页：https://github.com/hankinsus/MFi-v3/releases/tag/v1.0.9-r48",
+          "downloadURL": "https://github.com/hankinsus/MFi-v3/releases/download/v1.0.9-r48/Reloc-1.0.9-R48.ipa",
+          "size": 4210008,
+          "minOSVersion": "16.0",
+          "sha256": "c63eac9299bc4bca40d6565d3e21dba63f01b54b23776f44cbe698af8fb42e12"
+        },
+        {
+          "version": "1.0.8",
+          "buildVersion": "28",
+          "date": "2026-12-08T12:11:54Z",
+          "localizedDescription": "Reloc 1.0.8（build 28）未签名安装包。\n\n- 安装后请在「设置」中导入你自己的 MFi .p7b 证书和 .pk8 私钥。",
+          "downloadURL": "https://github.com/hankinsus/MFi-v3/releases/download/v1.0.8/Reloc-1.0.8.ipa",
+          "size": 4145042,
+          "minOSVersion": "16.0",
+          "sha256": "2378757069e54c0787a8d9703595e469155044ec27f72690e91be14a29cbdc58"
+        }
+      ],
+      "permissions": [
+        {
+          "type": "location",
+          "usageDescription": "Used during location injection to keep Reloc running in the background and trigger system Location Services."
+        },
+        {
+          "type": "background-audio",
+          "usageDescription": "Keeps Reloc running in the background during location injection."
+        }
+      ],
+      "appPermissions": {
+        "entitlements": [],
+        "privacy": [
+          {
+            "name": "NSLocationWhenInUseUsageDescription",
+            "usageDescription": "Used during location injection to keep Reloc running in the background and trigger system Location Services."
+          },
+          {
+            "name": "NSLocationAlwaysAndWhenInUseUsageDescription",
+            "usageDescription": "Used during location injection to keep Reloc active in the background and prevent system suspension from dropping the simulated location."
+          }
+        ]
+      }
+    }
+  ],
+  "news": []
+}
