@@ -15,12 +15,12 @@
           "version": "1.0.9",
           "buildVersion": "69",
           "marketingVersion": "1.0.9 (R69)",
-          "date": "2026-12-20T13:09:46Z",
+          "date": "2026-12-21T08:12:29Z",
           "localizedDescription": "Reloc 1.0.9（R69，build 69）未签名安装包。相比 R48：深色模式原生地图渲染、指南针与图钉交互优化、中国大陆 GCJ-02 自动切换、4 种界面语言；快捷指令静默启动与设置页精简；远距离未生效时自动改走「飞行定位服务」，后台保活加固。\n\n- 安装后请在「设置」中导入你自己的 MFi .p7b 证书和 .pk8 私钥。\n- 更完整的更新说明请见发布页：https://github.com/hankinsus/MFi-v3/releases/tag/v1.0.9-r69",
           "downloadURL": "https://github.com/hankinsus/MFi-v3/releases/download/v1.0.9-r69/Reloc-1.0.9-R69.ipa",
-          "size": 4303784,
+          "size": 4303640,
           "minOSVersion": "16.0",
-          "sha256": "4839b754ee904ceb84a003a4adcc2d301061024e005b05aa3f7f0e4767de7c99"
+          "sha256": "d46a6a8e1ab0d98f9f068e2d986a6af456803b317511705c04a241fffb46c12c"
         },
         {
           "version": "1.0.9",
