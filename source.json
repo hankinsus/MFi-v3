@@ -14,34 +14,24 @@
         {
           "version": "1.0.9",
           "buildVersion": "69",
-          "marketingVersion": "1.0.9 (R69)",
-          "date": "2026-12-21T08:12:29Z",
-          "localizedDescription": "Reloc 1.0.9（R69，build 69）未签名安装包。相比 R48：深色模式原生地图渲染、指南针与图钉交互优化、中国大陆 GCJ-02 自动切换、4 种界面语言；快捷指令静默启动与设置页精简；远距离未生效时自动改走「飞行定位服务」，后台保活加固。\n\n- 安装后请在「设置」中导入你自己的 MFi .p7b 证书和 .pk8 私钥。\n- 更完整的更新说明请见发布页：https://github.com/hankinsus/MFi-v3/releases/tag/v1.0.9-r69",
+          "marketingVersion": "Reloc-1.0.9-69",
+          "date": "2027-01-01T11:19:37Z",
+          "localizedDescription": "Reloc-1.0.9-69 未签名安装包（2027-01-01 更新）。\n\n- 后台省电优化：修复后台检测误报，减少后台界面刷新和诊断日志写入，降低后台耗电。\n- 「设置」新增「静默音频保活」开关，位于「取消选点自动回位」下方，默认开启。\n\nBackground battery optimizations and a new Silent Audio Keep-Alive toggle in Settings.\n\n- 安装后请在「设置」中导入你自己的 MFi .p7b 证书和 .pk8 私钥。\n- 更完整的更新说明请见发布页：https://github.com/hankinsus/MFi-v3/releases/tag/v1.0.9-r69",
           "downloadURL": "https://github.com/hankinsus/MFi-v3/releases/download/v1.0.9-r69/Reloc-1.0.9-R69.ipa",
-          "size": 4309016,
+          "size": 4318610,
           "minOSVersion": "16.0",
-          "sha256": "999569ab876f34db0e603baf657009f90b0c02f29d4bb0ea07420825298a7ba3"
+          "sha256": "97b22f18e3e2156348a32d728e43af70f77f769eefd97a5b010f6685c6a38488"
         },
         {
           "version": "1.0.9",
           "buildVersion": "48",
-          "marketingVersion": "1.0.9 (R48)",
+          "marketingVersion": "Reloc-1.0.9-R48",
           "date": "2026-12-15T06:47:19Z",
-          "localizedDescription": "Reloc 1.0.9（R48，build 48）未签名安装包。\n\n- 安装后请在「设置」中导入你自己的 MFi .p7b 证书和 .pk8 私钥。\n- 更完整的更新说明请见发布页：https://github.com/hankinsus/MFi-v3/releases/tag/v1.0.9-r48",
+          "localizedDescription": "Reloc-1.0.9-R48未签名安装包。\n\n- 安装后请在「设置」中导入你自己的 MFi .p7b 证书和 .pk8 私钥。\n- 更完整的更新说明请见发布页：https://github.com/hankinsus/MFi-v3/releases/tag/v1.0.9-r48",
           "downloadURL": "https://github.com/hankinsus/MFi-v3/releases/download/v1.0.9-r48/Reloc-1.0.9-R48.ipa",
           "size": 4210008,
           "minOSVersion": "16.0",
           "sha256": "c63eac9299bc4bca40d6565d3e21dba63f01b54b23776f44cbe698af8fb42e12"
-        },
-        {
-          "version": "1.0.8",
-          "buildVersion": "28",
-          "date": "2026-12-08T12:11:54Z",
-          "localizedDescription": "Reloc 1.0.8（build 28）未签名安装包。\n\n- 安装后请在「设置」中导入你自己的 MFi .p7b 证书和 .pk8 私钥。",
-          "downloadURL": "https://github.com/hankinsus/MFi-v3/releases/download/v1.0.8/Reloc-1.0.8.ipa",
-          "size": 4145042,
-          "minOSVersion": "16.0",
-          "sha256": "2378757069e54c0787a8d9703595e469155044ec27f72690e91be14a29cbdc58"
         }
       ],
       "permissions": [
