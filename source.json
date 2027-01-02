@@ -12,6 +12,17 @@
       "iconURL": "https://raw.githubusercontent.com/hankinsus/MFi-v3/main/docs/icon.png?v=3",
       "versions": [
         {
+          "version": "1.1.1",
+          "buildVersion": "100",
+          "marketingVersion": "Reloc-V1.1.1R1",
+          "date": "2027-01-02T15:08:36Z",
+          "localizedDescription": "Reloc-V1.1.1R1（自续签版）未签名安装包。\n\n- 支持 Apple ID 登录、局域网 Reloc 续签助手无感续签与离线本机回环 VPN 自续签\n- 支持局域网零导入自动同步配对与会话、快捷指令一键续签、点击版本号检查更新\n- 安装后请在「设置」中导入你自己的 MFi .p7b 证书和 .pk8 私钥\n\nReloc-V1.1.1R1 (Self-Resign Edition) unsigned build with Apple ID login, LAN & loopback VPN auto-resign, automatic pairing/session sync, and in-app update check.\n\nhttps://github.com/hankinsus/MFi-v3/releases/tag/v1.1.1-r1",
+          "downloadURL": "https://github.com/hankinsus/MFi-v3/releases/download/v1.1.1-r1/Reloc-V1.1.1R1.ipa",
+          "size": 8045292,
+          "minOSVersion": "16.0",
+          "sha256": "79f409a1097633d5b94fce6e8339913af158d8a8690ad725944f672397059884"
+        },
+        {
           "version": "1.0.10",
           "buildVersion": "75",
           "marketingVersion": "Reloc-V1.0.10R6",
