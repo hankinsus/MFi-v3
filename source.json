@@ -13,6 +13,17 @@
       "versions": [
         {
           "version": "1.0.10",
+          "buildVersion": "73",
+          "marketingVersion": "Reloc-V1.0.10R5",
+          "date": "2027-01-02T09:44:35Z",
+          "localizedDescription": "Reloc-V1.0.10R5 未签名安装包。\n\n修复点击地图浮层按钮附近时可能误触下方地图、更新位置的问题，并完善应用内按钮的点击区域。\n\nFixed accidental map location updates when tapping near floating map controls, and improved button touch areas throughout the app.\n\nhttps://github.com/hankinsus/MFi-v3/releases/tag/v1.0.10-r5",
+          "downloadURL": "https://github.com/hankinsus/MFi-v3/releases/download/v1.0.10-r5/Reloc-V1.0.10R5.ipa",
+          "size": 4447283,
+          "minOSVersion": "16.0",
+          "sha256": "3c651acc414e0bc03eb7453c74f6ba6482f09fd0f2e5b8c1767f78ddc4cdac51"
+        },
+        {
+          "version": "1.0.10",
           "buildVersion": "72",
           "marketingVersion": "Reloc-V1.0.10R3",
           "date": "2027-01-02T09:09:51Z",
