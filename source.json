@@ -13,6 +13,17 @@
       "versions": [
         {
           "version": "1.0.10",
+          "buildVersion": "71",
+          "marketingVersion": "Reloc-V1.0.10R2",
+          "date": "2027-01-02T08:55:52Z",
+          "localizedDescription": "Reloc-V1.0.10R2 未签名安装包。\n\n- iOS 26 及以上版本采用系统原生 Liquid Glass 界面，iOS 16–25 保留原有样式。\n- 修复设置页快捷指令等按钮的文字颜色，统一右侧箭头为系统灰色。\n- 保留「静默音频保活」开关和全部省电优化。\n\nNative Liquid Glass interface on iOS 26 and later, with the previous styling on iOS 16–25. Fixed Settings button text colors.\n\n- 安装后请在「设置」中导入你自己的 MFi .p7b 证书和 .pk8 私钥。\n- 更完整的更新说明请见发布页：https://github.com/hankinsus/MFi-v3/releases/tag/v1.0.10-r2",
+          "downloadURL": "https://github.com/hankinsus/MFi-v3/releases/download/v1.0.10-r2/Reloc-V1.0.10R2.ipa",
+          "size": 4402430,
+          "minOSVersion": "16.0",
+          "sha256": "47e4ec6e837a033841369034600ea73aa3b711920cb48e133063c98c48b42871"
+        },
+        {
+          "version": "1.0.10",
           "buildVersion": "70",
           "marketingVersion": "Reloc-V1.0.10R1",
           "date": "2027-01-02T07:33:55Z",
