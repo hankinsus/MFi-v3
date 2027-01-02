@@ -13,6 +13,17 @@
       "versions": [
         {
           "version": "1.0.10",
+          "buildVersion": "75",
+          "marketingVersion": "Reloc-V1.0.10R6",
+          "date": "2027-01-02T10:07:05Z",
+          "localizedDescription": "Reloc-V1.0.10R6 未签名安装包。\n\n「关于 Reloc」右侧版本号可点击检查更新，关于页新增「检查更新」；发现新版时可通过局域网 Reloc 续签助手一键签名安装，或打开下载页 / 在 SideStore 刷新源更新。\n\nTap the version next to About Reloc to check for updates; the About page also has Check for Updates. When a newer version is found, install it through a LAN Reloc Resigner, or open the download page / refresh the source in SideStore.\n\nhttps://github.com/hankinsus/MFi-v3/releases/tag/v1.0.10-r6",
+          "downloadURL": "https://github.com/hankinsus/MFi-v3/releases/download/v1.0.10-r6/Reloc-V1.0.10R6.ipa",
+          "size": 4570061,
+          "minOSVersion": "16.0",
+          "sha256": "0ccd57a46ee0cd9399914d04aff36e3c097194dd2c8ab323fc9d93e6aec35df4"
+        },
+        {
+          "version": "1.0.10",
           "buildVersion": "73",
           "marketingVersion": "Reloc-V1.0.10R5",
           "date": "2027-01-02T09:44:35Z",
